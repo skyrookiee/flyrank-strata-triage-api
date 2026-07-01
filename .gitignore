@@ -1,0 +1,22 @@
+# The application workspace.
+#
+# The source is tracked. The operator's environment file is not: the versioned
+# `.env.example` beside it is the environment contract, and it is tracked.
+
+.env
+.env.local
+.env.*.local
+
+node_modules/
+dist/
+coverage/
+tmp/
+.cache/
+*.log
+*.tsbuildinfo
+__pycache__/
+*.pyc
+
+# Never commit a bootstrap secret or a share secret
+.bootstrap-secret
+*.share-secret

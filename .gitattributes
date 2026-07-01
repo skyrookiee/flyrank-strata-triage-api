@@ -1,0 +1,4 @@
+# The working tree always holds LF endings, so that the formatter's
+# end-of-line setting is the same on every machine and the container image
+# carries the same bytes as the repository.
+* text=auto eol=lf
