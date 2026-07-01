@@ -1,0 +1,91 @@
+import { z } from 'zod';
+
+export const NODE_ENVIRONMENTS = ['development', 'test', 'production'] as const;
+export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh'] as const;
+export const TRUTHY_TOKENS = ['true', '1', 'yes', 'on'] as const;
+export const FALSEY_TOKENS = ['false', '0', 'no', 'off'] as const;
+export const BOOLEAN_TOKENS = [...TRUTHY_TOKENS, ...FALSEY_TOKENS] as const;
+
+function oneOf(values: readonly string[]) {
+  return { errorMap: () => ({ message: `expected one of ${values.join(', ')}` }) };
+}
+
+function text(fallback: string) {
+  return z.string({ required_error: 'is required' }).min(1, 'must not be empty').default(fallback);
+}
+
+function integer(fallback: number, minimum: number, maximum: number) {
+  return z.coerce
+    .number({ invalid_type_error: 'expected a number' })
+    .int('expected an integer')
+    .min(minimum, `expected at least ${minimum}`)
+    .max(maximum, `expected at most ${maximum}`)
+    .default(fallback);
+}
+
+function flag(fallback: 'true' | 'false') {
+  return z
+    .enum(BOOLEAN_TOKENS, oneOf(BOOLEAN_TOKENS))
+    .default(fallback)
+    .transform((value) => (TRUTHY_TOKENS as readonly string[]).includes(value));
+}
+
+function splitOrigins(value: string): string[] {
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+}
+
+function isValidOrigin(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.host.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export const environmentSchema = z.object({
+  NODE_ENV: z.enum(NODE_ENVIRONMENTS, oneOf(NODE_ENVIRONMENTS)).default('production'),
+  APP_PORT: integer(3000, 1, 65535),
+  LOG_LEVEL: z.enum(LOG_LEVELS, oneOf(LOG_LEVELS)).default('info'),
+  SHUTDOWN_GRACE_SECONDS: integer(10, 1, 65535),
+  DATABASE_HOST: text('127.0.0.1'),
+  DATABASE_PORT: integer(5432, 1, 65535),
+  DATABASE_NAME: text('strata'),
+  DATABASE_USER: text('strata'),
+  DATABASE_PASSWORD: z.string({ required_error: 'is required' }).min(1, 'must not be empty'),
+  TEST_DATABASE_NAME: text('strata_test'),
+  JWT_SECRET: z.string({ required_error: 'is required' }).min(32, 'expected at least 32 characters'),
+  JWT_EXPIRES_IN_SECONDS: integer(900, 1, 86_400),
+  OPENAI_BASE_URL: z
+    .string({ required_error: 'is required' })
+    .url('expected an absolute URL')
+    .default('https://api.minimax.io/v1'),
+  OPENAI_API_KEY: z.string({ required_error: 'is required' }).optional(),
+  OPENAI_MODEL: text('MiniMax-M3.1-Flash'),
+  OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
+  AI_ENABLED: flag('true'),
+  AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
+  AI_ATTEMPT_TIMEOUT_MS: integer(10_000, 1, 1_000_000),
+  AI_TOTAL_TIMEOUT_MS: integer(20_000, 1, 1_000_000),
+  AI_MAX_RETRIES: integer(2, 0, 10),
+  AI_MAX_CONCURRENCY: integer(4, 1, 1024),
+  AI_RATE_LIMIT_PER_MINUTE: integer(20, 1, 100_000),
+  MAX_REQUEST_BODY_BYTES: integer(65_536, 1, 100_000_000),
+  CORS_ALLOWED_ORIGINS: z
+    .string({ required_error: 'is required' })
+    .default('')
+    .transform(splitOrigins)
+    .refine(
+      (entries) => entries.every(isValidOrigin),
+      (entries) => ({
+        message: `expected a comma-separated list of valid origins, received "${entries.find((entry) => !isValidOrigin(entry))}"`,
+      }),
+    ),
+  LIVE_PROVIDER_TESTS: flag('false'),
+});
+
+export type ParsedEnvironment = z.infer<typeof environmentSchema>;

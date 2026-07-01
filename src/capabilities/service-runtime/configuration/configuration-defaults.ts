@@ -1,0 +1,42 @@
+export const CONFIGURATION_DEFAULTS = {
+  NODE_ENV: 'production',
+  APP_PORT: '3000',
+  LOG_LEVEL: 'info',
+  SHUTDOWN_GRACE_SECONDS: '10',
+  DATABASE_HOST: '127.0.0.1',
+  DATABASE_PORT: '5432',
+  DATABASE_NAME: 'strata',
+  DATABASE_USER: 'strata',
+  DATABASE_PASSWORD: undefined,
+  TEST_DATABASE_NAME: 'strata_test',
+  JWT_SECRET: undefined,
+  JWT_EXPIRES_IN_SECONDS: '900',
+  OPENAI_BASE_URL: 'https://api.minimax.io/v1',
+  OPENAI_API_KEY: undefined,
+  OPENAI_MODEL: 'MiniMax-M3.1-Flash',
+  OPENAI_REASONING_EFFORT: undefined,
+  AI_ENABLED: 'true',
+  AI_MAX_OUTPUT_TOKENS: '4000',
+  AI_ATTEMPT_TIMEOUT_MS: '10000',
+  AI_TOTAL_TIMEOUT_MS: '20000',
+  AI_MAX_RETRIES: '2',
+  AI_MAX_CONCURRENCY: '4',
+  AI_RATE_LIMIT_PER_MINUTE: '20',
+  MAX_REQUEST_BODY_BYTES: '65536',
+  CORS_ALLOWED_ORIGINS: '',
+  LIVE_PROVIDER_TESTS: 'false',
+} as const;
+
+export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;
+
+export const CONFIGURATION_VARIABLE_NAMES = Object.keys(CONFIGURATION_DEFAULTS) as ConfigurationVariableName[];
+
+export const CONFIGURATION_SECRETS: readonly ConfigurationVariableName[] = [
+  'DATABASE_PASSWORD',
+  'JWT_SECRET',
+  'OPENAI_API_KEY',
+];
+
+export function isConfigurationSecret(name: string): boolean {
+  return (CONFIGURATION_SECRETS as readonly string[]).includes(name);
+}

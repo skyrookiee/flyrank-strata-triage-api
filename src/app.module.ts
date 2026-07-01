@@ -1,16 +1,17 @@
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
+import { loadConfiguration } from './capabilities/service-runtime/configuration/configuration';
 import { ServiceRuntimeModule } from './capabilities/service-runtime/service-runtime.module';
-
-const DEFAULT_LOG_LEVEL = 'info';
 
 @Module({
   imports: [
-    LoggerModule.forRoot({
-      pinoHttp: {
-        level: process.env['LOG_LEVEL'] ?? DEFAULT_LOG_LEVEL,
-        autoLogging: { ignore: () => true },
-      },
+    LoggerModule.forRootAsync({
+      useFactory: () => ({
+        pinoHttp: {
+          level: loadConfiguration().process.logLevel,
+          autoLogging: { ignore: () => true },
+        },
+      }),
     }),
     ServiceRuntimeModule,
   ],
