@@ -1,5 +1,5 @@
 import { Controller, Get, OnModuleInit } from '@nestjs/common';
-import { API_PREFIX, DOCUMENTATION_LOCATION, SERVICE_NAME, SERVICE_VERSION } from './service-identity';
+import { DOCUMENTATION_LOCATION, SERVICE_NAME, SERVICE_VERSION } from './service-identity';
 import { RouteCatalog } from './route-catalog';
 
 export interface ServiceDescription {
@@ -14,7 +14,7 @@ export class RootDescriptionController implements OnModuleInit {
   constructor(private readonly catalog: RouteCatalog) {}
 
   onModuleInit(): void {
-    this.catalog.register('public', 'GET', `/${API_PREFIX}`);
+    this.catalog.register('public', 'GET', '');
   }
 
   @Get()
