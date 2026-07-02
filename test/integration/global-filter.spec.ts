@@ -1,22 +1,15 @@
 import request from 'supertest';
-import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
-import { AppModule } from '../../src/app.module';
 import { API_PREFIX } from '../../src/capabilities/service-runtime/service-identity';
-import { readExampleEnvironment } from './example-environment';
+import { applyExampleEnvironment } from '../support/example-environment';
+import { createApplication } from '../support/application';
 
 describe('the filter as an application-wide filter', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    for (const [name, value] of Object.entries(readExampleEnvironment())) {
-      process.env[name] = value;
-    }
-
-    const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = testingModule.createNestApplication();
-    app.setGlobalPrefix(API_PREFIX);
-    await app.init();
+    applyExampleEnvironment();
+    app = await createApplication();
   });
 
   afterAll(async () => {

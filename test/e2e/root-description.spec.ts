@@ -1,5 +1,5 @@
-import { ensureBuilt, freePort, startService } from './compiled-service';
-import type { RunningService } from './compiled-service';
+import { ensureBuilt, freePort, startService } from '../support/compiled-service';
+import type { RunningService } from '../support/compiled-service';
 
 describe('the service over HTTP', () => {
   let service: RunningService;
@@ -10,7 +10,7 @@ describe('the service over HTTP', () => {
   }, 120_000);
 
   afterAll(async () => {
-    await service.stop();
+    await service?.stop();
   });
 
   it('answers the root description with the service identity and the route groups', async () => {
@@ -21,8 +21,26 @@ describe('the service over HTTP', () => {
       name: 'Strata API',
       version: '1.0.0',
       documentation: 'docs/openapi.json',
-      routeGroups: { public: ['GET /api/v1'] },
+      routeGroups: {
+        public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready'],
+        authentication: ['POST /api/v1/auth/register', 'POST /api/v1/auth/login', 'GET /api/v1/auth/me'],
+        tasks: [
+          'GET /api/v1/tasks',
+          'POST /api/v1/tasks',
+          'GET /api/v1/tasks/{id}',
+          'PATCH /api/v1/tasks/{id}',
+          'DELETE /api/v1/tasks/{id}',
+        ],
+        triage: ['POST /api/v1/tasks/{id}/classify', 'GET /api/v1/tasks/{id}/classifications', 'GET /api/v1/ai/usage'],
+      },
     });
+  });
+
+  it('answers the root description with the same body every time', async () => {
+    const first = await fetch(`http://127.0.0.1:${service.port}/api/v1`);
+    const second = await fetch(`http://127.0.0.1:${service.port}/api/v1`);
+
+    expect(await first.json()).toEqual(await second.json());
   });
 
   it('answers an unmatched path with the uniform envelope', async () => {

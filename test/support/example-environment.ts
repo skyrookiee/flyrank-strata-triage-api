@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const workspaceRoot = join(__dirname, '..', '..');
+
+export const TEST_JWT_SECRET = 'a-test-signing-secret-that-is-long-enough';
+export const TEST_DATABASE_PASSWORD = 'a-test-password';
+export const TEST_DATABASE_NAME = 'strata_test';
+
+export function readExampleEnvironment(): Record<string, string> {
+  const content = readFileSync(join(workspaceRoot, '.env.example'), 'utf8');
+  const values: Record<string, string> = {};
+
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed.length === 0 || trimmed.startsWith('#')) {
+      continue;
+    }
+    const separator = trimmed.indexOf('=');
+    if (separator === -1) {
+      continue;
+    }
+    values[trimmed.slice(0, separator).trim()] = trimmed.slice(separator + 1).trim();
+  }
+
+  return values;
+}
+
+export function applyExampleEnvironment(): void {
+  for (const [name, value] of Object.entries(readExampleEnvironment())) {
+    process.env[name] = value;
+  }
+
+  process.env['NODE_ENV'] = 'test';
+  process.env['LOG_LEVEL'] = 'silent';
+  process.env['AI_ENABLED'] = 'false';
+}
+
+export function applyTestEnvironment(): void {
+  const localPort = process.env['STRATA_TEST_DATABASE_PORT'];
+
+  applyExampleEnvironment();
+
+  process.env['JWT_SECRET'] = TEST_JWT_SECRET;
+  process.env['DATABASE_PASSWORD'] = TEST_DATABASE_PASSWORD;
+  process.env['TEST_DATABASE_NAME'] = TEST_DATABASE_NAME;
+  process.env['DATABASE_NAME'] = TEST_DATABASE_NAME;
+
+  if (localPort !== undefined && localPort.length > 0) {
+    process.env['DATABASE_PORT'] = localPort;
+  }
+}

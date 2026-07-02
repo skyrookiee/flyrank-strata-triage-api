@@ -1,4 +1,4 @@
-import { ensureBuilt, runServiceUntilExit } from './compiled-service';
+import { ensureBuilt, runServiceUntilExit } from '../support/compiled-service';
 
 describe('the service refuses to start on an invalid environment', () => {
   beforeAll(() => {

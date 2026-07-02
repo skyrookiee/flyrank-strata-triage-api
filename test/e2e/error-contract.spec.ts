@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
+import { LoggerModule, Logger } from 'nestjs-pino';
 import request from 'supertest';
 import { GlobalExceptionFilter } from '../../src/capabilities/service-runtime/errors/global-exception.filter';
 import { RouteCatalog } from '../../src/capabilities/service-runtime/route-catalog';
@@ -63,11 +64,20 @@ describe('the error contract over HTTP', () => {
 
   beforeAll(async () => {
     const testingModule = await Test.createTestingModule({
+      imports: [
+        LoggerModule.forRoot({
+          pinoHttp: {
+            level: process.env['LOG_LEVEL'] ?? 'silent',
+            autoLogging: { ignore: () => true },
+          },
+        }),
+      ],
       controllers: [FailureController],
       providers: [RouteCatalog, { provide: APP_FILTER, useClass: GlobalExceptionFilter }],
     }).compile();
     app = testingModule.createNestApplication();
     await app.init();
+    app.useLogger(app.get(Logger));
   });
 
   afterAll(async () => {

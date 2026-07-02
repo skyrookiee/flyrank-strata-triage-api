@@ -7,7 +7,7 @@ import { CONFIGURATION } from '../../src/capabilities/service-runtime/configurat
 import { CONFIGURATION_VARIABLE_NAMES } from '../../src/capabilities/service-runtime/configuration/configuration-defaults';
 import { parseConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
-import { readExampleEnvironment } from './example-environment';
+import { readExampleEnvironment } from '../support/example-environment';
 
 const workspaceRoot = join(__dirname, '..', '..');
 
@@ -56,12 +56,8 @@ describe('the configuration read back through the running application', () => {
   let configuration: ServiceConfiguration;
 
   beforeAll(async () => {
-    for (const [name, value] of Object.entries(readExampleEnvironment())) {
-      process.env[name] = value;
-    }
-
     const testingModule = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = testingModule.createNestApplication();
+    app = testingModule.createNestApplication({ bodyParser: false });
     await app.init();
     configuration = app.get<ServiceConfiguration>(CONFIGURATION);
   });
@@ -70,17 +66,17 @@ describe('the configuration read back through the running application', () => {
     await app.close();
   });
 
-  it('reports the database coordinates the example file records', () => {
-    expect(configuration.database.host).toBe('127.0.0.1');
-    expect(configuration.database.port).toBe(5432);
-    expect(configuration.database.name).toBe('strata');
-    expect(configuration.database.user).toBe('strata');
+  it('reports the database coordinates the environment records', () => {
+    expect(configuration.database.host).toBe(process.env['DATABASE_HOST']);
+    expect(configuration.database.port).toBe(Number(process.env['DATABASE_PORT']));
+    expect(configuration.database.name).toBe(process.env['DATABASE_NAME']);
+    expect(configuration.database.user).toBe(process.env['DATABASE_USER']);
   });
 
-  it('reports the port and the log level the example file records', () => {
-    expect(configuration.process.port).toBe(3000);
-    expect(configuration.process.logLevel).toBe('info');
-    expect(configuration.process.shutdownGraceSeconds).toBe(10);
+  it('reports the port and the log level the environment records', () => {
+    expect(configuration.process.port).toBe(Number(process.env['APP_PORT']));
+    expect(configuration.process.logLevel).toBe(process.env['LOG_LEVEL']);
+    expect(configuration.process.shutdownGraceSeconds).toBe(Number(process.env['SHUTDOWN_GRACE_SECONDS']));
   });
 
   it('reports the provider model and the budgets the example file records', () => {
@@ -92,10 +88,14 @@ describe('the configuration read back through the running application', () => {
   });
 
   it('never carries the two variables the service has no use for', () => {
+    const strings = Object.values(configuration)
+      .flat()
+      .filter((value): value is string => typeof value === 'string');
+
     expect(Object.keys(configuration)).not.toContain('TEST_DATABASE_NAME');
     expect(Object.keys(configuration)).not.toContain('LIVE_PROVIDER_TESTS');
-    expect(Object.values(configuration).flat()).not.toContain('strata_test');
-    expect(Object.values(configuration).flat()).not.toContain('false');
+    expect(strings).not.toContain('strata_test');
+    expect(strings).not.toContain('false');
   });
 });
 

@@ -1,1 +1,4 @@
+process.env['LOG_LEVEL'] = 'silent';
+process.env['NODE_ENV'] = 'test';
+
 export {};

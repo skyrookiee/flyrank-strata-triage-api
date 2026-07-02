@@ -2,7 +2,7 @@ import { RouteCatalog } from '../../src/capabilities/service-runtime/route-catal
 import { RootDescriptionController } from '../../src/capabilities/service-runtime/root-description.controller';
 
 describe('root description', () => {
-  it('describes the service, its version, its documentation and its route groups', () => {
+  it('describes the service exactly as the published contract states', () => {
     const controller = new RootDescriptionController(new RouteCatalog());
     controller.onModuleInit();
 
@@ -10,23 +10,41 @@ describe('root description', () => {
       name: 'Strata API',
       version: '1.0.0',
       documentation: 'docs/openapi.json',
-      routeGroups: { public: ['GET /api/v1'] },
+      routeGroups: {
+        public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready'],
+        authentication: ['POST /api/v1/auth/register', 'POST /api/v1/auth/login', 'GET /api/v1/auth/me'],
+        tasks: [
+          'GET /api/v1/tasks',
+          'POST /api/v1/tasks',
+          'GET /api/v1/tasks/{id}',
+          'PATCH /api/v1/tasks/{id}',
+          'DELETE /api/v1/tasks/{id}',
+        ],
+        triage: ['POST /api/v1/tasks/{id}/classify', 'GET /api/v1/tasks/{id}/classifications', 'GET /api/v1/ai/usage'],
+      },
     });
   });
 
-  it('lists the public group, because that is the only group that exists yet', () => {
-    const controller = new RootDescriptionController(new RouteCatalog());
-    controller.onModuleInit();
-
-    expect(Object.keys(controller.describe().routeGroups)).toEqual(['public']);
-  });
-
-  it('reports the route groups as they are registered rather than a fixed list', () => {
+  it('lists the same routes however many of them the service has implemented', () => {
     const catalog = new RouteCatalog();
     const controller = new RootDescriptionController(catalog);
     controller.onModuleInit();
-    catalog.register('public', 'GET', '/health');
+    catalog.register('GET', '/tasks');
 
-    expect(controller.describe().routeGroups['public']).toEqual(['GET /api/v1', 'GET /api/v1/health']);
+    expect(Object.keys(controller.describe().routeGroups)).toEqual(['public', 'authentication', 'tasks', 'triage']);
+  });
+
+  it('gives a caller its own copy of the route groups', () => {
+    const controller = new RootDescriptionController(new RouteCatalog());
+    controller.onModuleInit();
+
+    const described = controller.describe();
+    described.routeGroups['public']?.push('GET /api/v1/injected');
+
+    expect(controller.describe().routeGroups['public']).toEqual([
+      'GET /api/v1',
+      'GET /api/v1/health',
+      'GET /api/v1/health/ready',
+    ]);
   });
 });
