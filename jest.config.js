@@ -17,6 +17,7 @@ function project(name, thresholds) {
     roots: [`<rootDir>/test/${name}`, '<rootDir>/test/support'],
     testMatch: [`<rootDir>/test/${name}/**/*.spec.ts`],
     setupFilesAfterEnv: [`<rootDir>/test/${name}/setup.ts`],
+    globalSetup: name === 'unit' ? undefined : '<rootDir>/test/support/global-setup.ts',
     transform: {
       '^.+\\.ts$': ['ts-jest', { tsconfig: path.join(workspaceRoot, 'tsconfig.json') }],
     },

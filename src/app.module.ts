@@ -6,6 +6,7 @@ import { buildLoggerOptions } from './capabilities/service-runtime/logging/loggi
 import { RequestIdentifierMiddleware } from './capabilities/service-runtime/logging/request-identifier.middleware';
 import { RequestLoggingMiddleware } from './capabilities/service-runtime/logging/request-logging.middleware';
 import { OperationalModule } from './capabilities/service-runtime/operational.module';
+import { PersistenceModule } from './capabilities/service-runtime/persistence/persistence.module';
 import { ServiceRuntimeModule } from './capabilities/service-runtime/service-runtime.module';
 import { BodySizeMiddleware } from './capabilities/service-runtime/transport/body-size.middleware';
 import { buildBodyParsers } from './capabilities/service-runtime/transport/body-parser';
@@ -23,6 +24,7 @@ import { HardeningHeadersMiddleware } from './capabilities/service-runtime/trans
     }),
     ServiceRuntimeModule,
     OperationalModule,
+    PersistenceModule,
   ],
 })
 export class AppModule implements NestModule {
