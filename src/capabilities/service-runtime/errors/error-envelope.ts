@@ -1,5 +1,7 @@
 import { ERROR_CATALOGUE } from './error-catalogue';
 import type { ErrorCode, ErrorDetail } from './error-catalogue';
+import { requestPath, resolveRequestIdentifier } from './request-identifier';
+import type { RequestLike } from './request-identifier';
 
 export interface ErrorEnvelope {
   readonly statusCode: number;
@@ -30,4 +32,19 @@ export function buildErrorEnvelope(input: ErrorEnvelopeInput): ErrorEnvelope {
     timestamp: (input.timestamp ?? new Date()).toISOString(),
     requestId: input.requestId,
   };
+}
+
+export function buildEnvelopeForRequest(
+  code: ErrorCode,
+  message: string | undefined,
+  details: readonly ErrorDetail[] | null,
+  request: RequestLike,
+): ErrorEnvelope {
+  return buildErrorEnvelope({
+    code,
+    ...(message === undefined ? {} : { message }),
+    details,
+    path: requestPath(request),
+    requestId: resolveRequestIdentifier(request),
+  });
 }

@@ -5,7 +5,11 @@ import { loadConfiguration } from './capabilities/service-runtime/configuration/
 import { buildLoggerOptions } from './capabilities/service-runtime/logging/logging-options';
 import { RequestIdentifierMiddleware } from './capabilities/service-runtime/logging/request-identifier.middleware';
 import { RequestLoggingMiddleware } from './capabilities/service-runtime/logging/request-logging.middleware';
+import { OperationalModule } from './capabilities/service-runtime/operational.module';
 import { ServiceRuntimeModule } from './capabilities/service-runtime/service-runtime.module';
+import { BodySizeMiddleware } from './capabilities/service-runtime/transport/body-size.middleware';
+import { buildBodyParsers } from './capabilities/service-runtime/transport/body-parser';
+import { HardeningHeadersMiddleware } from './capabilities/service-runtime/transport/hardening-headers.middleware';
 
 @Module({
   imports: [
@@ -18,12 +22,15 @@ import { ServiceRuntimeModule } from './capabilities/service-runtime/service-run
       }),
     }),
     ServiceRuntimeModule,
+    OperationalModule,
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(RequestIdentifierMiddleware, RequestLoggingMiddleware)
+      .apply(RequestIdentifierMiddleware, RequestLoggingMiddleware, HardeningHeadersMiddleware, BodySizeMiddleware)
       .forRoutes({ path: '*', method: RequestMethod.ALL });
+
+    consumer.apply(...buildBodyParsers(loadConfiguration())).forRoutes({ path: '*', method: RequestMethod.ALL });
   }
 }

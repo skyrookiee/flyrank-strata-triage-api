@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Logger } from 'nestjs-pino';
 import { NestFactory } from '@nestjs/core';
+import type { INestApplication } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { API_PREFIX } from './capabilities/service-runtime/service-identity';
 import {
@@ -22,14 +23,40 @@ function readConfiguration(): ServiceConfiguration {
   }
 }
 
-async function bootstrap(): Promise<void> {
+export async function bootstrap(): Promise<void> {
   const configuration = readConfiguration();
 
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix(API_PREFIX);
-  app.enableShutdownHooks();
   await app.listen(configuration.process.port);
+
+  registerGracefulShutdown(app, configuration);
 }
 
-void bootstrap();
+   
+                               
+  
+                                                                            
+                                                                              
+                                                                           
+                                                                              
+                                                                         
+                
+   
+function registerGracefulShutdown(app: INestApplication, configuration: ServiceConfiguration): void {
+  app.enableShutdownHooks(['SIGTERM', 'SIGINT'], { useProcessExit: true });
+
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      setTimeout(() => {
+        process.stderr.write('strata: the shutdown grace period expired before the work in flight finished\n');
+        process.exit(1);
+      }, configuration.process.shutdownGraceSeconds * 1000);
+    });
+  }
+}
+
+if (require.main === module) {
+  void bootstrap();
+}

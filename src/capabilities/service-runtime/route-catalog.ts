@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { API_PREFIX } from './service-identity';
 
 interface RouteEntry {
-  readonly group: string;
   readonly method: string;
   readonly path: string;
 }
@@ -30,26 +29,10 @@ function matchesPattern(pattern: string, path: string): boolean {
 
 @Injectable()
 export class RouteCatalog {
-  private readonly groups = new Map<string, string[]>();
   private readonly entries: RouteEntry[] = [];
 
-  register(group: string, method: string, relativePath: string): void {
-    const path = `/${API_PREFIX}${relativePath}`;
-    const routes = this.groups.get(group) ?? [];
-    const entry = `${method.toUpperCase()} ${path}`;
-    if (!routes.includes(entry)) {
-      routes.push(entry);
-    }
-    this.groups.set(group, routes);
-    this.entries.push({ group, method: method.toUpperCase(), path });
-  }
-
-  describe(): Record<string, string[]> {
-    const described: Record<string, string[]> = {};
-    for (const [group, routes] of this.groups) {
-      described[group] = [...routes];
-    }
-    return described;
+  register(method: string, relativePath: string): void {
+    this.entries.push({ method: method.toUpperCase(), path: `/${API_PREFIX}${relativePath}` });
   }
 
   methodMismatch(requestPath: string, requestMethod: string): boolean {

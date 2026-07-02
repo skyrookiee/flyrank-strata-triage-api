@@ -1,29 +1,20 @@
 import { Controller, Get, OnModuleInit } from '@nestjs/common';
-import { DOCUMENTATION_LOCATION, SERVICE_NAME, SERVICE_VERSION } from './service-identity';
+import { PublicRoute } from './errors/public-route.decorator';
 import { RouteCatalog } from './route-catalog';
-
-export interface ServiceDescription {
-  name: string;
-  version: string;
-  documentation: string;
-  routeGroups: Record<string, string[]>;
-}
+import { buildServiceDescription } from './service-description';
+import type { ServiceDescription } from './service-description';
 
 @Controller()
 export class RootDescriptionController implements OnModuleInit {
   constructor(private readonly catalog: RouteCatalog) {}
 
   onModuleInit(): void {
-    this.catalog.register('public', 'GET', '');
+    this.catalog.register('GET', '');
   }
 
+  @PublicRoute()
   @Get()
   describe(): ServiceDescription {
-    return {
-      name: SERVICE_NAME,
-      version: SERVICE_VERSION,
-      documentation: DOCUMENTATION_LOCATION,
-      routeGroups: this.catalog.describe(),
-    };
+    return buildServiceDescription();
   }
 }

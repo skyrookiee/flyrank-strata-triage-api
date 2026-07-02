@@ -3,7 +3,7 @@ import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common';
 import { ZodError } from 'zod';
 import { ERROR_CATALOGUE } from './error-catalogue';
 import type { ErrorCode, ErrorDetail } from './error-catalogue';
-import { buildErrorEnvelope } from './error-envelope';
+import { buildEnvelopeForRequest } from './error-envelope';
 import { RateLimitedError, ServiceError } from './service-error';
 import { requestPath, resolveRequestIdentifier } from './request-identifier';
 import type { RequestLike } from './request-identifier';
@@ -14,6 +14,7 @@ interface ResponseLike {
   status(code: number): ResponseLike;
   json(body: unknown): void;
   setHeader?(name: string, value: string): void;
+  headersSent?: boolean;
 }
 
 interface MappedFailure {
@@ -100,15 +101,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const request = http.getRequest<RequestLike>();
     const response = http.getResponse<ResponseLike>();
 
+    if (response.headersSent === true) {
+      return;
+    }
+
     const requestId = resolveRequestIdentifier(request);
     const failure = mapException(exception, request, this.catalog);
-    const envelope = buildErrorEnvelope({
-      code: failure.code,
-      message: failure.message,
-      details: failure.details,
-      path: requestPath(request),
-      requestId,
-    });
+    const envelope = buildEnvelopeForRequest(failure.code, failure.message, failure.details, request);
 
     this.logger.error(
       {
