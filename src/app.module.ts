@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import type { NestModule } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
+import { AiTriageModule } from './capabilities/ai-triage/ai-triage.module';
 import { loadConfiguration } from './capabilities/service-runtime/configuration/configuration';
 import { buildLoggerOptions } from './capabilities/service-runtime/logging/logging-options';
 import { RequestIdentifierMiddleware } from './capabilities/service-runtime/logging/request-identifier.middleware';
@@ -24,6 +25,7 @@ import { HardeningHeadersMiddleware } from './capabilities/service-runtime/trans
     }),
     ServiceRuntimeModule,
     OperationalModule,
+    AiTriageModule,
     PersistenceModule,
   ],
 })
