@@ -1,0 +1,39 @@
+import { Injectable } from '@nestjs/common';
+import type { NestMiddleware } from '@nestjs/common';
+import type { NextFunction, Response } from 'express';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
+import { requestPath } from '../errors/request-identifier';
+import type { IdentifiedRequest } from './request-identifier.middleware';
+
+function routeTemplate(request: IdentifiedRequest): string {
+  const pattern = request.route?.path;
+
+  if (typeof pattern === 'string' && !pattern.includes('{*path}')) {
+    const base = request.baseUrl ?? '';
+    return `${base}${pattern}`.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
+  }
+
+  return requestPath(request);
+}
+
+@Injectable()
+export class RequestLoggingMiddleware implements NestMiddleware {
+  constructor(@InjectPinoLogger() private readonly logger: PinoLogger) {}
+
+  use(request: IdentifiedRequest, response: Response, next: NextFunction): void {
+    const startedAt = process.hrtime.bigint();
+
+    response.on('finish', () => {
+      this.logger.info({
+        requestId: request.requestId,
+        method: request.method,
+        route: routeTemplate(request),
+        statusCode: response.statusCode,
+        durationMs: Math.round(Number(process.hrtime.bigint() - startedAt) / 1000) / 1000,
+        ip: request.ip,
+      });
+    });
+
+    next();
+  }
+}

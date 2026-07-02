@@ -14,7 +14,7 @@ function project(name, thresholds) {
   return {
     displayName: name,
     rootDir: workspaceRoot,
-    roots: [`<rootDir>/test/${name}`],
+    roots: [`<rootDir>/test/${name}`, '<rootDir>/test/support'],
     testMatch: [`<rootDir>/test/${name}/**/*.spec.ts`],
     setupFilesAfterEnv: [`<rootDir>/test/${name}/setup.ts`],
     transform: {

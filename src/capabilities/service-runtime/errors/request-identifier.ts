@@ -2,18 +2,22 @@ import { randomInt } from 'node:crypto';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
 
+export const REQUEST_ID_RESPONSE_HEADER = 'X-Request-Id';
+
 const CALLER_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const TIMESTAMP_CHARACTERS = 10;
 const RANDOM_CHARACTERS = 16;
 
 export interface RequestLike {
-  readonly headers?: Record<string, string | string[] | undefined>;
-  requestId?: string;
-  readonly method?: string;
-  readonly originalUrl?: string;
-  readonly url?: string;
-  readonly route?: { path?: unknown };
+  readonly headers?: Record<string, string | string[] | undefined> | undefined;
+  requestId?: string | undefined;
+  readonly method?: string | undefined;
+  readonly originalUrl?: string | undefined;
+  readonly url?: string | undefined;
+  readonly baseUrl?: string | undefined;
+  readonly ip?: string | undefined;
+  readonly route?: { path?: unknown } | undefined;
 }
 
 function encodeTimestamp(timestamp: number): string {
