@@ -12,6 +12,7 @@ const nodeGlobals = {
   TextDecoder: 'readonly',
   setTimeout: 'readonly',
   clearTimeout: 'readonly',
+  fetch: 'readonly',
   module: 'readonly',
   require: 'readonly',
   __dirname: 'readonly',

@@ -1,8 +1,24 @@
+# The build context.
+#
+# Everything that is not needed to build the runtime image is left out: the
+# dependency tree, the build output, the coverage output, the version-control
+# metadata, the documentation, the specification set, the test tree, the
+# temporary directories, the log files and the environment files.
+#
+# The migration directory and the prompt-asset directory are deliberately not
+# excluded, because the runtime image needs them.
+
 node_modules
 dist
 coverage
 .git
+.gitignore
+docs
+openspec
+test
+tmp
+logs
+*.log
 .env
 .env.*
 !.env.example
-*.log
