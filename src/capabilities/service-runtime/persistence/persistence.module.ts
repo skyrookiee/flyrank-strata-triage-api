@@ -22,6 +22,7 @@ export class DatabaseConnection implements OnModuleInit, OnApplicationShutdown {
   async onApplicationShutdown(): Promise<void> {
     if (this.dataSource.isInitialized) {
       await this.dataSource.destroy();
+      this.logger.log('the database pool is closed');
     }
   }
 }
