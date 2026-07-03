@@ -14,6 +14,7 @@ import { ServiceRuntimeModule } from './capabilities/service-runtime/service-run
 import { BodySizeMiddleware } from './capabilities/service-runtime/transport/body-size.middleware';
 import { buildBodyParsers } from './capabilities/service-runtime/transport/body-parser';
 import { HardeningHeadersMiddleware } from './capabilities/service-runtime/transport/hardening-headers.middleware';
+import { TaskManagementModule } from './capabilities/task-management/task-management.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { HardeningHeadersMiddleware } from './capabilities/service-runtime/trans
     AiTriageModule,
     ConnectionModule,
     AuthModule,
+    TaskManagementModule,
   ],
 })
 export class AppModule implements NestModule {
