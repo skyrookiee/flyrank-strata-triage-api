@@ -1,4 +1,4 @@
-import type { RegisteredAccount } from './registered-account';
+import type { AccountIdentity } from './account-identity';
 
 export interface AccountResponse {
   readonly id: string;
@@ -6,7 +6,7 @@ export interface AccountResponse {
   readonly createdAt: string;
 }
 
-export function toAccountResponse(account: RegisteredAccount): AccountResponse {
+export function toAccountResponse(account: AccountIdentity): AccountResponse {
   return {
     id: account.id,
     email: account.email,

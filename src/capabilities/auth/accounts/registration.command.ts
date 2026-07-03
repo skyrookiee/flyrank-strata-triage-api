@@ -1,7 +1,7 @@
 import { Command } from '@nestjs/cqrs';
-import type { RegisteredAccount } from './registered-account';
+import type { AccountIdentity } from './account-identity';
 
-export class RegisterAccountCommand extends Command<RegisteredAccount> {
+export class RegisterAccountCommand extends Command<AccountIdentity> {
   constructor(
     public readonly email: string,
     public readonly password: string,

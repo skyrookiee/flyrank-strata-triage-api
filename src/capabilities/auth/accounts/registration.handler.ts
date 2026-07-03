@@ -4,7 +4,7 @@ import { QueryFailedError } from 'typeorm';
 import { EmailAlreadyRegisteredError } from '../../service-runtime/errors/service-error';
 import { PasswordService } from '../password/password.service';
 import { normaliseEmailAddress } from './email-address';
-import type { RegisteredAccount } from './registered-account';
+import type { AccountIdentity } from './account-identity';
 import { RegisterAccountCommand } from './registration.command';
 import { UserRepository } from './user.repository';
 
@@ -26,13 +26,13 @@ function isDuplicateAddress(error: unknown): boolean {
 }
 
 @CommandHandler(RegisterAccountCommand)
-export class RegisterAccountHandler implements ICommandHandler<RegisterAccountCommand, RegisteredAccount> {
+export class RegisterAccountHandler implements ICommandHandler<RegisterAccountCommand, AccountIdentity> {
   constructor(
     private readonly accounts: UserRepository,
     private readonly passwords: PasswordService,
   ) {}
 
-  async execute(command: RegisterAccountCommand): Promise<RegisteredAccount> {
+  async execute(command: RegisterAccountCommand): Promise<AccountIdentity> {
     const email = normaliseEmailAddress(command.email);
     const passwordHash = await this.passwords.hash(command.password);
 
