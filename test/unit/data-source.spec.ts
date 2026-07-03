@@ -5,7 +5,7 @@ import {
   CONNECTION_POOL_SIZE,
   CONNECTION_TIMEOUT_MILLISECONDS,
   IDLE_TIMEOUT_MILLISECONDS,
-} from '../../src/capabilities/service-runtime/persistence/data-source';
+} from '../../src/capabilities/service-runtime/connection/data-source';
 
 const configuration = parseConfiguration({
   JWT_SECRET: 'a-signing-secret-that-is-long-enough',

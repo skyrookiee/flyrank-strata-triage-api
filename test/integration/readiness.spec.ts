@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
-import { buildDataSourceOptions } from '../../src/capabilities/service-runtime/persistence/data-source';
-import { DatabaseConnection } from '../../src/capabilities/service-runtime/persistence/persistence.module';
+import { buildDataSourceOptions } from '../../src/capabilities/service-runtime/connection/data-source';
+import { DatabaseConnection } from '../../src/capabilities/service-runtime/connection/connection.module';
 import { createApplication } from '../support/application';
 import { buildTestDataSource } from '../support/database';
 

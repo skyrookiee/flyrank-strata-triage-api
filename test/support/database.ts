@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
-import { buildDataSourceOptions } from '../../src/capabilities/service-runtime/persistence/data-source';
+import { buildDataSourceOptions } from '../../src/capabilities/service-runtime/connection/data-source';
 import { buildMigrations, readMigrationFiles } from '../../src/capabilities/service-runtime/persistence/migrations';
 
 const workspaceRoot = join(__dirname, '..', '..');

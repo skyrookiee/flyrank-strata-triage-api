@@ -8,6 +8,6 @@ applyTestEnvironment();
 
 beforeAll(async () => {
   await truncateTestDatabase();
-});
+}, 30_000);
 
 export {};
