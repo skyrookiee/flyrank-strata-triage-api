@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { loadConfiguration } from './capabilities/service-runtime/configuration/configuration';
-import { buildDataSourceOptions } from './capabilities/service-runtime/persistence/data-source';
+import { buildDataSourceOptions } from './capabilities/service-runtime/connection/data-source';
 import { checkMigrationVersion } from './capabilities/service-runtime/persistence/migration-runner';
 import { buildMigrations, readMigrationFiles } from './capabilities/service-runtime/persistence/migrations';
 

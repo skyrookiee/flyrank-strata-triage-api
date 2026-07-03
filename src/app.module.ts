@@ -1,14 +1,15 @@
 import { MiddlewareConsumer, Module, RequestMethod } from '@nestjs/common';
 import type { NestModule } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
 import { LoggerModule } from 'nestjs-pino';
 import { AiTriageModule } from './capabilities/ai-triage/ai-triage.module';
 import { AuthModule } from './capabilities/auth/auth.module';
+import { ConnectionModule } from './capabilities/service-runtime/connection/connection.module';
 import { loadConfiguration } from './capabilities/service-runtime/configuration/configuration';
 import { buildLoggerOptions } from './capabilities/service-runtime/logging/logging-options';
 import { RequestIdentifierMiddleware } from './capabilities/service-runtime/logging/request-identifier.middleware';
 import { RequestLoggingMiddleware } from './capabilities/service-runtime/logging/request-logging.middleware';
 import { OperationalModule } from './capabilities/service-runtime/operational.module';
-import { PersistenceModule } from './capabilities/service-runtime/persistence/persistence.module';
 import { ServiceRuntimeModule } from './capabilities/service-runtime/service-runtime.module';
 import { BodySizeMiddleware } from './capabilities/service-runtime/transport/body-size.middleware';
 import { buildBodyParsers } from './capabilities/service-runtime/transport/body-parser';
@@ -24,11 +25,12 @@ import { HardeningHeadersMiddleware } from './capabilities/service-runtime/trans
         },
       }),
     }),
+    CqrsModule.forRoot(),
     ServiceRuntimeModule,
     OperationalModule,
     AiTriageModule,
+    ConnectionModule,
     AuthModule,
-    PersistenceModule,
   ],
 })
 export class AppModule implements NestModule {

@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { CONFIGURATION, ConfigurationModule } from '../configuration/configuration.module';
 import type { ServiceConfiguration } from '../configuration/configuration';
 import { buildDataSourceOptions } from './data-source';
+import { managedEntities } from './managed-entities';
 
 @Injectable()
 export class DatabaseConnection implements OnModuleInit, OnApplicationShutdown {
@@ -36,11 +37,12 @@ function describe(error: unknown): string {
   providers: [
     {
       provide: DataSource,
-      useFactory: (configuration: ServiceConfiguration) => new DataSource(buildDataSourceOptions(configuration)),
+      useFactory: (configuration: ServiceConfiguration) =>
+        new DataSource(buildDataSourceOptions(configuration, { entities: managedEntities() })),
       inject: [CONFIGURATION],
     },
     DatabaseConnection,
   ],
   exports: [DataSource],
 })
-export class PersistenceModule {}
+export class ConnectionModule {}
