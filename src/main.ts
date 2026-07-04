@@ -10,6 +10,7 @@ import {
   loadConfiguration,
 } from './capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from './capabilities/service-runtime/configuration/configuration';
+import { PromptAssetError, loadPromptAsset } from './capabilities/ai-triage/prompt/prompt-asset';
 
 function readConfiguration(): ServiceConfiguration {
   try {
@@ -23,8 +24,21 @@ function readConfiguration(): ServiceConfiguration {
   }
 }
 
+function assertPromptAssetIsUsable(): void {
+  try {
+    loadPromptAsset();
+  } catch (error) {
+    if (error instanceof PromptAssetError) {
+      process.stderr.write(`strata: the prompt asset is invalid\n${error.message}\n`);
+      process.exit(1);
+    }
+    throw error;
+  }
+}
+
 export async function bootstrap(): Promise<void> {
   const configuration = readConfiguration();
+  assertPromptAssetIsUsable();
 
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   app.useLogger(app.get(Logger));
