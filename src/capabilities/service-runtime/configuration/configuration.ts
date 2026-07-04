@@ -21,9 +21,9 @@ export interface ServiceConfiguration {
     readonly jwtExpiresInSeconds: number;
   };
   readonly aiProvider: {
-    readonly baseUrl: string;
+    readonly baseUrl: string | undefined;
     readonly apiKey: string | undefined;
-    readonly model: string;
+    readonly model: string | undefined;
     readonly reasoningEffort: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | undefined;
   };
   readonly aiCapability: {
@@ -124,12 +124,30 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     });
   }
 
-  if (parsed.AI_ENABLED && (parsed.OPENAI_API_KEY === undefined || parsed.OPENAI_API_KEY === '')) {
-    failures.push({
-      variable: 'OPENAI_API_KEY',
-      reason: 'is required while the AI capability is enabled',
-      received: undefined,
-    });
+  if (parsed.AI_ENABLED) {
+    if (parsed.OPENAI_BASE_URL === undefined) {
+      failures.push({
+        variable: 'OPENAI_BASE_URL',
+        reason: 'is required while the AI capability is enabled',
+        received: undefined,
+      });
+    }
+
+    if (parsed.OPENAI_MODEL === undefined) {
+      failures.push({
+        variable: 'OPENAI_MODEL',
+        reason: 'is required while the AI capability is enabled',
+        received: undefined,
+      });
+    }
+
+    if (parsed.OPENAI_API_KEY === undefined || parsed.OPENAI_API_KEY === '') {
+      failures.push({
+        variable: 'OPENAI_API_KEY',
+        reason: 'is required while the AI capability is enabled',
+        received: undefined,
+      });
+    }
   }
 
   if (failures.length > 0) {

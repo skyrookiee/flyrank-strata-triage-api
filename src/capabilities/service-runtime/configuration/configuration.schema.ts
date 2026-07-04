@@ -60,12 +60,9 @@ export const environmentSchema = z.object({
   TEST_DATABASE_NAME: text('strata_test'),
   JWT_SECRET: z.string({ required_error: 'is required' }).min(32, 'expected at least 32 characters'),
   JWT_EXPIRES_IN_SECONDS: integer(900, 1, 86_400),
-  OPENAI_BASE_URL: z
-    .string({ required_error: 'is required' })
-    .url('expected an absolute URL')
-    .default('https://api.minimax.io/v1'),
+  OPENAI_BASE_URL: z.string({ required_error: 'is required' }).trim().url('expected an absolute URL').optional(),
   OPENAI_API_KEY: z.string({ required_error: 'is required' }).optional(),
-  OPENAI_MODEL: text('MiniMax-M3.1-Flash'),
+  OPENAI_MODEL: z.string({ required_error: 'is required' }).trim().min(1, 'must not be empty').optional(),
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
   AI_ENABLED: flag('true'),
   AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
