@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { API_PREFIX } from './service-identity';
 
-interface RouteEntry {
+export interface RouteEntry {
   readonly method: string;
   readonly path: string;
 }
@@ -29,14 +29,18 @@ function matchesPattern(pattern: string, path: string): boolean {
 
 @Injectable()
 export class RouteCatalog {
-  private readonly entries: RouteEntry[] = [];
+  private readonly registered: RouteEntry[] = [];
+
+  get entries(): readonly RouteEntry[] {
+    return this.registered;
+  }
 
   register(method: string, relativePath: string): void {
-    this.entries.push({ method: method.toUpperCase(), path: `/${API_PREFIX}${relativePath}` });
+    this.registered.push({ method: method.toUpperCase(), path: `/${API_PREFIX}${relativePath}` });
   }
 
   methodMismatch(requestPath: string, requestMethod: string): boolean {
     const method = requestMethod.toUpperCase();
-    return this.entries.some((entry) => entry.method !== method && matchesPattern(entry.path, requestPath));
+    return this.registered.some((entry) => entry.method !== method && matchesPattern(entry.path, requestPath));
   }
 }
