@@ -1,26 +1,46 @@
-import { Body, Controller, Delete, HttpCode, OnModuleInit, Param, Patch, Post } from '@nestjs/common';
-import { CommandBus } from '@nestjs/cqrs';
+import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Query } from '@nestjs/common';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../auth/authentication/current-caller.decorator';
 import type { CallerIdentity } from '../auth/authentication/caller-identity';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { CreateTaskCommand } from './commands/create-task.command';
 import { DeleteTaskCommand } from './commands/delete-task.command';
 import { UpdateTaskCommand } from './commands/update-task.command';
-import { validateTaskAmendment, validateTaskCreation } from './task-request';
-import { toTaskResponse } from './task-response';
-import type { TaskResponse } from './task-response';
+import { ListTasksQuery } from './queries/list-tasks.query';
+import { ReadTaskQuery } from './queries/read-task.query';
+import { parseTaskListing, validateTaskAmendment, validateTaskCreation } from './task-request';
+import { toTaskPageResponse, toTaskResponse } from './task-response';
+import type { TaskPageResponse, TaskResponse } from './task-response';
 
 @Controller('tasks')
 export class TasksController implements OnModuleInit {
   constructor(
     private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
     private readonly catalog: RouteCatalog,
   ) {}
 
   onModuleInit(): void {
+    this.catalog.register('GET', '/tasks');
+    this.catalog.register('GET', '/tasks/{id}');
     this.catalog.register('POST', '/tasks');
     this.catalog.register('PATCH', '/tasks/{id}');
     this.catalog.register('DELETE', '/tasks/{id}');
+  }
+
+  @Get(':id')
+  async read(@CurrentCaller() caller: CallerIdentity, @Param('id') taskId: string): Promise<TaskResponse> {
+    const task = await this.queryBus.execute(new ReadTaskQuery(caller.id, taskId));
+
+    return toTaskResponse(task);
+  }
+
+  @Get()
+  async list(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<TaskPageResponse> {
+    const listing = parseTaskListing(query);
+    const page = await this.queryBus.execute(new ListTasksQuery(caller.id, listing));
+
+    return toTaskPageResponse(page);
   }
 
   @Post()

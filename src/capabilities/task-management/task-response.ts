@@ -1,5 +1,6 @@
 import type { Task } from './domain/task';
 import type { TaskCategory, TaskPriority, TaskStatus } from './domain/task-values';
+import type { TaskPage } from './persistence/task.repository';
 
 export interface TaskResponse {
   readonly id: string;
@@ -22,5 +23,23 @@ export function toTaskResponse(task: Task): TaskResponse {
     category: task.category,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
+  };
+}
+
+export interface TaskPageResponse {
+  readonly items: readonly TaskResponse[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+}
+
+export function toTaskPageResponse(page: TaskPage): TaskPageResponse {
+  return {
+    items: page.items.map(toTaskResponse),
+    page: page.page,
+    pageSize: page.pageSize,
+    total: page.total,
+    totalPages: page.totalPages,
   };
 }

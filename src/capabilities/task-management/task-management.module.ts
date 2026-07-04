@@ -6,11 +6,20 @@ import { CreateTaskHandler } from './commands/create-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
 import { TaskRepository } from './persistence/task.repository';
+import { ListTasksHandler } from './queries/list-tasks.handler';
+import { ReadTaskHandler } from './queries/read-task.handler';
 import { TasksController } from './tasks.controller';
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ServiceRuntimeModule],
   controllers: [TasksController],
-  providers: [TaskRepository, CreateTaskHandler, UpdateTaskHandler, DeleteTaskHandler],
+  providers: [
+    TaskRepository,
+    CreateTaskHandler,
+    UpdateTaskHandler,
+    DeleteTaskHandler,
+    ReadTaskHandler,
+    ListTasksHandler,
+  ],
 })
 export class TaskManagementModule {}
