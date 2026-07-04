@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 import type { TaskChange } from '../domain/amend-task';
 import type { TaskCreation } from '../domain/create-task';
 import { createTask } from '../domain/create-task';
@@ -66,9 +67,18 @@ export class TaskRepository {
     };
   }
 
-  async update(ownerId: string, id: string, changes: readonly TaskChange[], now: Date): Promise<Task | null> {
+  async update(
+    ownerId: string,
+    id: string,
+    changes: readonly TaskChange[],
+    now: Date,
+    manager?: EntityManager,
+  ): Promise<Task | null> {
     const statement = buildUpdateStatement(id, ownerId, changes, now);
-    const rows = await this.dataSource.query<TaskRow[]>(statement.sql, statement.parameters);
+    const rows =
+      manager === undefined
+        ? await this.dataSource.query<TaskRow[]>(statement.sql, statement.parameters)
+        : await manager.query<TaskRow[]>(statement.sql, statement.parameters);
     const row = rows[0];
 
     return row === undefined ? null : toTask(row);

@@ -1,0 +1,53 @@
+import { CommandHandler } from '@nestjs/cqrs';
+import type { ICommandHandler } from '@nestjs/cqrs';
+import { DataSource } from 'typeorm';
+import { ClassificationOperation } from '../../ai-triage/classification/classification-operation';
+import { TaskNotFoundError } from '../../service-runtime/errors/service-error';
+import { TASK_CATEGORIES, TASK_PRIORITIES } from '../domain/task-values';
+import { ClassificationApplication } from '../persistence/classification-application';
+import type { ClassificationRecord } from '../persistence/classification-application';
+import { TaskRepository } from '../persistence/task.repository';
+import { isTaskIdentifier } from '../task-identifier';
+import { ClassifyTaskCommand } from './classify-task.command';
+
+   
+                                      
+  
+                                                                               
+                                                                             
+                                                                               
+  
+                                                                              
+                                           
+   
+@CommandHandler(ClassifyTaskCommand)
+export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand, ClassificationRecord> {
+  constructor(
+    private readonly tasks: TaskRepository,
+    private readonly classification: ClassificationOperation,
+    private readonly application: ClassificationApplication,
+    private readonly dataSource: DataSource,
+  ) {}
+
+  async execute(command: ClassifyTaskCommand): Promise<ClassificationRecord> {
+    if (!isTaskIdentifier(command.taskId)) {
+      throw new TaskNotFoundError();
+    }
+
+    const task = await this.tasks.findById(command.ownerId, command.taskId);
+
+    if (task === null) {
+      throw new TaskNotFoundError();
+    }
+
+    const outcome = await this.classification.classify({
+      title: task.title,
+      description: task.description,
+      permitted: { categories: TASK_CATEGORIES, priorities: TASK_PRIORITIES },
+    });
+
+    return this.dataSource.transaction((manager) =>
+      this.application.apply(command.ownerId, task, outcome, new Date(), manager),
+    );
+  }
+}
