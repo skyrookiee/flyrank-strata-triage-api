@@ -1,4 +1,6 @@
-import { ensureBuilt, runServiceUntilExit } from '../support/compiled-service';
+import { ensureBuilt, freePort, runServiceUntilExit, startService } from '../support/compiled-service';
+
+const PROVIDER_CREDENTIAL = 'a-test-provider-credential';
 
 describe('the service refuses to start on an invalid environment', () => {
   beforeAll(() => {
@@ -35,4 +37,52 @@ describe('the service refuses to start on an invalid environment', () => {
     expect(result.code).not.toBe(0);
     expect(result.output).not.toContain('"statusCode"');
   });
+});
+
+describe('the service refuses to start without the provider values the enabled capability needs', () => {
+  beforeAll(() => {
+    ensureBuilt();
+  }, 120_000);
+
+  it('names the endpoint when it is absent', async () => {
+    const result = await runServiceUntilExit({
+      AI_ENABLED: 'true',
+      OPENAI_BASE_URL: undefined,
+      OPENAI_API_KEY: PROVIDER_CREDENTIAL,
+    });
+
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('OPENAI_BASE_URL');
+  });
+
+  it('names the credential when it is absent', async () => {
+    const result = await runServiceUntilExit({
+      AI_ENABLED: 'true',
+      OPENAI_API_KEY: undefined,
+    });
+
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('OPENAI_API_KEY');
+  });
+
+  it('names the model when it is absent', async () => {
+    const result = await runServiceUntilExit({
+      AI_ENABLED: 'true',
+      OPENAI_MODEL: undefined,
+      OPENAI_API_KEY: PROVIDER_CREDENTIAL,
+    });
+
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('OPENAI_MODEL');
+  });
+
+  it('starts normally when the reasoning effort is unset', async () => {
+    const service = await startService(await freePort(), {
+      AI_ENABLED: 'true',
+      OPENAI_REASONING_EFFORT: undefined,
+      OPENAI_API_KEY: PROVIDER_CREDENTIAL,
+    });
+
+    await service.stop();
+  }, 60_000);
 });

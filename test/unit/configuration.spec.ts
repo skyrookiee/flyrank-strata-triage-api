@@ -9,9 +9,18 @@ import type { ConfigurationFailure } from '../../src/capabilities/service-runtim
 const SIGNING_SECRET = 'a-signing-secret-that-is-long-enough';
 const DATABASE_PASSWORD = 'a-database-password';
 const PROVIDER_CREDENTIAL = 'a-provider-credential';
+const PROVIDER_ENDPOINT = 'https://provider.example/v1';
+const PROVIDER_MODEL = 'a-provider-model';
 
 function environment(overrides: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
-  return { JWT_SECRET: SIGNING_SECRET, DATABASE_PASSWORD, OPENAI_API_KEY: PROVIDER_CREDENTIAL, ...overrides };
+  return {
+    JWT_SECRET: SIGNING_SECRET,
+    DATABASE_PASSWORD,
+    OPENAI_BASE_URL: PROVIDER_ENDPOINT,
+    OPENAI_API_KEY: PROVIDER_CREDENTIAL,
+    OPENAI_MODEL: PROVIDER_MODEL,
+    ...overrides,
+  };
 }
 
 function failuresOf(source: NodeJS.ProcessEnv): readonly ConfigurationFailure[] {
@@ -27,7 +36,7 @@ function failuresOf(source: NodeJS.ProcessEnv): readonly ConfigurationFailure[] 
 }
 
 describe('configuration parsing', () => {
-  it('applies every documented default when only the two secrets are present', () => {
+  it('applies every documented default to the variables that have one', () => {
     const configuration = parseConfiguration(environment());
 
     expect(configuration.process).toEqual({
@@ -54,6 +63,13 @@ describe('configuration parsing', () => {
       rateLimitPerMinute: 20,
     });
     expect(configuration.transport).toEqual({ maxRequestBodyBytes: 65_536, corsAllowedOrigins: [] });
+  });
+
+  it('carries the provider values the environment gave rather than a default for them', () => {
+    const configuration = parseConfiguration(environment());
+
+    expect(configuration.aiProvider.baseUrl).toBe(PROVIDER_ENDPOINT);
+    expect(configuration.aiProvider.model).toBe(PROVIDER_MODEL);
   });
 
   it('carries every value exactly as it was given', () => {
@@ -136,9 +152,41 @@ describe('configuration parsing', () => {
   });
 
   it('rejects a missing provider credential while the capability is enabled', () => {
-    const failures = failuresOf({ JWT_SECRET: SIGNING_SECRET, DATABASE_PASSWORD });
+    const failures = failuresOf(environment({ OPENAI_API_KEY: undefined }));
 
     expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_API_KEY']);
+  });
+
+  it('rejects a missing provider endpoint while the capability is enabled', () => {
+    const failures = failuresOf(environment({ OPENAI_BASE_URL: undefined }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_BASE_URL']);
+  });
+
+  it('rejects a malformed provider endpoint while the capability is enabled', () => {
+    const failures = failuresOf(environment({ OPENAI_BASE_URL: 'not-an-endpoint' }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_BASE_URL']);
+  });
+
+  it('rejects a missing provider model while the capability is enabled', () => {
+    const failures = failuresOf(environment({ OPENAI_MODEL: undefined }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_MODEL']);
+  });
+
+  it('rejects a blank provider model while the capability is enabled', () => {
+    const failures = failuresOf(environment({ OPENAI_MODEL: '   ' }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_MODEL']);
+  });
+
+  it('names every missing provider variable in one report', () => {
+    const failures = failuresOf(
+      environment({ OPENAI_BASE_URL: undefined, OPENAI_API_KEY: undefined, OPENAI_MODEL: undefined }),
+    );
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['OPENAI_BASE_URL', 'OPENAI_MODEL', 'OPENAI_API_KEY']);
   });
 
   it('accepts a missing provider credential while the capability is switched off', () => {
@@ -150,6 +198,17 @@ describe('configuration parsing', () => {
 
     expect(configuration.aiCapability.enabled).toBe(false);
     expect(configuration.aiProvider.apiKey).toBeUndefined();
+  });
+
+  it('accepts a missing provider endpoint and model while the capability is switched off', () => {
+    const configuration = parseConfiguration({
+      JWT_SECRET: SIGNING_SECRET,
+      DATABASE_PASSWORD,
+      AI_ENABLED: 'false',
+    });
+
+    expect(configuration.aiProvider.baseUrl).toBeUndefined();
+    expect(configuration.aiProvider.model).toBeUndefined();
   });
 
   it('rejects a total classification budget below the per-attempt timeout and names both variables', () => {

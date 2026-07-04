@@ -68,7 +68,9 @@ export function serviceEnvironment(overrides: Record<string, string | undefined>
     LOG_LEVEL: 'info',
     ...overrides,
   };
-  delete environment['OPENAI_API_KEY'];
+  if (overrides['OPENAI_API_KEY'] === undefined) {
+    delete environment['OPENAI_API_KEY'];
+  }
   return environment;
 }
 
@@ -114,9 +116,12 @@ export async function startService(
 
 export async function runServiceUntilExit(
   overrides: Record<string, string | undefined>,
+  options: { cwd?: string; entryPoint?: string } = {},
 ): Promise<{ code: number | null; output: string }> {
-  const child = spawn(process.execPath, [entryPoint], {
-    cwd: workspaceRoot,
+  const workingDirectory = options.cwd ?? workspaceRoot;
+  const program = options.entryPoint ?? join(workingDirectory, 'dist', 'main.js');
+  const child = spawn(process.execPath, [program], {
+    cwd: workingDirectory,
     env: serviceEnvironment(overrides),
     stdio: ['ignore', 'pipe', 'pipe'],
   });

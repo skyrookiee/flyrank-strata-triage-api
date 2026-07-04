@@ -1,7 +1,7 @@
 import { toAccountResponse } from '../../src/capabilities/auth/accounts/account-response';
-import type { RegisteredAccount } from '../../src/capabilities/auth/accounts/registered-account';
+import type { AccountIdentity } from '../../src/capabilities/auth/accounts/account-identity';
 
-const account: RegisteredAccount = {
+const account: AccountIdentity = {
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
   email: 'ada@example.com',
   createdAt: new Date('2026-10-25T09:12:03.118Z'),
