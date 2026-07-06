@@ -31,6 +31,15 @@ function flag(fallback: 'true' | 'false') {
     .transform((value) => (TRUTHY_TOKENS as readonly string[]).includes(value));
 }
 
+function switchFlag(fallback: 'true' | 'false') {
+  const tokens = ['true', 'false'] as const;
+
+  return z
+    .enum(tokens, oneOf(tokens))
+    .default(fallback)
+    .transform((value) => value === 'true');
+}
+
 function splitOrigins(value: string): string[] {
   return value
     .split(',')
@@ -64,7 +73,7 @@ export const environmentSchema = z.object({
   OPENAI_API_KEY: z.string({ required_error: 'is required' }).optional(),
   OPENAI_MODEL: z.string({ required_error: 'is required' }).trim().min(1, 'must not be empty').optional(),
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
-  AI_ENABLED: flag('true'),
+  AI_ENABLED: switchFlag('true'),
   AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
   AI_ATTEMPT_TIMEOUT_MS: integer(10_000, 1, 1_000_000),
   AI_TOTAL_TIMEOUT_MS: integer(20_000, 1, 1_000_000),

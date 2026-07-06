@@ -12,7 +12,7 @@ import type { PermittedValues } from '../response/classification-validator';
 import { readClassification } from '../response/classification-validator';
 import type { ClassificationMetrics, ClassificationOutcome, FailureClass } from './classification-outcome';
 import { renderRepairPrompt } from './repair-prompt';
-import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
+import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
 import { AiDisabledError } from '../../service-runtime/errors/service-error';
 
 export type Clock = () => number;
@@ -49,12 +49,12 @@ export class ClassificationOperation {
   constructor(
     private readonly provider: ProviderPort,
     private readonly asset: PromptAsset,
-    private readonly configuration: ServiceConfiguration,
+    private readonly settings: AiSettings,
     private readonly clock: Clock = () => Date.now(),
   ) {}
 
   async classify(request: ClassificationRequest): Promise<ClassificationOutcome> {
-    if (!this.configuration.aiCapability.enabled) {
+    if (!this.settings.enabled) {
       throw new AiDisabledError();
     }
 
@@ -64,7 +64,7 @@ export class ClassificationOperation {
     });
 
     const startedAt = this.clock();
-    const deadline = startedAt + this.configuration.aiCapability.totalTimeoutMs;
+    const deadline = startedAt + this.settings.totalTimeoutMs;
     const usage = new TokenTotal();
     let requestId: string | undefined;
 
@@ -136,7 +136,7 @@ export class ClassificationOperation {
   }
 
   private ceiling(deadline: number): number {
-    return Math.min(this.configuration.aiCapability.attemptTimeoutMs, deadline - this.clock());
+    return Math.min(this.settings.attemptTimeoutMs, deadline - this.clock());
   }
 
      
@@ -156,14 +156,12 @@ export class ClassificationOperation {
   }
 
   private request(systemPrompt: string, userPrompt: string, timeoutMs: number): ProviderRequest {
-    const provider = this.configuration.aiProvider;
-
     return {
       systemPrompt,
       userPrompt,
-      model: provider.model ?? '',
-      reasoningEffort: provider.reasoningEffort ?? '',
-      maxOutputTokens: this.configuration.aiCapability.maxOutputTokens,
+      model: this.settings.model ?? '',
+      reasoningEffort: this.settings.reasoningEffort ?? '',
+      maxOutputTokens: this.settings.maxOutputTokens,
       timeoutMs,
     };
   }
@@ -196,7 +194,7 @@ export class ClassificationOperation {
     requestId: string | undefined,
   ): ClassificationMetrics {
     return {
-      model: this.configuration.aiProvider.model ?? '',
+      model: this.settings.model ?? '',
       promptVersion: this.asset.version,
       ...(usage.inputTokens === undefined ? {} : { inputTokens: usage.inputTokens }),
       ...(usage.outputTokens === undefined ? {} : { outputTokens: usage.outputTokens }),

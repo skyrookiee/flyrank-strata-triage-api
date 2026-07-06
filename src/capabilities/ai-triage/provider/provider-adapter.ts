@@ -2,7 +2,7 @@ import { ProviderFailureError } from './provider-failure.error';
 import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult, ProviderUsage } from './provider-port';
 import { defaultProviderTransport, ProviderRequestTimeoutError } from './provider-transport';
 import type { ProviderTransport, ProviderTransportResponse } from './provider-transport';
-import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
+import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
 
 const BASE_DELAY_MS = 250;
 const MAX_DELAY_MS = 4000;
@@ -125,15 +125,15 @@ export class ProviderAdapter implements ProviderPort {
   private readonly apiKey: string | undefined;
 
   constructor(
-    private readonly configuration: ServiceConfiguration,
+    private readonly settings: AiSettings,
     private readonly transport: ProviderTransport = defaultProviderTransport,
   ) {
-    this.apiKey = configuration.aiProvider.apiKey;
+    this.apiKey = settings.apiKey;
   }
 
   async complete(request: ProviderRequest): Promise<ProviderResult> {
-    const deadline = Date.now() + this.configuration.aiCapability.totalTimeoutMs;
-    const maximumAttempts = this.configuration.aiCapability.maxRetries + 1;
+    const deadline = Date.now() + this.settings.totalTimeoutMs;
+    const maximumAttempts = this.settings.maxRetries + 1;
     let failure: ProviderFailure = { class: 'unavailable', retryable: true };
 
     for (let attempt = 0; attempt < maximumAttempts; attempt += 1) {
@@ -174,11 +174,11 @@ export class ProviderAdapter implements ProviderPort {
   }
 
   private ceilingFor(request: ProviderRequest, deadline: number): number {
-    return Math.min(request.timeoutMs, this.configuration.aiCapability.attemptTimeoutMs, deadline - Date.now());
+    return Math.min(request.timeoutMs, this.settings.attemptTimeoutMs, deadline - Date.now());
   }
 
   private async attempt(request: ProviderRequest, ceiling: number): Promise<ProviderResult> {
-    const baseUrl = this.configuration.aiProvider.baseUrl;
+    const baseUrl = this.settings.baseUrl;
 
     if (baseUrl === undefined) {
       throw new ProviderFailureError({ class: 'unavailable', retryable: false });

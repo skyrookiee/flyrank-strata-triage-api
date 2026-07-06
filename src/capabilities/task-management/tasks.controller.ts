@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Po
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../auth/authentication/current-caller.decorator';
 import type { CallerIdentity } from '../auth/authentication/caller-identity';
+import { CapabilitySwitch } from '../ai-triage/limits/capability-switch';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { validateClassificationOverride } from './classification-request';
 import { toClassificationHistoryResponse, toClassificationResponse } from './classification-response';
@@ -23,6 +24,7 @@ export class TasksController implements OnModuleInit {
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
     private readonly catalog: RouteCatalog,
+    private readonly capabilitySwitch: CapabilitySwitch,
   ) {}
 
   onModuleInit(): void {
@@ -42,6 +44,8 @@ export class TasksController implements OnModuleInit {
     @Param('id') taskId: string,
     @Body() body: unknown,
   ): Promise<ClassificationEnvelope> {
+    this.capabilitySwitch.assertEnabled();
+
     const textOverride = validateClassificationOverride(body);
     const record = await this.commandBus.execute(new ClassifyTaskCommand(caller.id, taskId, textOverride));
 
