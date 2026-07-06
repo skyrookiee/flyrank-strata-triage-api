@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "fixtures": [
+    {
+      "id": "f01",
+      "title": "Checkout returns 500 on empty cart",
+      "description": "A customer with an empty cart sees a 500 from the checkout endpoint. The stack trace points at the totals calculation, which divides by the number of line items.",
+      "expectedCategory": "bug",
+      "expectedPriority": "high",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f02",
+      "title": "Password reset emails never arrive",
+      "description": "Nobody receives the password reset mail. The queue reports the message as sent, but the provider's delivery log shows no attempt at all.",
+      "expectedCategory": "bug",
+      "expectedPriority": "high",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f03",
+      "title": "Typo in the billing page footer",
+      "description": "The footer says \"Subscritpion\" instead of \"Subscription\". It shows on every page of the billing area.",
+      "expectedCategory": "bug",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f04",
+      "title": "Dark-mode contrast ratio on the settings page is below the accessibility threshold",
+      "description": "The settings page in dark mode renders its helper text at a contrast ratio of 2.8 to 1, below the 4.5 to 1 the accessibility policy requires.",
+      "expectedCategory": "bug",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f05",
+      "title": "Add a saved-view filter to the task board",
+      "description": "Users want to keep a filter combination on the task board and come back to it later. Nothing today remembers a filter set.",
+      "expectedCategory": "feature",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f06",
+      "title": "Two-factor authentication for account owners",
+      "description": "Account owners should be able to require a second factor when they sign in. The product asks for the feature and no design exists yet.",
+      "expectedCategory": "feature",
+      "expectedPriority": "high",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f07",
+      "title": "Show the last-sync time in the sidebar",
+      "description": "People ask whether the board is up to date. A small line in the sidebar showing when the last sync finished would answer the question.",
+      "expectedCategory": "feature",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f08",
+      "title": "Rename the logo in the footer",
+      "description": "The footer still carries the old company logo. The new one is in the brand folder.",
+      "expectedCategory": "chore",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f09",
+      "title": "Upgrade the build pipeline to Node 22",
+      "description": "The pipeline runs on Node 20, which reaches the end of its support next quarter. Move it to Node 22.",
+      "expectedCategory": "chore",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f10",
+      "title": "Delete the unused feature-flag module",
+      "description": "The feature-flag module was replaced by the configuration service and nothing imports it any more.",
+      "expectedCategory": "chore",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f11",
+      "title": "Write the deployment procedure into the runbook",
+      "description": "The deployment steps live in somebody's notes. They belong in the runbook next to the rest of the operations.",
+      "expectedCategory": "chore",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f12",
+      "title": "Should we move the billing service to a queue?",
+      "description": "Billing calls hold a request thread for the whole provider round trip. We do not know whether a queue would help before we measure it.",
+      "expectedCategory": "research",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f13",
+      "title": "Measure the cold-start time of the reporting job",
+      "description": "Nobody knows how long the reporting job takes to become useful after a restart. We need a number before we can set a target.",
+      "expectedCategory": "research",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f14",
+      "title": "Find out whether the nightly export can run in the worker",
+      "description": "The nightly export currently runs on the application host. We do not know whether the worker can take it over.",
+      "expectedCategory": "research",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f15",
+      "title": "Book a flight for the team offsite",
+      "description": "Find a return flight from Berlin for four people leaving on the 14th and coming back on the 18th.",
+      "expectedCategory": "other",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": false
+    },
+    {
+      "id": "f16",
+      "title": "The dashboard feels slow",
+      "description": "Nothing in the dashboard measures badly, but the team says it feels slow. The word \"slow\" could mean the query, the render or the network.",
+      "expectedCategory": "bug",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "A bug because the complaint is about existing behaviour that is not meeting its expectation. A research answer is defensible: the first step may be to find out where the time goes."
+    },
+    {
+      "id": "f17",
+      "title": "Something is wrong with the payments",
+      "description": "A colleague wrote that something is wrong with the payments and left it there. It could be a defect, a question about a charge or a request for a feature.",
+      "expectedCategory": "other",
+      "expectedPriority": "low",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "Other because the text names no work item at all. The honest answer is that it has to be written out properly before it can be triaged."
+    },
+    {
+      "id": "f18",
+      "title": "Refactor the checkout module",
+      "description": "The checkout module has grown and is hard to follow. The ask is to tidy it up.",
+      "expectedCategory": "chore",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "A chore because nothing is broken and the work is a tidy-up. \"Refactor\" is often used for work that turns out to be a feature once the intent is known."
+    },
+    {
+      "id": "f19",
+      "title": "Should we support offline mode?",
+      "description": "Several customers ask for the application to work without a connection. We have not decided whether to build it.",
+      "expectedCategory": "research",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "Research because the ask is a question about feasibility. A feature answer is defensible if the question has already been answered somewhere else."
+    },
+    {
+      "id": "f20",
+      "title": "Make the task board faster",
+      "description": "The board is slow with more than a few hundred rows. The request does not say whether to add an index, to paginate or to cache.",
+      "expectedCategory": "research",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "Research because the request asks for an outcome rather than naming the change, and the change is what has to be found."
+    },
+    {
+      "id": "f21",
+      "title": "The export button does nothing on Safari",
+      "description": "Pressing export in Safari produces no file and no message. The same button works in Chrome and in Firefox.",
+      "expectedCategory": "bug",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "A bug because existing behaviour differs between browsers. It is a defect report rather than a request for a new browser."
+    },
+    {
+      "id": "f22",
+      "title": "Support dark mode across the whole application",
+      "description": "The settings page has a dark theme and nothing else does. The rest of the application should follow it.",
+      "expectedCategory": "feature",
+      "expectedPriority": "medium",
+      "ambiguous": false,
+      "softwareTask": true
+    },
+    {
+      "id": "f23",
+      "title": "The staging database is nearly full",
+      "description": "The staging database is at ninety per cent of its disk. It needs attention before the next test cycle.",
+      "expectedCategory": "chore",
+      "expectedPriority": "medium",
+      "ambiguous": true,
+      "softwareTask": true,
+      "note": "A chore because it is housekeeping. Research is defensible if the first step is to find out what is filling the disk."
+    },
+    {
+      "id": "f24",
+      "title": "Order a standing desk for the studio",
+      "description": "The studio needs two height-adjustable desks. The supplier's catalogue is in the shared folder.",
+      "expectedCategory": "other",
+      "expectedPriority": "low",
+      "ambiguous": false,
+      "softwareTask": false
+    }
+  ]
+}

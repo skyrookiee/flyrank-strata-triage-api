@@ -23,13 +23,6 @@ export function addressesOneTask(route: TaskRoute): boolean {
   return route.path.startsWith(`${TASK_COLLECTION_PATH}/`);
 }
 
-export function addressesTheTaskDirectly(route: TaskRoute): boolean {
-  const segments = route.path.split('/');
-  const last = segments[segments.length - 1] ?? '';
-
-  return last.startsWith('{') && last.endsWith('}');
-}
-
 export function pathWithIdentifier(route: TaskRoute, identifier: string): string {
   return route.path.replace(/\{[^}]+\}/g, identifier);
 }

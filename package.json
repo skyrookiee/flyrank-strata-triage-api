@@ -27,7 +27,7 @@
     "start:dev": "npm run build && node --env-file-if-exists=.env --watch dist/main.js",
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
     "seed": "node tools/not-implemented.mjs seed CAP-032",
-    "eval": "node tools/not-implemented.mjs eval CAP-030",
+    "eval": "tsc -p tsconfig.evaluation.json && node dist-evaluation/test/evaluation/main.js",
     "container:check": "node tools/container-check.mjs"
   },
   "dependencies": {

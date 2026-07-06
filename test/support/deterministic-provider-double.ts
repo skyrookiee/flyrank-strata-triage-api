@@ -14,7 +14,8 @@ export class UnstubbedProviderError extends Error {
 }
 
 type Script =
-  { kind: 'result'; result: ProviderResult } | { kind: 'failure'; failure: ProviderFailure; delayMs?: number };
+  | { kind: 'result'; result: ProviderResult; delayMs?: number }
+  | { kind: 'failure'; failure: ProviderFailure; delayMs?: number };
 
 function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => {
@@ -25,9 +26,11 @@ function wait(milliseconds: number): Promise<void> {
 export class DeterministicProviderDouble implements ProviderPort {
   private readonly scripts: Script[] = [];
   private readonly received: ProviderRequest[] = [];
+  private running = 0;
+  private peak = 0;
 
-  scriptResult(result: ProviderResult): void {
-    this.scripts.push({ kind: 'result', result });
+  scriptResult(result: ProviderResult, delayMs?: number): void {
+    this.scripts.push({ kind: 'result', result, ...(delayMs === undefined ? {} : { delayMs }) });
   }
 
   scriptFailure(failure: ProviderFailure): void {
@@ -76,20 +79,31 @@ export class DeterministicProviderDouble implements ProviderPort {
     return [...this.received];
   }
 
+  maximumConcurrency(): number {
+    return this.peak;
+  }
+
   async complete(request: ProviderRequest): Promise<ProviderResult> {
     this.received.push(request);
-    const script = this.scripts.shift();
+    this.running += 1;
+    this.peak = Math.max(this.peak, this.running);
 
-    if (script === undefined) {
-      throw new UnstubbedProviderError(request.model);
-    }
-    if (script.kind === 'failure') {
+    try {
+      const script = this.scripts.shift();
+
+      if (script === undefined) {
+        throw new UnstubbedProviderError(request.model);
+      }
       if (script.delayMs !== undefined) {
         await wait(script.delayMs);
       }
-      throw new ProviderFailureError(script.failure);
-    }
+      if (script.kind === 'failure') {
+        throw new ProviderFailureError(script.failure);
+      }
 
-    return script.result;
+      return script.result;
+    } finally {
+      this.running -= 1;
+    }
   }
 }

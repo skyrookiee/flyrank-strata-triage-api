@@ -89,7 +89,7 @@ describe('configuration parsing', () => {
         OPENAI_API_KEY: 'a-provider-credential',
         OPENAI_MODEL: 'a-model',
         OPENAI_REASONING_EFFORT: 'high',
-        AI_ENABLED: 'yes',
+        AI_ENABLED: 'true',
         AI_MAX_OUTPUT_TOKENS: '100',
         AI_ATTEMPT_TIMEOUT_MS: '1000',
         AI_TOTAL_TIMEOUT_MS: '2000',
@@ -262,17 +262,23 @@ describe('configuration parsing', () => {
     expect(failures.map((failure) => failure.variable)).toEqual(['DATABASE_PASSWORD']);
   });
 
-  it('recognises the documented truthy and falsey tokens', () => {
-    expect(parseConfiguration(environment({ AI_ENABLED: '1' })).aiCapability.enabled).toBe(true);
-    expect(parseConfiguration(environment({ AI_ENABLED: 'off' })).aiCapability.enabled).toBe(false);
-    expect(parseConfiguration(environment({ AI_ENABLED: 'on' })).aiCapability.enabled).toBe(true);
-    expect(parseConfiguration(environment({ AI_ENABLED: 'no' })).aiCapability.enabled).toBe(false);
+  it('reads the kill switch as a strict boolean', () => {
+    expect(parseConfiguration(environment({ AI_ENABLED: 'true' })).aiCapability.enabled).toBe(true);
+    expect(parseConfiguration(environment({ AI_ENABLED: 'false' })).aiCapability.enabled).toBe(false);
+  });
+
+  it('refuses a kill switch that is not spelled true or false', () => {
+    for (const value of ['yes', 'no', 'on', 'off', '1', '0', 'maybe']) {
+      const failures = failuresOf(environment({ AI_ENABLED: value }));
+
+      expect(failures.map((failure) => failure.variable)).toEqual(['AI_ENABLED']);
+    }
   });
 
   it('rejects a value that is neither a recognised truthy nor a recognised falsey token', () => {
-    const failures = failuresOf(environment({ AI_ENABLED: 'maybe' }));
+    const failures = failuresOf(environment({ LIVE_PROVIDER_TESTS: 'maybe' }));
 
-    expect(failures.map((failure) => failure.variable)).toEqual(['AI_ENABLED']);
+    expect(failures.map((failure) => failure.variable)).toEqual(['LIVE_PROVIDER_TESTS']);
   });
 
   it('names every offending variable in one report rather than stopping at the first', () => {

@@ -2,14 +2,12 @@ import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import type { Response } from 'supertest';
 import { DataSource } from 'typeorm';
+import { createAccount } from '../support/account';
 import { TEST_JWT_SECRET } from '../support/example-environment';
 import { registerTaskApplication } from '../support/task-application';
 
 const TASKS = '/api/v1/tasks';
-const REGISTER = '/api/v1/auth/register';
-const LOGIN = '/api/v1/auth/login';
 const ME = '/api/v1/auth/me';
-const PASSWORD = 'a-long-enough-password';
 const UNKNOWN_ID = '1f0c9d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
 const MAXIMUM_BODY_BYTES = 65_536;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -107,22 +105,13 @@ describe('the task journey over HTTP', () => {
   async function anAccount(label: string): Promise<Account> {
     accounts += 1;
     const email = `journey-${label}-${accounts}@example.com`;
+    const account = await createAccount(started().server, email);
 
-    const registered = await call('POST', REGISTER, { email, password: PASSWORD });
+    expect(account.registrationStatus).toBe(201);
+    expect(account.loginStatus).toBe(200);
+    expect((account.login as { tokenType: string }).tokenType).toBe('Bearer');
 
-    expect(registered.status).toBe(201);
-
-    const account = registered.body as { id: string; email: string };
-
-    const loggedIn = await call('POST', LOGIN, { email, password: PASSWORD });
-
-    expect(loggedIn.status).toBe(200);
-
-    const issued = loggedIn.body as { accessToken: string; tokenType: string; expiresIn: number };
-
-    expect(issued.tokenType).toBe('Bearer');
-
-    return { id: account.id, email, token: issued.accessToken };
+    return { id: account.id, email, token: account.token };
   }
 
   async function createTask(token: string, body: unknown): Promise<TaskBody> {

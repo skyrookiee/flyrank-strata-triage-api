@@ -7,6 +7,8 @@ import { ListTasksQuery } from '../../src/capabilities/task-management/queries/l
 import { ReadTaskQuery } from '../../src/capabilities/task-management/queries/read-task.query';
 import type { TaskPage } from '../../src/capabilities/task-management/persistence/task.repository';
 import { TasksController } from '../../src/capabilities/task-management/tasks.controller';
+import { CapabilitySwitch } from '../../src/capabilities/ai-triage/limits/capability-switch';
+import type { AiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
 import { RouteCatalog } from '../../src/capabilities/service-runtime/route-catalog';
 import { ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
 
@@ -67,6 +69,7 @@ class FakeQueryBus {
 function controllerOf(
   bus: FakeCommandBus,
   queries: FakeQueryBus = new FakeQueryBus(),
+  capabilitySwitch: CapabilitySwitch = new CapabilitySwitch({ enabled: true } as AiSettings),
 ): {
   controller: TasksController;
   catalog: RouteCatalog;
@@ -75,14 +78,19 @@ function controllerOf(
   const catalog = new RouteCatalog();
 
   return {
-    controller: new TasksController(bus as unknown as CommandBus, queries as unknown as QueryBus, catalog),
+    controller: new TasksController(
+      bus as unknown as CommandBus,
+      queries as unknown as QueryBus,
+      catalog,
+      capabilitySwitch,
+    ),
     catalog,
     queries,
   };
 }
 
 describe('the task endpoints', () => {
-  it('registers the five routes in the catalogue', () => {
+  it('registers the seven routes in the catalogue', () => {
     const { controller, catalog } = controllerOf(new FakeCommandBus());
 
     controller.onModuleInit();
@@ -94,6 +102,8 @@ describe('the task endpoints', () => {
       { method: 'POST', path: '/api/v1/tasks' },
       { method: 'PATCH', path: '/api/v1/tasks/{id}' },
       { method: 'DELETE', path: '/api/v1/tasks/{id}' },
+      { method: 'POST', path: '/api/v1/tasks/{id}/classify' },
+      { method: 'GET', path: '/api/v1/tasks/{id}/classifications' },
     ]);
   });
 

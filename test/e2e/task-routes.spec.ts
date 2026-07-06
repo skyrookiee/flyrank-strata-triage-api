@@ -230,14 +230,16 @@ describe('the task routes over HTTP', () => {
     });
 
     it('answers 413 for a body that is larger than the configured maximum', async () => {
-      const response = await fetch(`http://127.0.0.1:${service.port}${TASKS}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: 'x'.repeat(MAXIMUM_BODY_BYTES + 1),
-      });
+      for (const path of [TASKS, `${TASKS}/${UNKNOWN_ID}/classify`]) {
+        const response = await fetch(`http://127.0.0.1:${service.port}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: 'x'.repeat(MAXIMUM_BODY_BYTES + 1),
+        });
 
-      expect(response.status).toBe(413);
-      expect((await asError(response)).code).toBe('payload_too_large');
+        expect(response.status).toBe(413);
+        expect((await asError(response)).code).toBe('payload_too_large');
+      }
     });
   });
 
@@ -746,9 +748,13 @@ describe('the task routes over HTTP', () => {
       return route.method === 'PATCH' ? { status: 'done' } : undefined;
     }
 
+    function isTheClassificationRoute(route: TaskRoute): boolean {
+      return route.method === 'POST' && route.path.endsWith('/classify');
+    }
+
     it("answers another account's task exactly as it answers an identifier that never existed", async () => {
       const created = await createTask({ title: 'A task' });
-      const addressed = routes.filter(addressesOneTask);
+      const addressed = routes.filter((route) => addressesOneTask(route) && !isTheClassificationRoute(route));
 
       expect(addressed.length).toBeGreaterThan(0);
 
@@ -780,6 +786,39 @@ describe('the task routes over HTTP', () => {
 
         exercised.add(routeName(route));
       }
+    });
+
+    it('refuses a classification of another account the same way it refuses an unknown one', async () => {
+      const created = await createTask({ title: 'A task' });
+      const route = routes.find((candidate) => isTheClassificationRoute(candidate));
+
+      if (route === undefined) {
+        throw new Error('the catalogue holds no classification route');
+      }
+
+      const foreign = await call(
+        route.method,
+        pathWithIdentifier(route, created.id),
+        undefined,
+        `Bearer ${stranger.token}`,
+      );
+      const unknown = await call(
+        route.method,
+        pathWithIdentifier(route, UNKNOWN_ID),
+        undefined,
+        `Bearer ${stranger.token}`,
+      );
+      const foreignBody = await asError(foreign);
+      const unknownBody = await asError(unknown);
+
+      expect(foreign.status).toBe(503);
+      expect(unknown.status).toBe(503);
+      expect(foreignBody.code).toBe('ai_disabled');
+      expect(foreignBody.code).toBe(unknownBody.code);
+      expect(foreignBody.message).toBe(unknownBody.message);
+      expect(foreignBody.details).toEqual(unknownBody.details);
+
+      exercised.add(routeName(route));
     });
 
     it('answers 404 task_not_found, and neither 401 nor 403, for a valid token of another account', async () => {
@@ -885,6 +924,25 @@ describe('the task routes over HTTP', () => {
       expect(new Set(exercised)).toEqual(new Set(routes.map(routeName)));
     });
   });
+
+  describe('the capability switched off', () => {
+    it('answers a classification with the disabled code and reads the history anyway', async () => {
+      const created = await createTask({ title: 'A task to classify' });
+      const classified = await call('POST', `${TASKS}/${created.id}/classify`, undefined, `Bearer ${token}`);
+      const body = await asError(classified);
+
+      expect(classified.status).toBe(503);
+      expect(body.code).toBe('ai_disabled');
+      expect(body.details).toBeNull();
+
+      const history = await call('GET', `${TASKS}/${created.id}/classifications`, undefined, `Bearer ${token}`);
+      const historyBody = (await history.json()) as { items: unknown[]; total: number };
+
+      expect(history.status).toBe(200);
+      expect(historyBody.items).toEqual([]);
+      expect(historyBody.total).toBe(0);
+    });
+  });
 });
 
 describe('the read routes with the database unreachable', () => {
@@ -905,9 +963,15 @@ describe('the read routes with the database unreachable', () => {
       { algorithm: 'HS256', expiresIn: 900 },
     );
 
-    for (const path of [TASKS, `${TASKS}/${UNKNOWN_ID}`]) {
-      const response = await fetch(`http://127.0.0.1:${service.port}${path}`, {
-        method: 'GET',
+    const calls = [
+      { method: 'GET', path: TASKS },
+      { method: 'GET', path: `${TASKS}/${UNKNOWN_ID}` },
+      { method: 'POST', path: `${TASKS}/${UNKNOWN_ID}/classify` },
+    ];
+
+    for (const call of calls) {
+      const response = await fetch(`http://127.0.0.1:${service.port}${call.path}`, {
+        method: call.method,
         headers: { authorization: `Bearer ${token}` },
       });
 

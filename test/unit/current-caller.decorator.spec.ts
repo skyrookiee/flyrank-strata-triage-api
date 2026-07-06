@@ -1,7 +1,7 @@
 import type { Request } from 'express';
-import { CALLER_IDENTITY } from '../../src/capabilities/auth/authentication/caller-identity';
-import type { CallerIdentity } from '../../src/capabilities/auth/authentication/caller-identity';
-import { readCaller } from '../../src/capabilities/auth/authentication/current-caller.decorator';
+import { CALLER_IDENTITY } from '../../src/capabilities/service-runtime/caller/caller-identity';
+import type { CallerIdentity } from '../../src/capabilities/service-runtime/caller/caller-identity';
+import { readCaller } from '../../src/capabilities/service-runtime/caller/current-caller.decorator';
 
 const IDENTITY: CallerIdentity = {
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',

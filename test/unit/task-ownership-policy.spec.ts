@@ -1,12 +1,24 @@
 import { Logger } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
+import type { DataSource } from 'typeorm';
+import type { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
+import type { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
+import { RateLimiter } from '../../src/capabilities/ai-triage/limits/rate-limiter';
+import type { RateDecision } from '../../src/capabilities/ai-triage/limits/rate-limiter';
+import { CapabilitySwitch } from '../../src/capabilities/ai-triage/limits/capability-switch';
+import type { AiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
+import { ClassifyTaskCommand } from '../../src/capabilities/task-management/commands/classify-task.command';
+import { ClassifyTaskHandler } from '../../src/capabilities/task-management/commands/classify-task.handler';
 import { DeleteTaskCommand } from '../../src/capabilities/task-management/commands/delete-task.command';
 import { DeleteTaskHandler } from '../../src/capabilities/task-management/commands/delete-task.handler';
 import { UpdateTaskCommand } from '../../src/capabilities/task-management/commands/update-task.command';
 import { UpdateTaskHandler } from '../../src/capabilities/task-management/commands/update-task.handler';
+import type { ClassificationApplication } from '../../src/capabilities/task-management/persistence/classification-application';
 import type { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';
 import { buildListingStatements } from '../../src/capabilities/task-management/persistence/task-statements';
+import { ListTaskClassificationsHandler } from '../../src/capabilities/task-management/queries/list-task-classifications.handler';
+import { ListTaskClassificationsQuery } from '../../src/capabilities/task-management/queries/list-task-classifications.query';
 import { ReadTaskHandler } from '../../src/capabilities/task-management/queries/read-task.handler';
 import { ReadTaskQuery } from '../../src/capabilities/task-management/queries/read-task.query';
 import { TasksController } from '../../src/capabilities/task-management/tasks.controller';
@@ -16,7 +28,7 @@ import type { ErrorEnvelope } from '../../src/capabilities/service-runtime/error
 import { GlobalExceptionFilter } from '../../src/capabilities/service-runtime/errors/global-exception.filter';
 import { TaskNotFoundError, ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { RouteCatalog } from '../../src/capabilities/service-runtime/route-catalog';
-import { addressesOneTask, addressesTheTaskDirectly, routeName, taskRoutes } from '../support/task-routes';
+import { addressesOneTask, routeName, taskRoutes } from '../support/task-routes';
 import type { TaskRoute } from '../support/task-routes';
 
 const OWNER = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -37,9 +49,34 @@ class ForeignTaskRepository {
   }
 }
 
+class RecordingClassificationOperation {
+  readonly calls: unknown[] = [];
+
+  classify(input: unknown): Promise<never> {
+    this.calls.push(input);
+
+    return Promise.reject(new Error('the provider must not be asked about a task the caller cannot see'));
+  }
+}
+
+class RecordingRateLimiter extends RateLimiter {
+  readonly consulted: string[] = [];
+
+  override consume(accountId: string, now: number): RateDecision {
+    this.consulted.push(accountId);
+
+    return super.consume(accountId, now);
+  }
+}
+
 function theTaskCatalogue(): RouteCatalog {
   const catalog = new RouteCatalog();
-  const controller = new TasksController({} as unknown as CommandBus, {} as unknown as QueryBus, catalog);
+  const controller = new TasksController(
+    {} as unknown as CommandBus,
+    {} as unknown as QueryBus,
+    catalog,
+    new CapabilitySwitch({ enabled: true } as AiSettings),
+  );
 
   controller.onModuleInit();
 
@@ -47,22 +84,30 @@ function theTaskCatalogue(): RouteCatalog {
 }
 
 function refusalFor(route: TaskRoute): (() => Promise<unknown>) | undefined {
-  if (!addressesTheTaskDirectly(route)) {
-    return undefined;
-  }
-
   const repository = new ForeignTaskRepository() as unknown as TaskRepository;
 
   const refusals: Record<string, () => Promise<unknown>> = {
-    GET: () => new ReadTaskHandler(repository).execute(new ReadTaskQuery(OWNER, TASK_ID)),
-    PATCH: () =>
+    'GET /api/v1/tasks/{id}': () => new ReadTaskHandler(repository).execute(new ReadTaskQuery(OWNER, TASK_ID)),
+    'PATCH /api/v1/tasks/{id}': () =>
       new UpdateTaskHandler(repository).execute(
         new UpdateTaskCommand(OWNER, TASK_ID, [{ field: 'status', value: 'done' }]),
       ),
-    DELETE: () => new DeleteTaskHandler(repository).execute(new DeleteTaskCommand(OWNER, TASK_ID)),
+    'DELETE /api/v1/tasks/{id}': () => new DeleteTaskHandler(repository).execute(new DeleteTaskCommand(OWNER, TASK_ID)),
+    'POST /api/v1/tasks/{id}/classify': () =>
+      new ClassifyTaskHandler(
+        repository,
+        {} as unknown as ClassificationOperation,
+        {} as unknown as ClassificationApplication,
+        {} as unknown as DataSource,
+        new RateLimiter(20),
+      ).execute(new ClassifyTaskCommand(OWNER, TASK_ID)),
+    'GET /api/v1/tasks/{id}/classifications': () =>
+      new ListTaskClassificationsHandler(repository, {} as unknown as AttemptStore).execute(
+        new ListTaskClassificationsQuery(OWNER, TASK_ID),
+      ),
   };
 
-  return refusals[route.method];
+  return refusals[routeName(route)];
 }
 
 function render(exception: unknown, requestPath: string): { status: number; body: unknown } {
@@ -129,6 +174,28 @@ describe('the task ownership isolation', () => {
         expect((failure as TaskNotFoundError).details).toBeNull();
       }
     });
+    it("refuses a classification of another account's task before the provider is asked and before the limit is spent", async () => {
+      const repository = new ForeignTaskRepository() as unknown as TaskRepository;
+      const operation = new RecordingClassificationOperation();
+      const limiter = new RecordingRateLimiter(20);
+
+      const failure = await new ClassifyTaskHandler(
+        repository,
+        operation as unknown as ClassificationOperation,
+        {} as unknown as ClassificationApplication,
+        {} as unknown as DataSource,
+        limiter,
+      )
+        .execute(new ClassifyTaskCommand(OWNER, TASK_ID))
+        .then(
+          () => null,
+          (error: unknown) => error,
+        );
+
+      expect(failure).toBeInstanceOf(TaskNotFoundError);
+      expect(operation.calls).toHaveLength(0);
+      expect(limiter.consulted).toHaveLength(0);
+    });
   });
 
   describe('the audit of the error catalogue', () => {
@@ -177,14 +244,5 @@ describe('the task ownership isolation', () => {
       expect(statements.page.parameters[0]).toBe(OWNER);
       expect(statements.count.parameters[0]).toBe(OWNER);
     });
-  });
-
-  describe('the requirements this ticket states and cannot check yet', () => {
-    it.todo(
-      "refuses a classification of another account's task before the provider is called, the budget is spent and the attempt row is written — CAP-026 owns the route",
-    );
-    it.todo(
-      "refuses a request for another account's task before the rate limiter is consulted — CAP-027 owns the rate limiter",
-    );
   });
 });

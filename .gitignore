@@ -9,6 +9,7 @@
 
 node_modules/
 dist/
+dist-evaluation/
 coverage/
 tmp/
 .cache/
@@ -16,6 +17,9 @@ tmp/
 *.tsbuildinfo
 __pycache__/
 *.pyc
+
+# The evaluation harness writes its reports beside the fixture set.
+test/evaluation/reports/
 
 # Never commit a bootstrap secret or a share secret
 .bootstrap-secret

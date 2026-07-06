@@ -11,7 +11,7 @@ import type {
   ProviderTransportResponse,
 } from '../../src/capabilities/ai-triage/provider/provider-transport';
 import type { ProviderRequest } from '../../src/capabilities/ai-triage/provider/provider-port';
-import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import type { AiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
 
 const CREDENTIAL = 'a-provider-credential';
 
@@ -55,49 +55,20 @@ class ScriptedTransport {
   };
 }
 
-function configuration(
-  overrides: Partial<ServiceConfiguration['aiCapability']> = {},
-  provider: Partial<ServiceConfiguration['aiProvider']> = {},
-): ServiceConfiguration {
+function settings(overrides: Partial<AiSettings> = {}): AiSettings {
   return {
-    process: {
-      nodeEnv: 'test',
-      port: 3000,
-      logLevel: 'silent',
-      shutdownGraceSeconds: 10,
-    },
-    database: {
-      host: '127.0.0.1',
-      port: 5432,
-      name: 'strata',
-      user: 'strata',
-      password: 'a-database-password',
-    },
-    authentication: {
-      jwtSecret: 'a-signing-secret-that-is-long-enough',
-      jwtExpiresInSeconds: 900,
-    },
-    aiProvider: {
-      baseUrl: 'https://provider.example/v1',
-      apiKey: CREDENTIAL,
-      model: 'a-model',
-      reasoningEffort: undefined,
-      ...provider,
-    },
-    aiCapability: {
-      enabled: true,
-      maxOutputTokens: 4000,
-      attemptTimeoutMs: 10_000,
-      totalTimeoutMs: 20_000,
-      maxRetries: 0,
-      maxConcurrency: 4,
-      rateLimitPerMinute: 20,
-      ...overrides,
-    },
-    transport: {
-      maxRequestBodyBytes: 65_536,
-      corsAllowedOrigins: [],
-    },
+    enabled: true,
+    baseUrl: 'https://provider.example/v1',
+    apiKey: CREDENTIAL,
+    model: 'a-model',
+    reasoningEffort: undefined,
+    maxOutputTokens: 4000,
+    attemptTimeoutMs: 10_000,
+    totalTimeoutMs: 20_000,
+    maxRetries: 0,
+    maxConcurrency: 4,
+    rateLimitPerMinute: 20,
+    ...overrides,
   };
 }
 
@@ -136,7 +107,7 @@ describe('the provider request the adapter builds', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     await adapter.complete(request());
 
     const sent = transport.lastRequest();
@@ -157,7 +128,7 @@ describe('the provider request the adapter builds', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     await adapter.complete(request({ reasoningEffort: '' }));
 
     expect(transport.lastRequest().body).not.toHaveProperty('reasoning_effort');
@@ -167,7 +138,7 @@ describe('the provider request the adapter builds', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     await adapter.complete(request({ reasoningEffort: 'high' }));
 
     expect(transport.lastRequest().body['reasoning_effort']).toBe('high');
@@ -177,7 +148,7 @@ describe('the provider request the adapter builds', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     await adapter.complete(request());
 
     expect(transport.lastRequest().body).not.toHaveProperty('temperature');
@@ -202,7 +173,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(answer.status, '');
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error).toBeInstanceOf(ProviderFailureError);
@@ -215,7 +186,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.refuse(new Error('the connection was refused'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('unavailable');
@@ -226,7 +197,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.refuse(new ProviderRequestTimeoutError());
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('timeout');
@@ -237,7 +208,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, JSON.stringify({ id: 'chatcmpl-1', choices: [] }));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('unavailable');
@@ -248,7 +219,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, 'not JSON at all');
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('unavailable');
@@ -259,7 +230,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, 'null');
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('unavailable');
@@ -270,7 +241,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(429, '', { 'retry-after': '2' });
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('throttled');
@@ -281,7 +252,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(429, '', { 'retry-after': new Date(Date.now() + 5_000).toUTCString() });
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.retryAfterMs).toBeGreaterThan(0);
@@ -292,7 +263,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(429, '', { 'retry-after': 'soon' });
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('throttled');
@@ -304,7 +275,7 @@ describe('the failure the adapter reports', () => {
     transport.answer(503, '');
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration({ maxRetries: 1 }), transport.send);
+    const adapter = new ProviderAdapter(settings({ maxRetries: 1 }), transport.send);
     const result = await adapter.complete(request());
 
     expect(transport.requests).toHaveLength(2);
@@ -316,7 +287,7 @@ describe('the failure the adapter reports', () => {
     transport.answer(503, '');
 
     const adapter = new ProviderAdapter(
-      configuration({ maxRetries: 2, attemptTimeoutMs: 50, totalTimeoutMs: 100 }),
+      settings({ maxRetries: 2, attemptTimeoutMs: 50, totalTimeoutMs: 100 }),
       transport.send,
     );
     const error = await rejection(adapter.complete(request({ timeoutMs: 50 })));
@@ -329,7 +300,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration({}, { baseUrl: undefined }), transport.send);
+    const adapter = new ProviderAdapter(settings({ baseUrl: undefined }), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('unavailable');
@@ -340,7 +311,7 @@ describe('the failure the adapter reports', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('not a classification at all'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect(result.text).toBe('not a classification at all');
@@ -352,7 +323,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect(result.text).toBe('the answer');
@@ -365,7 +336,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer', null), { 'x-request-id': 'header-1' });
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect(result.requestId).toBe('header-1');
@@ -375,7 +346,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer', 'body-1'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect(result.requestId).toBe('body-1');
@@ -385,7 +356,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer', 'body-1'), { 'x-request-id': 'header-1' });
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect(result.requestId).toBe('header-1');
@@ -395,7 +366,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer', null));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect('requestId' in result).toBe(false);
@@ -405,7 +376,7 @@ describe('the answer the adapter returns', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, JSON.stringify({ choices: [{ message: { content: 'the answer' } }] }));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const result = await adapter.complete(request());
 
     expect('finishReason' in result).toBe(false);
@@ -445,7 +416,7 @@ describe('the ceiling the adapter applies to an attempt', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration({ attemptTimeoutMs: 30_000 }), transport.send);
+    const adapter = new ProviderAdapter(settings({ attemptTimeoutMs: 30_000 }), transport.send);
     await adapter.complete(request({ timeoutMs: 2_000 }));
 
     expect(transport.lastRequest().timeoutMs).toBe(2_000);
@@ -455,7 +426,7 @@ describe('the ceiling the adapter applies to an attempt', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration({ attemptTimeoutMs: 1_500 }), transport.send);
+    const adapter = new ProviderAdapter(settings({ attemptTimeoutMs: 1_500 }), transport.send);
     await adapter.complete(request({ timeoutMs: 30_000 }));
 
     expect(transport.lastRequest().timeoutMs).toBe(1_500);
@@ -465,10 +436,7 @@ describe('the ceiling the adapter applies to an attempt', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(
-      configuration({ attemptTimeoutMs: 30_000, totalTimeoutMs: 100 }),
-      transport.send,
-    );
+    const adapter = new ProviderAdapter(settings({ attemptTimeoutMs: 30_000, totalTimeoutMs: 100 }), transport.send);
     await adapter.complete(request({ timeoutMs: 30_000 }));
 
     expect(transport.lastRequest().timeoutMs).toBeGreaterThan(0);
@@ -479,7 +447,7 @@ describe('the ceiling the adapter applies to an attempt', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration({ totalTimeoutMs: 0 }), transport.send);
+    const adapter = new ProviderAdapter(settings({ totalTimeoutMs: 0 }), transport.send);
     const error = await rejection(adapter.complete(request()));
 
     expect(error.failure.class).toBe('timeout');
@@ -492,7 +460,7 @@ describe('the credential the adapter holds', () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     await adapter.complete(request());
 
     const sent = transport.lastRequest();
@@ -505,7 +473,7 @@ describe('the credential the adapter holds', () => {
     const transport = new ScriptedTransport();
     transport.answer(401, '');
 
-    const adapter = new ProviderAdapter(configuration(), transport.send);
+    const adapter = new ProviderAdapter(settings(), transport.send);
     const output = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
     const errors = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
 

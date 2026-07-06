@@ -6,6 +6,7 @@ import { AppModule } from '../../src/app.module';
 import { CONFIGURATION } from '../../src/capabilities/service-runtime/configuration/configuration.module';
 import { CONFIGURATION_VARIABLE_NAMES } from '../../src/capabilities/service-runtime/configuration/configuration-defaults';
 import { parseConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import { ConfigurationError } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { readExampleEnvironment } from '../support/example-environment';
 
@@ -21,6 +22,19 @@ function sourceFiles(directory: string): string[] {
       found.push(full);
     }
   }
+  return found;
+}
+
+function literalsIn(source: string): number[] {
+  const found: number[] = [];
+  const pattern = /(?<![\w.$}{])(\d[\d_]*)(?![\w.}])/g;
+  let match = pattern.exec(source);
+
+  while (match !== null) {
+    found.push(Number((match[1] ?? '').replace(/_/g, '')));
+    match = pattern.exec(source);
+  }
+
   return found;
 }
 
@@ -96,6 +110,75 @@ describe('the configuration read back through the running application', () => {
     expect(Object.keys(configuration)).not.toContain('LIVE_PROVIDER_TESTS');
     expect(strings).not.toContain('strata_test');
     expect(strings).not.toContain('false');
+  });
+});
+
+describe('the validation of the capability budgets', () => {
+  function failuresOf(overrides: Record<string, string | undefined>): readonly string[] {
+    try {
+      parseConfiguration({
+        JWT_SECRET: 'x'.repeat(32),
+        DATABASE_PASSWORD: 'p',
+        AI_ENABLED: 'false',
+        ...overrides,
+      });
+    } catch (error) {
+      if (error instanceof ConfigurationError) {
+        return error.failures.map((failure) => failure.variable);
+      }
+      throw error;
+    }
+    throw new Error('the configuration was accepted but a rejection was expected');
+  }
+
+  const malformed = [
+    { variable: 'AI_MAX_CONCURRENCY', value: '0' },
+    { variable: 'AI_RATE_LIMIT_PER_MINUTE', value: '-5' },
+    { variable: 'AI_ENABLED', value: 'yes' },
+    { variable: 'AI_ATTEMPT_TIMEOUT_MS', value: '0' },
+    { variable: 'AI_MAX_RETRIES', value: '-1' },
+    { variable: 'AI_MAX_OUTPUT_TOKENS', value: '0' },
+  ];
+
+  it.each(malformed)('refuses $variable of $value and names the variable', ({ variable, value }) => {
+    expect(failuresOf({ [variable]: value })).toContain(variable);
+  });
+
+  it('refuses a total timeout smaller than the attempt timeout and names the offending variable', () => {
+    const variables = failuresOf({ AI_TOTAL_TIMEOUT_MS: '1000', AI_ATTEMPT_TIMEOUT_MS: '2000' });
+
+    expect(variables).toContain('AI_TOTAL_TIMEOUT_MS');
+    expect(variables).toContain('AI_ATTEMPT_TIMEOUT_MS');
+  });
+});
+
+describe('the budgets the capability spends', () => {
+  it('reads them from the configuration in no other component', () => {
+    const readers = sourceFiles(join(workspaceRoot, 'src')).filter(
+      (file) => !file.includes(`${workspaceRoot}\\src\\capabilities\\service-runtime\\configuration`),
+    );
+
+    for (const file of readers) {
+      expect({
+        file: file.replace(`${workspaceRoot}\\`, ''),
+        reads: readFileSync(file, 'utf8').includes('aiCapability'),
+      }).toEqual({ file: file.replace(`${workspaceRoot}\\`, ''), reads: false });
+    }
+  });
+
+  it('writes no budget into the capability as a number of its own', () => {
+    const defaults = [4, 20, 10_000, 20_000];
+    const offenders: string[] = [];
+
+    for (const file of sourceFiles(join(workspaceRoot, 'src', 'capabilities', 'ai-triage'))) {
+      for (const literal of literalsIn(readFileSync(file, 'utf8'))) {
+        if (defaults.includes(literal)) {
+          offenders.push(`${file.replace(`${workspaceRoot}\\`, '')} carries ${literal}`);
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
   });
 });
 

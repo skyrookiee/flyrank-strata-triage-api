@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist-evaluation",
+    "types": ["node"]
+  },
+  "include": ["test/evaluation/**/*.ts"],
+  "exclude": ["node_modules", "dist", "dist-evaluation", "coverage", "**/*.spec.ts"]
+}

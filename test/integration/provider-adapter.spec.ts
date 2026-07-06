@@ -16,6 +16,7 @@ import type {
   ProviderTransportResponse,
 } from '../../src/capabilities/ai-triage/provider/provider-transport';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import { toAiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
 import { createApplication } from '../support/application';
 import { DeterministicProviderDouble } from '../support/deterministic-provider-double';
 
@@ -75,7 +76,7 @@ async function bindProvider(transport: ProviderTransport): Promise<ProviderPort>
     providers: [
       {
         provide: PROVIDER_PORT,
-        useFactory: () => new ProviderAdapter(loadConfiguration(), transport),
+        useFactory: () => new ProviderAdapter(toAiSettings(loadConfiguration()), transport),
         inject: [],
       },
     ],
