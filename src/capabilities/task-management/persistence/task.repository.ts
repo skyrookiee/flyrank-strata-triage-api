@@ -22,14 +22,35 @@ export interface TaskPage {
 export class TaskRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async insert(creation: TaskCreation): Promise<Task> {
+     
+                                  
+    
+                                                                              
+                                                                              
+                                                                        
+                                                          
+    
+                                                                                
+                                                                             
+                                         
+     
+  async insert(creation: TaskCreation, manager?: EntityManager): Promise<Task> {
     const task = createTask(creation);
     const values = toValues(task);
+    const statement = `INSERT INTO tasks (owner_id, title, description, status, priority, category) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${TASK_COLUMNS}`;
+    const parameters = [
+      values.owner_id,
+      values.title,
+      values.description,
+      values.status,
+      values.priority,
+      values.category,
+    ];
 
-    const rows = await this.dataSource.query<TaskRow[]>(
-      `INSERT INTO tasks (owner_id, title, description, status, priority, category) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${TASK_COLUMNS}`,
-      [values.owner_id, values.title, values.description, values.status, values.priority, values.category],
-    );
+    const rows =
+      manager === undefined
+        ? await this.dataSource.query<TaskRow[]>(statement, parameters)
+        : await manager.query<TaskRow[]>(statement, parameters);
     const row = rows[0];
 
     if (row === undefined) {

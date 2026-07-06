@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist-measurement",
+    "types": ["node"]
+  },
+  "include": ["test/measurement/**/*.ts"],
+  "exclude": ["node_modules", "dist", "dist-evaluation", "dist-measurement", "coverage", "**/*.spec.ts"]
+}

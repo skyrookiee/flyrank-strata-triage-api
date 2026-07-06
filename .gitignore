@@ -10,6 +10,7 @@
 node_modules/
 dist/
 dist-evaluation/
+dist-measurement/
 coverage/
 tmp/
 .cache/
@@ -20,6 +21,9 @@ __pycache__/
 
 # The evaluation harness writes its reports beside the fixture set.
 test/evaluation/reports/
+
+# The performance harness writes its reports beside the harness.
+test/measurement/reports/
 
 # Never commit a bootstrap secret or a share secret
 .bootstrap-secret

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 export const SERVICE_NAME = 'Strata API';
 
@@ -31,12 +31,32 @@ export const ROUTE_GROUPS: Record<string, readonly string[]> = {
    
 export const SERVICE_VERSION = readManifestVersion();
 
+function manifestPath(): string {
+  let current = __dirname;
+
+  for (;;) {
+    const candidate = join(current, 'package.json');
+
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+
+    const parent = dirname(current);
+
+    if (parent === current) {
+      throw new Error(`no package manifest was found above "${__dirname}"`);
+    }
+
+    current = parent;
+  }
+}
+
 function readManifestVersion(): string {
-  const manifestPath = join(__dirname, '..', '..', '..', 'package.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { version?: unknown };
+  const location = manifestPath();
+  const manifest = JSON.parse(readFileSync(location, 'utf8')) as { version?: unknown };
 
   if (typeof manifest.version !== 'string') {
-    throw new Error(`the package manifest at ${manifestPath} carries no version`);
+    throw new Error(`the package manifest at ${location} carries no version`);
   }
 
   return manifest.version;

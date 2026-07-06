@@ -28,6 +28,7 @@
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
     "seed": "node tools/not-implemented.mjs seed CAP-032",
     "eval": "tsc -p tsconfig.evaluation.json && node dist-evaluation/test/evaluation/main.js",
+    "measure:performance": "tsc -p tsconfig.measurement.json && node dist-measurement/test/measurement/main.js",
     "container:check": "node tools/container-check.mjs"
   },
   "dependencies": {
