@@ -1,5 +1,11 @@
 import { ProviderFailureError } from '../provider/provider-failure.error';
-import type { ProviderPort, ProviderRequest, ProviderResult, ProviderUsage } from '../provider/provider-port';
+import type {
+  ProviderFailure,
+  ProviderPort,
+  ProviderRequest,
+  ProviderResult,
+  ProviderUsage,
+} from '../provider/provider-port';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderPrompt } from '../prompt/prompt-builder';
 import type { PermittedValues } from '../response/classification-validator';
@@ -71,7 +77,8 @@ export class ClassificationOperation {
     try {
       first = await this.ask(rendered.systemPrompt, rendered.userPrompt, firstCeiling);
     } catch (error) {
-      return this.failed(this.failureClassOf(error), this.metrics(usage, startedAt, 0, requestId));
+      const failure = this.providerFailureOf(error);
+      return this.failed(failure.class, this.metrics(usage, startedAt, 0, requestId), failure.retryAfterMs);
     }
 
     usage.add(first.usage);
@@ -104,7 +111,12 @@ export class ClassificationOperation {
       repairIssued = true;
       repair = await this.ask(rendered.systemPrompt, repairPrompt, repairCeiling);
     } catch (error) {
-      return this.failed(this.failureClassOf(error), this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId));
+      const failure = this.providerFailureOf(error);
+      return this.failed(
+        failure.class,
+        this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId),
+        failure.retryAfterMs,
+      );
     }
 
     usage.add(repair.usage);
@@ -156,16 +168,25 @@ export class ClassificationOperation {
     };
   }
 
-  private failureClassOf(error: unknown): FailureClass {
+  private providerFailureOf(error: unknown): ProviderFailure {
     if (error instanceof ProviderFailureError) {
-      return error.failure.class;
+      return error.failure;
     }
 
     throw error;
   }
 
-  private failed(failureClass: FailureClass, metrics: ClassificationMetrics): ClassificationOutcome {
-    return { status: 'failed', failureClass, ...metrics };
+  private failed(
+    failureClass: FailureClass,
+    metrics: ClassificationMetrics,
+    retryAfterMs?: number,
+  ): ClassificationOutcome {
+    return {
+      status: 'failed',
+      failureClass,
+      ...metrics,
+      ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+    };
   }
 
   private metrics(

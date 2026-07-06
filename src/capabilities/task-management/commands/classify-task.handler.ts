@@ -3,6 +3,7 @@ import type { ICommandHandler } from '@nestjs/cqrs';
 import { DataSource } from 'typeorm';
 import { ClassificationOperation } from '../../ai-triage/classification/classification-operation';
 import { TaskNotFoundError } from '../../service-runtime/errors/service-error';
+import { classificationFailure } from '../classification-failure';
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../domain/task-values';
 import { ClassificationApplication } from '../persistence/classification-application';
 import type { ClassificationRecord } from '../persistence/classification-application';
@@ -19,6 +20,10 @@ import { ClassifyTaskCommand } from './classify-task.command';
   
                                                                               
                                            
+  
+                                                                              
+                                                                             
+                       
    
 @CommandHandler(ClassifyTaskCommand)
 export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand, ClassificationRecord> {
@@ -41,13 +46,19 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
     }
 
     const outcome = await this.classification.classify({
-      title: task.title,
-      description: task.description,
+      title: command.textOverride.title ?? task.title,
+      description: command.textOverride.description ?? task.description,
       permitted: { categories: TASK_CATEGORIES, priorities: TASK_PRIORITIES },
     });
 
-    return this.dataSource.transaction((manager) =>
+    const record = await this.dataSource.transaction((manager) =>
       this.application.apply(command.ownerId, task, outcome, new Date(), manager),
     );
+
+    if (outcome.status === 'failed') {
+      throw classificationFailure(outcome.failureClass, outcome.retryAfterMs);
+    }
+
+    return record;
   }
 }

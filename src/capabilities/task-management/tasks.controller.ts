@@ -3,9 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../auth/authentication/current-caller.decorator';
 import type { CallerIdentity } from '../auth/authentication/caller-identity';
 import { RouteCatalog } from '../service-runtime/route-catalog';
+import { validateClassificationOverride } from './classification-request';
+import { toClassificationHistoryResponse, toClassificationResponse } from './classification-response';
+import type { ClassificationEnvelope, ClassificationHistoryResponse } from './classification-response';
+import { ClassifyTaskCommand } from './commands/classify-task.command';
 import { CreateTaskCommand } from './commands/create-task.command';
 import { DeleteTaskCommand } from './commands/delete-task.command';
 import { UpdateTaskCommand } from './commands/update-task.command';
+import { ListTaskClassificationsQuery } from './queries/list-task-classifications.query';
 import { ListTasksQuery } from './queries/list-tasks.query';
 import { ReadTaskQuery } from './queries/read-task.query';
 import { parseTaskListing, validateTaskAmendment, validateTaskCreation } from './task-request';
@@ -26,6 +31,34 @@ export class TasksController implements OnModuleInit {
     this.catalog.register('POST', '/tasks');
     this.catalog.register('PATCH', '/tasks/{id}');
     this.catalog.register('DELETE', '/tasks/{id}');
+    this.catalog.register('POST', '/tasks/{id}/classify');
+    this.catalog.register('GET', '/tasks/{id}/classifications');
+  }
+
+  @Post(':id/classify')
+  @HttpCode(200)
+  async classify(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') taskId: string,
+    @Body() body: unknown,
+  ): Promise<ClassificationEnvelope> {
+    const textOverride = validateClassificationOverride(body);
+    const record = await this.commandBus.execute(new ClassifyTaskCommand(caller.id, taskId, textOverride));
+
+    return {
+      classification: toClassificationResponse(record.attempt),
+      task: toTaskResponse(record.task),
+    };
+  }
+
+  @Get(':id/classifications')
+  async classifications(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') taskId: string,
+  ): Promise<ClassificationHistoryResponse> {
+    const attempts = await this.queryBus.execute(new ListTaskClassificationsQuery(caller.id, taskId));
+
+    return toClassificationHistoryResponse(attempts);
   }
 
   @Get(':id')

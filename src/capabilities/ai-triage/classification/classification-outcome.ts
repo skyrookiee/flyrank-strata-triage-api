@@ -22,4 +22,8 @@ export interface ClassificationMetrics {
 export type ClassificationOutcome =
   | (ClassificationMetrics & { readonly status: 'success'; readonly result: Classification })
   | (ClassificationMetrics & { readonly status: 'repaired'; readonly result: Classification })
-  | (ClassificationMetrics & { readonly status: 'failed'; readonly failureClass: FailureClass });
+  | (ClassificationMetrics & {
+      readonly status: 'failed';
+      readonly failureClass: FailureClass;
+      readonly retryAfterMs?: number;
+    });

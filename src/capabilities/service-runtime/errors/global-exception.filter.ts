@@ -4,7 +4,7 @@ import { ZodError } from 'zod';
 import { ERROR_CATALOGUE } from './error-catalogue';
 import type { ErrorCode, ErrorDetail } from './error-catalogue';
 import { buildEnvelopeForRequest } from './error-envelope';
-import { RateLimitedError, ServiceError } from './service-error';
+import { ServiceError } from './service-error';
 import { requestPath, resolveRequestIdentifier } from './request-identifier';
 import type { RequestLike } from './request-identifier';
 import { RouteCatalog } from '../route-catalog';
@@ -50,7 +50,7 @@ export function mapException(exception: unknown, request: RequestLike, catalog: 
       code: exception.code,
       message: exception.message,
       details: exception.details,
-      retryAfterSeconds: exception instanceof RateLimitedError ? exception.retryAfterSeconds : undefined,
+      retryAfterSeconds: exception.retryAfterSeconds,
     };
   }
 

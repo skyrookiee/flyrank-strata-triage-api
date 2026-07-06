@@ -6,13 +6,15 @@ export class ServiceError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly details: readonly ErrorDetail[] | null;
+  readonly retryAfterSeconds: number | undefined;
 
-  constructor(code: ErrorCode, message?: string, details?: readonly ErrorDetail[] | null) {
+  constructor(code: ErrorCode, message?: string, details?: readonly ErrorDetail[] | null, retryAfterSeconds?: number) {
     super(message ?? ERROR_CATALOGUE[code].message);
     this.name = new.target.name;
     this.code = code;
     this.status = ERROR_CATALOGUE[code].status;
     this.details = details ?? null;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -71,11 +73,8 @@ export class AiInvalidOutputError extends ServiceError {
 }
 
 export class RateLimitedError extends ServiceError {
-  readonly retryAfterSeconds: number;
-
   constructor(retryAfterSeconds: number) {
-    super('rate_limited');
-    this.retryAfterSeconds = retryAfterSeconds;
+    super('rate_limited', undefined, undefined, retryAfterSeconds);
   }
 }
 
@@ -92,8 +91,8 @@ export class AiProviderTimeoutError extends ServiceError {
 }
 
 export class AiProviderUnavailableError extends ServiceError {
-  constructor() {
-    super('ai_provider_unavailable');
+  constructor(retryAfterSeconds?: number) {
+    super('ai_provider_unavailable', undefined, undefined, retryAfterSeconds);
   }
 }
 
