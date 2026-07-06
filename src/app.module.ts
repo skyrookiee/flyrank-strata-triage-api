@@ -13,6 +13,7 @@ import { OperationalModule } from './capabilities/service-runtime/operational.mo
 import { ServiceRuntimeModule } from './capabilities/service-runtime/service-runtime.module';
 import { BodySizeMiddleware } from './capabilities/service-runtime/transport/body-size.middleware';
 import { buildBodyParsers } from './capabilities/service-runtime/transport/body-parser';
+import { CrossOriginMiddleware } from './capabilities/service-runtime/transport/cross-origin.middleware';
 import { HardeningHeadersMiddleware } from './capabilities/service-runtime/transport/hardening-headers.middleware';
 import { TaskManagementModule } from './capabilities/task-management/task-management.module';
 
@@ -38,7 +39,13 @@ import { TaskManagementModule } from './capabilities/task-management/task-manage
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     consumer
-      .apply(RequestIdentifierMiddleware, RequestLoggingMiddleware, HardeningHeadersMiddleware, BodySizeMiddleware)
+      .apply(
+        RequestIdentifierMiddleware,
+        RequestLoggingMiddleware,
+        HardeningHeadersMiddleware,
+        CrossOriginMiddleware,
+        BodySizeMiddleware,
+      )
       .forRoutes({ path: '*', method: RequestMethod.ALL });
 
     consumer.apply(...buildBodyParsers(loadConfiguration())).forRoutes({ path: '*', method: RequestMethod.ALL });
