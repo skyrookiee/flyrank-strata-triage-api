@@ -1,0 +1,29 @@
+import { Controller, Get, OnModuleInit, Query } from '@nestjs/common';
+import { QueryBus } from '@nestjs/cqrs';
+import { CurrentCaller } from '../../service-runtime/caller/current-caller.decorator';
+import type { CallerIdentity } from '../../service-runtime/caller/caller-identity';
+import { RouteCatalog } from '../../service-runtime/route-catalog';
+import { toUsageResponse } from './usage-response';
+import type { UsageResponse } from './usage-response';
+import { UsageQuery } from './usage.query';
+import { parseUsageWindow } from './usage-window';
+
+@Controller('ai/usage')
+export class UsageController implements OnModuleInit {
+  constructor(
+    private readonly queryBus: QueryBus,
+    private readonly catalog: RouteCatalog,
+  ) {}
+
+  onModuleInit(): void {
+    this.catalog.register('GET', '/ai/usage');
+  }
+
+  @Get()
+  async usage(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<UsageResponse> {
+    const bounds = parseUsageWindow(query);
+    const record = await this.queryBus.execute(new UsageQuery(caller.id, bounds));
+
+    return toUsageResponse(record.totals, record.window);
+  }
+}

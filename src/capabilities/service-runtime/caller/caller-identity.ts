@@ -1,8 +1,10 @@
-import type { AccountIdentity } from '../accounts/account-identity';
-
 export const CALLER_IDENTITY = 'strata:caller';
 
-export type CallerIdentity = AccountIdentity;
+export interface CallerIdentity {
+  readonly id: string;
+  readonly email: string;
+  readonly createdAt: Date;
+}
 
 declare module 'express-serve-static-core' {
   interface Request {

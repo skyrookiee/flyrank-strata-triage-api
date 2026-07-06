@@ -25,6 +25,41 @@ export interface AttemptRow {
   readonly created_at: Date;
 }
 
+export interface UsageCounts {
+  readonly attempts: number;
+  readonly succeeded: number;
+  readonly repaired: number;
+  readonly failed: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly avgDurationMs: number;
+  readonly p95DurationMs: number;
+}
+
+export interface UsageRow {
+  readonly attempts: number;
+  readonly succeeded: number;
+  readonly repaired: number;
+  readonly failed: number;
+  readonly input_tokens: number;
+  readonly output_tokens: number;
+  readonly avg_duration_ms: number;
+  readonly p95_duration_ms: number;
+}
+
+export function toUsageCounts(row: UsageRow): UsageCounts {
+  return {
+    attempts: row.attempts,
+    succeeded: row.succeeded,
+    repaired: row.repaired,
+    failed: row.failed,
+    inputTokens: row.input_tokens,
+    outputTokens: row.output_tokens,
+    avgDurationMs: row.avg_duration_ms,
+    p95DurationMs: row.p95_duration_ms,
+  };
+}
+
 export interface AttemptValues {
   readonly status: AttemptStatus;
   readonly category: string | null;

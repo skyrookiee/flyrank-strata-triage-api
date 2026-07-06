@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
+import { AttemptModule } from './attempts/attempt.module';
 import { ClassificationOperation } from './classification/classification-operation';
 import { BOUNDED_PROVIDER_PORT, BoundedProvider } from './limits/bounded-provider';
 import { CapabilitySwitch } from './limits/capability-switch';
@@ -9,7 +11,10 @@ import { PROVIDER_PORT } from './provider/provider-port';
 import type { ProviderPort } from './provider/provider-port';
 import { PROMPT_ASSET, loadPromptAsset } from './prompt/prompt-asset';
 import type { PromptAsset } from './prompt/prompt-asset';
+import { UsageController } from './usage/usage.controller';
+import { UsageHandler } from './usage/usage.handler';
 import { ConfigurationModule } from '../service-runtime/configuration/configuration.module';
+import { ServiceRuntimeModule } from '../service-runtime/service-runtime.module';
 import { AI_SETTINGS } from '../service-runtime/configuration/ai-settings';
 import type { AiSettings } from '../service-runtime/configuration/ai-settings';
 
@@ -35,7 +40,8 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
                                                                       
    
 @Module({
-  imports: [ConfigurationModule],
+  imports: [ConfigurationModule, ServiceRuntimeModule, CqrsModule, AttemptModule],
+  controllers: [UsageController],
   providers: [
     {
       provide: PROVIDER_PORT,
@@ -54,6 +60,7 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
       inject: [AI_SETTINGS],
     },
     CapabilitySwitch,
+    UsageHandler,
     {
       provide: PROMPT_ASSET,
       useFactory: () => loadPromptAsset(),

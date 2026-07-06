@@ -6,7 +6,7 @@ import { UserRepository } from '../accounts/user.repository';
 import { PUBLIC_ROUTE_METADATA } from '../../service-runtime/errors/public-route.decorator';
 import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { TokenService } from '../tokens/token.service';
-import { CALLER_IDENTITY } from './caller-identity';
+import { CALLER_IDENTITY } from '../../service-runtime/caller/caller-identity';
 
 const BEARER_CREDENTIAL = /^Bearer (\S+)$/i;
 

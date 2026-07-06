@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Query } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { CurrentCaller } from '../auth/authentication/current-caller.decorator';
-import type { CallerIdentity } from '../auth/authentication/caller-identity';
+import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
+import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
 import { CapabilitySwitch } from '../ai-triage/limits/capability-switch';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { validateClassificationOverride } from './classification-request';
