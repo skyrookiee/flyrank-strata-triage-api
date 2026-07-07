@@ -11,6 +11,8 @@ node_modules/
 dist/
 dist-evaluation/
 dist-measurement/
+dist-live/
+dist-closure/
 coverage/
 tmp/
 .cache/
@@ -24,6 +26,9 @@ test/evaluation/reports/
 
 # The performance harness writes its reports beside the harness.
 test/measurement/reports/
+
+# The live provider check writes its reports beside the harness.
+test/live/reports/
 
 # Never commit a bootstrap secret or a share secret
 .bootstrap-secret
