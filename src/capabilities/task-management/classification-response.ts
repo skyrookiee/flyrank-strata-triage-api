@@ -1,3 +1,4 @@
+import type { AttemptStatus } from '../ai-triage/attempts/attempt-mapping';
 import type { ClassificationAttempt } from '../ai-triage/attempts/attempt-store';
 import type { TaskCategory, TaskPriority } from './domain/task-values';
 import type { TaskResponse } from './task-response';
@@ -9,7 +10,7 @@ export interface ClassificationResponse {
   readonly confidence: number | null;
   readonly reason: string | null;
   readonly suggestedLabels: readonly string[];
-  readonly status: 'success' | 'repaired' | 'failed';
+  readonly status: AttemptStatus;
   readonly failureReason: string | null;
   readonly model: string;
   readonly promptVersion: string;

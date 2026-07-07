@@ -1,6 +1,8 @@
 import type { ClassificationOutcome } from '../classification/classification-outcome';
 
-export type AttemptStatus = 'success' | 'repaired' | 'failed';
+export const ATTEMPT_STATUSES = ['success', 'repaired', 'failed'] as const;
+
+export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
 
 export const ATTEMPT_COLUMNS =
   'id, task_id, status, category, priority, confidence, reason, suggested_labels, failure_reason, model, prompt_version, provider_request_id, input_tokens, output_tokens, duration_ms, repair_count, created_at';
