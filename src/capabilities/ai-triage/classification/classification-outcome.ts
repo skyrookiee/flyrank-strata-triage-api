@@ -6,8 +6,20 @@ import type { Classification } from '../response/classification-validator';
                                                                              
                                                                          
                                                                              
+  
+                                                                             
+                                                                             
+                  
    
-export type FailureClass = 'credential_rejected' | 'throttled' | 'unavailable' | 'timeout' | 'invalid_output';
+export const FAILURE_CLASSES = [
+  'credential_rejected',
+  'throttled',
+  'unavailable',
+  'timeout',
+  'invalid_output',
+] as const;
+
+export type FailureClass = (typeof FAILURE_CLASSES)[number];
 
 export interface ClassificationMetrics {
   readonly model: string;
