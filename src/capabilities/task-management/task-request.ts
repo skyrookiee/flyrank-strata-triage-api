@@ -123,7 +123,7 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   return changes;
 }
 
-const LISTING_PARAMETERS = ['status', 'category', 'priority', 'search', 'page', 'pageSize'] as const;
+export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'search', 'page', 'pageSize'] as const;
 
 const DEFAULT_PAGE = 1;
 
