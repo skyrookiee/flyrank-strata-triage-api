@@ -50,9 +50,22 @@ export class UserRepository {
       [email, passwordHash],
     );
     const row = rows[0];
-
     if (row === undefined) {
       throw new Error('the database returned no row for the inserted account');
+    }
+
+    return toAccount(row);
+  }
+
+  async replacePasswordHash(id: string, passwordHash: string): Promise<Account> {
+    const rows = await this.dataSource.query<AccountRow[]>(
+      `WITH changed AS (UPDATE users SET password_hash = $1, updated_at = now() WHERE id = $2 RETURNING ${ACCOUNT_COLUMNS}) SELECT * FROM changed`,
+      [passwordHash, id],
+    );
+    const row = rows[0];
+
+    if (row === undefined) {
+      throw new Error('the database returned no row for the account whose password was replaced');
     }
 
     return toAccount(row);

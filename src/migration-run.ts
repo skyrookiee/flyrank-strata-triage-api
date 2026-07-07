@@ -10,7 +10,9 @@ const MIGRATIONS_DIRECTORY = join(__dirname, 'capabilities', 'service-runtime', 
 async function run(): Promise<void> {
   const configuration = loadConfiguration();
   const files = readMigrationFiles(MIGRATIONS_DIRECTORY);
-  const dataSource = new DataSource(buildDataSourceOptions(configuration, { migrations: buildMigrations(files) }));
+  const dataSource = new DataSource(
+    buildDataSourceOptions(configuration.database, { migrations: buildMigrations(files) }),
+  );
 
   try {
     await dataSource.initialize();

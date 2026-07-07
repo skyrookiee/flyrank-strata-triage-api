@@ -16,16 +16,16 @@ export interface DataSourceSelection {
 }
 
 export function buildDataSourceOptions(
-  configuration: ServiceConfiguration,
+  database: ServiceConfiguration['database'],
   selection: DataSourceSelection = {},
 ): PostgresConnectionOptions {
   return {
     type: 'postgres',
-    host: configuration.database.host,
-    port: configuration.database.port,
-    username: configuration.database.user,
-    password: configuration.database.password,
-    database: selection.databaseName ?? configuration.database.name,
+    host: database.host,
+    port: database.port,
+    username: database.user,
+    password: database.password,
+    database: selection.databaseName ?? database.name,
     entities: [...(selection.entities ?? [])],
     migrations: [...(selection.migrations ?? [])],
     synchronize: false,

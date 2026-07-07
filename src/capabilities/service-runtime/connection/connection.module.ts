@@ -38,7 +38,7 @@ function describe(error: unknown): string {
     {
       provide: DataSource,
       useFactory: (configuration: ServiceConfiguration) =>
-        new DataSource(buildDataSourceOptions(configuration, { entities: managedEntities() })),
+        new DataSource(buildDataSourceOptions(configuration.database, { entities: managedEntities() })),
       inject: [CONFIGURATION],
     },
     DatabaseConnection,

@@ -1,0 +1,202 @@
+import { randomInt } from 'node:crypto';
+import { DataSource } from 'typeorm';
+import { readOperatorEnvironment } from '../capabilities/service-runtime/configuration/configuration';
+import { buildDataSourceOptions } from '../capabilities/service-runtime/connection/data-source';
+import { UserRepository } from '../capabilities/auth/accounts/user.repository';
+import { PasswordService } from '../capabilities/auth/password/password.service';
+import { TaskRepository } from '../capabilities/task-management/persistence/task.repository';
+import { loadPromptAsset } from '../capabilities/ai-triage/prompt/prompt-asset';
+import type { Task } from '../capabilities/task-management/domain/task';
+import { DEMONSTRATION_DEFAULT_MODEL, DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS } from './demonstration-set';
+
+export const REQUIRED_TABLES = ['users', 'tasks', 'ai_classifications'] as const;
+
+const PASSWORD_LENGTH = 24;
+
+const PASSWORD_ALPHABET = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export interface SeededTask {
+  readonly title: string;
+  readonly status: string;
+  readonly priority: string;
+  readonly category: string;
+  readonly classified: boolean;
+}
+
+export interface SeedSummary {
+  readonly email: string;
+  readonly password: string;
+  readonly tasks: readonly SeededTask[];
+}
+
+export function missingTables(found: readonly string[]): readonly string[] {
+  return REQUIRED_TABLES.filter((name) => !found.includes(name));
+}
+
+export async function findMissingTables(dataSource: DataSource): Promise<readonly string[]> {
+  const rows = await dataSource.query<{ table_name: string }[]>(
+    'SELECT table_name FROM information_schema.tables WHERE table_name = ANY($1)',
+    [[...REQUIRED_TABLES]],
+  );
+
+  return missingTables(rows.map((row) => row.table_name));
+}
+
+export function generatePassword(): string {
+  let password = '';
+
+  for (let index = 0; index < PASSWORD_LENGTH; index += 1) {
+    password += PASSWORD_ALPHABET[randomInt(PASSWORD_ALPHABET.length)];
+  }
+
+  return password;
+}
+
+async function ownedTasks(tasks: TaskRepository, ownerId: string): Promise<readonly Task[]> {
+  const found: Task[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const listing = await tasks.list(ownerId, {
+      status: null,
+      category: null,
+      priority: null,
+      search: null,
+      page,
+      pageSize: 100,
+    });
+
+    if (listing.items.length === 0) {
+      return found;
+    }
+
+    found.push(...listing.items);
+  }
+}
+
+   
+                         
+  
+                                                                           
+                                                                          
+                                                                        
+                                                                               
+                 
+   
+export async function seedDemonstrationSet(dataSource: DataSource, model: string): Promise<SeedSummary> {
+  const users = new UserRepository(dataSource);
+  const tasks = new TaskRepository(dataSource);
+  const passwords = new PasswordService();
+
+  const password = generatePassword();
+  const hash = await passwords.hash(password);
+  const existing = await users.findByEmailAddress(DEMONSTRATION_EMAIL);
+  const account =
+    existing === null
+      ? await users.insert(DEMONSTRATION_EMAIL, hash)
+      : await users.replacePasswordHash(existing.id, hash);
+
+  for (const task of await ownedTasks(tasks, account.id)) {
+    await tasks.delete(account.id, task.id);
+  }
+
+  const now = new Date();
+  const promptVersion = loadPromptAsset().version;
+
+  await dataSource.transaction(async (manager) => {
+    for (const demonstration of DEMONSTRATION_TASKS) {
+      const task = await tasks.insert(
+        {
+          ownerId: account.id,
+          title: demonstration.title,
+          description: demonstration.description,
+          status: demonstration.status,
+          priority: demonstration.priority,
+          category: demonstration.category,
+          now,
+        },
+        manager,
+      );
+
+      if (demonstration.confidence === null) {
+        continue;
+      }
+
+      await manager.query(
+        `INSERT INTO ai_classifications (task_id, status, category, priority, confidence, reason, suggested_labels, failure_reason, model, prompt_version, provider_request_id, input_tokens, output_tokens, duration_ms, repair_count)
+         VALUES ($1, 'success', $2, $3, $4, $5, $6, NULL, $7, $8, NULL, NULL, NULL, NULL, 0)`,
+        [
+          task.id,
+          task.category,
+          task.priority,
+          demonstration.confidence,
+          demonstration.reason,
+          [...(demonstration.suggestedLabels ?? [])],
+          model,
+          promptVersion,
+        ],
+      );
+    }
+  });
+
+  return {
+    email: DEMONSTRATION_EMAIL,
+    password,
+    tasks: DEMONSTRATION_TASKS.map((task) => ({
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      category: task.category,
+      classified: task.confidence !== null,
+    })),
+  };
+}
+
+export function formatSummary(summary: SeedSummary): readonly string[] {
+  const lines = [summary.email, summary.password, String(summary.tasks.length)];
+
+  for (const task of summary.tasks) {
+    lines.push(
+      `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.classified ? 'yes' : 'no'}`,
+    );
+  }
+
+  return lines;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function runSeed(): Promise<readonly string[]> {
+  const environment = readOperatorEnvironment();
+
+  if (environment.nodeEnv === 'production') {
+    throw new Error('the seed refuses to run with NODE_ENV=production');
+  }
+
+  const dataSource = new DataSource(buildDataSourceOptions(environment.database));
+
+  try {
+    await dataSource.initialize();
+  } catch (error) {
+    throw new Error(
+      `the database could not be reached: ${describe(error)}. The seed reads DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER and DATABASE_PASSWORD`,
+    );
+  }
+
+  try {
+    const missing = await findMissingTables(dataSource);
+
+    if (missing.length > 0) {
+      throw new Error(`the table ${missing.join(', ')} is missing. Run npm run migration:run before the seed.`);
+    }
+
+    const summary = await seedDemonstrationSet(dataSource, environment.model ?? DEMONSTRATION_DEFAULT_MODEL);
+
+    return formatSummary(summary);
+  } finally {
+    if (dataSource.isInitialized) {
+      await dataSource.destroy();
+    }
+  }
+}

@@ -95,3 +95,24 @@ export const environmentSchema = z.object({
 });
 
 export type ParsedEnvironment = z.infer<typeof environmentSchema>;
+
+   
+                                        
+  
+                                                                               
+                                                                               
+                                                                          
+                                                                           
+                                                 
+   
+export const operatorEnvironmentSchema = environmentSchema.pick({
+  NODE_ENV: true,
+  DATABASE_HOST: true,
+  DATABASE_PORT: true,
+  DATABASE_NAME: true,
+  DATABASE_USER: true,
+  DATABASE_PASSWORD: true,
+  OPENAI_MODEL: true,
+});
+
+export type ParsedOperatorEnvironment = z.infer<typeof operatorEnvironmentSchema>;

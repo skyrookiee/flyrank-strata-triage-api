@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import { CONFIGURATION_DEFAULTS, CONFIGURATION_VARIABLE_NAMES, isConfigurationSecret } from './configuration-defaults';
-import { environmentSchema } from './configuration.schema';
+import { environmentSchema, operatorEnvironmentSchema } from './configuration.schema';
 
 export interface ServiceConfiguration {
   readonly process: {
@@ -201,4 +201,43 @@ export function loadConfiguration(): ServiceConfiguration {
     loaded = parseConfiguration(process.env);
   }
   return loaded;
+}
+
+export interface OperatorEnvironment {
+  readonly nodeEnv: 'development' | 'test' | 'production';
+  readonly database: ServiceConfiguration['database'];
+  readonly model: string | undefined;
+}
+
+export function readOperatorEnvironment(): OperatorEnvironment {
+  const values = readVariables(process.env);
+  const result = operatorEnvironmentSchema.safeParse(values);
+
+  if (!result.success) {
+    const failures = result.error.issues.map((issue) => {
+      const variable = String(issue.path[0] ?? 'environment');
+
+      return {
+        variable,
+        reason: describeIssue(issue),
+        received: isConfigurationSecret(variable) ? undefined : values[variable],
+      } satisfies ConfigurationFailure;
+    });
+
+    throw new ConfigurationError(failures);
+  }
+
+  const parsed = result.data;
+
+  return {
+    nodeEnv: parsed.NODE_ENV,
+    database: {
+      host: parsed.DATABASE_HOST,
+      port: parsed.DATABASE_PORT,
+      name: parsed.DATABASE_NAME,
+      user: parsed.DATABASE_USER,
+      password: parsed.DATABASE_PASSWORD,
+    },
+    model: parsed.OPENAI_MODEL,
+  };
 }
