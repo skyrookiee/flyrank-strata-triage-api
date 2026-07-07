@@ -202,6 +202,26 @@ describe('the classification routes against the database', () => {
       expect(sent?.systemPrompt).not.toContain('The password reset link expires');
     });
 
+    it("sends the task's own title and description when the body is empty", async () => {
+      const task = await createTask(owner, {
+        title: 'Checkout returns 500 on empty cart',
+        description: 'Reproduced on staging',
+      });
+      scriptAValidAnswer();
+
+      const response = await request(app.getHttpServer())
+        .post(`${TASKS}/${task.id}/classify`)
+        .set('authorization', credentialOf(owner))
+        .send({});
+
+      expect(response.status).toBe(200);
+
+      const sent = provider.requests()[0];
+
+      expect(sent?.userPrompt).toContain('Checkout returns 500 on empty cart');
+      expect(sent?.userPrompt).toContain('Reproduced on staging');
+    });
+
     it('refuses a task the caller does not own and asks the provider nothing', async () => {
       const task = await createTask(owner, { title: 'Checkout returns 500 on empty cart' });
 

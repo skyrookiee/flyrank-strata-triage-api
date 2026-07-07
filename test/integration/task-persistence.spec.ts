@@ -106,6 +106,33 @@ describe('the task persistence', () => {
       expect(row.category).toBe('chore');
     });
 
+    it('joins a transaction the caller opens, and a rolled-back transaction leaves no row', async () => {
+      const owner = await anAccount('create-transaction@example.com');
+
+      const committed = await dataSource.transaction(async (manager) =>
+        tasks.insert({ ownerId: owner, title: 'Written in a transaction', now: new Date() }, manager),
+      );
+
+      await expect(tasks.findById(owner, committed.id)).resolves.toEqual(committed);
+
+      await expect(
+        dataSource.transaction(async (manager) => {
+          await tasks.insert(
+            { ownerId: owner, title: 'Written in a rolled back transaction', now: new Date() },
+            manager,
+          );
+
+          throw new Error('the transaction is rolled back');
+        }),
+      ).rejects.toThrow('the transaction is rolled back');
+
+      const rows = await dataSource.query<{ count: string }[]>('SELECT count(*) FROM tasks WHERE owner_id = $1', [
+        owner,
+      ]);
+
+      expect(rows[0]?.count).toBe('1');
+    });
+
     it('refuses a value the domain refuses and writes no row', async () => {
       const owner = await anAccount('create-refused@example.com');
 

@@ -2,6 +2,7 @@ import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
 import type { Response } from 'supertest';
 import { DataSource } from 'typeorm';
+import { RateLimiter } from '../../src/capabilities/ai-triage/limits/rate-limiter';
 import { createAccount } from '../support/account';
 import { TEST_JWT_SECRET } from '../support/example-environment';
 import { registerTaskApplication } from '../support/task-application';
@@ -686,6 +687,8 @@ describe('the task journey over HTTP', () => {
       const secondPage = second.body as PageBody;
       const ids = [...firstPage.items.map((item) => item.id), ...secondPage.items.map((item) => item.id)];
 
+      expect(firstPage.items).toHaveLength(10);
+      expect(secondPage.items).toHaveLength(10);
       expect(ids).toHaveLength(20);
       expect(new Set(ids).size).toBe(20);
       expect(firstPage.total).toBe(25);
@@ -1003,9 +1006,24 @@ describe('the task journey over HTTP', () => {
     });
   });
 
-  describe('the classification the task surface does not offer yet', () => {
-    it.todo(
-      "refuses a classification of another account's task before the provider is called, the budget is spent or an attempt row is written (CAP-026)",
-    );
+  describe('the classification another account may not ask for', () => {
+    it("refuses another account's task before the provider is called, the budget is spent or an attempt row is written", async () => {
+      const owner = await anAccount('classification-owner');
+      const stranger = await anAccount('classification-stranger');
+      const task = await createTask(owner.token, { title: 'A task the stranger may not classify' });
+
+      const response = await call('POST', `${TASKS}/${task.id}/classify`, {}, `Bearer ${stranger.token}`);
+
+      expect(response.status).toBe(404);
+      expect((response.body as ErrorBody).code).toBe('task_not_found');
+
+      expect(started().provider.requests()).toHaveLength(0);
+      expect(started().app.get(RateLimiter).trackedAccounts()).toBe(0);
+
+      const dataSource = started().app.get(DataSource);
+      const rows = await dataSource.query('SELECT count(*) FROM ai_classifications WHERE task_id = $1', [task.id]);
+
+      expect(Number(rows[0]?.count ?? 0)).toBe(0);
+    });
   });
 });

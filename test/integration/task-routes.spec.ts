@@ -288,9 +288,7 @@ describe('the task routes against the database', () => {
       expect(body.details?.map((detail) => detail.field).sort()).toEqual(['status', 'title']);
 
       const after = await aStoredRow(created.id);
-      expect(after?.status).toBe(before?.status);
-      expect(after?.title).toBe(before?.title);
-      expect(after?.updated_at.getTime()).toBe(before?.updated_at.getTime());
+      expect(after).toEqual(before);
     });
 
     it("refuses another account's amendment and changes nothing", async () => {

@@ -15,21 +15,21 @@ const configuration = parseConfiguration({
 
 describe('the data source the application builds', () => {
   it('never creates or changes the schema', () => {
-    const options = buildDataSourceOptions(configuration);
+    const options = buildDataSourceOptions(configuration.database);
 
     expect(options.synchronize).toBe(false);
     expect(options.migrationsRun).toBe(false);
   });
 
   it('manages no entity and no migration', () => {
-    const options = buildDataSourceOptions(configuration);
+    const options = buildDataSourceOptions(configuration.database);
 
     expect(options.entities).toEqual([]);
     expect(options.migrations).toEqual([]);
   });
 
   it('takes the connection target from the configuration', () => {
-    const options = buildDataSourceOptions(configuration);
+    const options = buildDataSourceOptions(configuration.database);
 
     expect(options.type).toBe('postgres');
     expect(options.host).toBe(configuration.database.host);
@@ -40,7 +40,7 @@ describe('the data source the application builds', () => {
   });
 
   it('bounds the pool at ten connections', () => {
-    const options = buildDataSourceOptions(configuration);
+    const options = buildDataSourceOptions(configuration.database);
     const extra = options.extra as Record<string, unknown>;
 
     expect(options.poolSize).toBe(10);
@@ -51,11 +51,11 @@ describe('the data source the application builds', () => {
   });
 
   it('keeps the ORM statement log off', () => {
-    expect(buildDataSourceOptions(configuration).logging).toBe(false);
+    expect(buildDataSourceOptions(configuration.database).logging).toBe(false);
   });
 
   it('points at another database when the caller names one', () => {
-    const options = buildDataSourceOptions(configuration, { databaseName: 'strata_test' });
+    const options = buildDataSourceOptions(configuration.database, { databaseName: 'strata_test' });
 
     expect(options.database).toBe('strata_test');
   });

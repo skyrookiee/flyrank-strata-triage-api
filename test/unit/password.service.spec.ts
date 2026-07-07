@@ -14,19 +14,29 @@ import {
 jest.mock('node:crypto', () => {
   const actual = jest.requireActual<typeof crypto>('node:crypto');
   const calls: unknown[][] = [];
+  const comparisons: unknown[][] = [];
 
   return {
     ...actual,
     calls,
+    comparisons,
     scrypt: (...arguments_: Parameters<typeof actual.scrypt>) => {
       calls.push(arguments_);
       return actual.scrypt(...arguments_);
+    },
+    timingSafeEqual: (...arguments_: Parameters<typeof actual.timingSafeEqual>) => {
+      comparisons.push(arguments_);
+      return actual.timingSafeEqual(...arguments_);
     },
   };
 });
 
 function derivationCount(): number {
   return (crypto as unknown as { calls: unknown[][] }).calls.length;
+}
+
+function comparisonCalls(): unknown[][] {
+  return (crypto as unknown as { comparisons: unknown[][] }).comparisons;
 }
 
 const STORED_FORMAT = /^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/;
@@ -79,6 +89,32 @@ describe('the password service', () => {
     const stored = await service.hash('the-right-password');
 
     await expect(service.verify('the-wrong-password', stored)).resolves.toBe(false);
+  });
+
+  it("compares the derived key with the platform's constant-time comparison", async () => {
+    const stored = await service.hash('the-right-password');
+    const before = comparisonCalls().length;
+
+    await expect(service.verify('the-right-password', stored)).resolves.toBe(true);
+
+    const comparisons = comparisonCalls().slice(before);
+
+    expect(comparisons).toHaveLength(1);
+    expect(comparisons[0]?.[0]).toHaveLength(KEY_BYTES);
+    expect(comparisons[0]?.[1]).toHaveLength(KEY_BYTES);
+  });
+
+  it('compares a rejected candidate with the same primitive', async () => {
+    const stored = await service.hash('the-right-password');
+    const before = comparisonCalls().length;
+
+    await expect(service.verify('the-wrong-password', stored)).resolves.toBe(false);
+
+    const comparisons = comparisonCalls().slice(before);
+
+    expect(comparisons).toHaveLength(1);
+    expect(comparisons[0]?.[0]).toHaveLength(KEY_BYTES);
+    expect(comparisons[0]?.[1]).toHaveLength(KEY_BYTES);
   });
 
   it('carries no part of the password in the stored value', async () => {

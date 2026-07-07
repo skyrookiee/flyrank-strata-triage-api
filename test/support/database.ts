@@ -1,19 +1,8 @@
-import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { buildDataSourceOptions } from '../../src/capabilities/service-runtime/connection/data-source';
 import { buildMigrations, readMigrationFiles } from '../../src/capabilities/service-runtime/persistence/migrations';
-
-const workspaceRoot = join(__dirname, '..', '..');
-
-export const migrationsDirectory = join(
-  workspaceRoot,
-  'src',
-  'capabilities',
-  'service-runtime',
-  'persistence',
-  'migrations',
-);
+import { migrationsDirectory } from './repository-root';
 
 export function testDatabaseName(): string {
   const name = process.env['TEST_DATABASE_NAME'];
@@ -38,13 +27,13 @@ export function assertTestDatabase(databaseName: string): void {
 export function buildTestDataSource(databaseName: string = testDatabaseName()): DataSource {
   assertTestDatabase(databaseName);
 
-  return new DataSource(buildDataSourceOptions(loadConfiguration(), { databaseName }));
+  return new DataSource(buildDataSourceOptions(loadConfiguration().database, { databaseName }));
 }
 
 export async function migrateTestDatabase(): Promise<void> {
   const files = readMigrationFiles(migrationsDirectory);
   const dataSource = new DataSource(
-    buildDataSourceOptions(loadConfiguration(), {
+    buildDataSourceOptions(loadConfiguration().database, {
       databaseName: testDatabaseName(),
       migrations: buildMigrations(files),
     }),

@@ -36,7 +36,9 @@ describe('the readiness check against the migrated database', () => {
   });
 
   it('resolves no relation in a reachable database whose schema was never created', async () => {
-    const dataSource = new DataSource(buildDataSourceOptions(loadConfiguration(), { databaseName: 'postgres' }));
+    const dataSource = new DataSource(
+      buildDataSourceOptions(loadConfiguration().database, { databaseName: 'postgres' }),
+    );
 
     try {
       await dataSource.initialize();

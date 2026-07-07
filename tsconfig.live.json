@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist-live",
+    "types": ["node"]
+  },
+  "include": ["test/live/**/*.ts"],
+  "exclude": ["node_modules", "dist", "dist-evaluation", "dist-measurement", "dist-live", "coverage", "**/*.spec.ts"]
+}

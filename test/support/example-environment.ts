@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repositoryRoot } from './repository-root';
 
-const workspaceRoot = join(__dirname, '..', '..');
+const workspaceRoot = repositoryRoot();
 
 export const TEST_JWT_SECRET = 'a-test-signing-secret-that-is-long-enough';
 export const TEST_DATABASE_PASSWORD = 'a-test-password';

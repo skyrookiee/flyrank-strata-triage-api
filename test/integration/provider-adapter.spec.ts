@@ -98,13 +98,20 @@ async function rejection(promise: Promise<unknown>): Promise<ProviderFailureErro
 interface ProviderStub {
   url: string;
   requests: { method: string | undefined; headers: IncomingHttpHeaders; body: string }[];
+  openRequests(): number;
   close(): Promise<void>;
 }
 
 async function startProviderStub(answer: boolean): Promise<ProviderStub> {
   const requests: ProviderStub['requests'] = [];
+  let open = 0;
   const server: Server = createServer((request, response) => {
     const chunks: Buffer[] = [];
+
+    open += 1;
+    response.on('close', () => {
+      open -= 1;
+    });
 
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
     request.on('end', () => {
@@ -131,11 +138,22 @@ async function startProviderStub(answer: boolean): Promise<ProviderStub> {
   return {
     url: `http://127.0.0.1:${port}`,
     requests,
+    openRequests: () => open,
     close: async () => {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
+}
+
+async function waitUntil(condition: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    if (condition()) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 }
 
 describe('the provider adapter bound against a stubbed transport', () => {
@@ -320,6 +338,10 @@ describe('the default transport', () => {
           timeoutMs: 100,
         }),
       ).rejects.toThrow('the provider request did not answer inside its ceiling');
+
+      await waitUntil(() => stub.openRequests() === 0);
+
+      expect(stub.openRequests()).toBe(0);
     } finally {
       await stub.close();
     }

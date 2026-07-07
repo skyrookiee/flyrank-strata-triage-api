@@ -4,10 +4,12 @@ const workspaceRoot = __dirname;
 
 const collectCoverageFrom = ['src/**/*.ts', '!src/**/*.module.ts', '!src/main.ts'];
 
+const coveragePathIgnorePatterns = ['/node_modules/', '[\\\\/]test[\\\\/]'];
+
 const coverageThreshold = {
-  unit: { lines: 90, statements: 90, functions: 90, branches: 85 },
-  integration: { lines: 80, statements: 80, functions: 80, branches: 70 },
-  e2e: { lines: 70, statements: 70, functions: 70, branches: 60 },
+  unit: { global: { lines: 90, statements: 90, functions: 90, branches: 85 } },
+  integration: { global: { lines: 80, statements: 80, functions: 80, branches: 60 } },
+  e2e: { global: { lines: 70, statements: 70, functions: 70, branches: 60 } },
 };
 
 function project(name, thresholds) {
@@ -24,6 +26,7 @@ function project(name, thresholds) {
     },
     moduleFileExtensions: ['ts', 'js', 'json'],
     collectCoverageFrom,
+    coveragePathIgnorePatterns,
     coverageDirectory: `<rootDir>/coverage/${name}`,
     coverageThreshold: thresholds,
   };

@@ -217,6 +217,12 @@ describe('configuration parsing', () => {
     expect(failures.map((failure) => failure.variable)).toEqual(['AI_TOTAL_TIMEOUT_MS', 'AI_ATTEMPT_TIMEOUT_MS']);
   });
 
+  it('rejects a timeout that is not a positive integer by name', () => {
+    const failures = failuresOf(environment({ AI_ATTEMPT_TIMEOUT_MS: '-1' }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['AI_ATTEMPT_TIMEOUT_MS']);
+  });
+
   it('rejects a reasoning effort outside the set the provider accepts', () => {
     const failures = failuresOf(environment({ OPENAI_REASONING_EFFORT: 'extreme' }));
 
