@@ -33,6 +33,10 @@ export interface TaskListingStatements {
 
 export const MAXIMUM_SEARCH_LENGTH = 200;
 
+function escapeWildcards(term: string): string {
+  return term.replace(/([\\%_])/g, '\\$1');
+}
+
 interface CheckedChange {
   readonly column: string;
   readonly value: unknown;
@@ -120,8 +124,10 @@ export function buildListingStatements(ownerId: string, listing: TaskListing): T
   }
 
   if (listing.search !== undefined && listing.search !== null && listing.search.length > 0) {
-    parameters.push(`%${listing.search.slice(0, MAXIMUM_SEARCH_LENGTH)}%`);
-    predicates.push(`(title ILIKE $${parameters.length} OR description ILIKE $${parameters.length})`);
+    parameters.push(`%${escapeWildcards(listing.search.slice(0, MAXIMUM_SEARCH_LENGTH))}%`);
+    predicates.push(
+      `(title ILIKE $${parameters.length} ESCAPE '\\' OR description ILIKE $${parameters.length} ESCAPE '\\')`,
+    );
   }
 
   const where = predicates.join(' AND ');
