@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { AttemptModule } from './attempts/attempt.module';
 import { ClassificationOperation } from './classification/classification-operation';
+import { DecisionOperation } from './decision/decision-operation';
 import { BOUNDED_PROVIDER_PORT, BoundedProvider } from './limits/bounded-provider';
 import { CapabilitySwitch } from './limits/capability-switch';
 import { ConcurrencyCeiling } from './limits/concurrency-ceiling';
@@ -11,6 +12,7 @@ import { PROVIDER_PORT } from './provider/provider-port';
 import type { ProviderPort } from './provider/provider-port';
 import { PROMPT_ASSET, loadPromptAsset } from './prompt/prompt-asset';
 import type { PromptAsset } from './prompt/prompt-asset';
+import { DECISION_PROMPT_ASSET, loadDecisionPromptAsset } from './prompt/prompt-asset';
 import { UsageController } from './usage/usage.controller';
 import { UsageHandler } from './usage/usage.handler';
 import { ConfigurationModule } from '../service-runtime/configuration/configuration.module';
@@ -66,12 +68,31 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
       useFactory: () => loadPromptAsset(),
     },
     {
+      provide: DECISION_PROMPT_ASSET,
+      useFactory: () => loadDecisionPromptAsset(),
+    },
+    {
       provide: ClassificationOperation,
       useFactory: (provider: ProviderPort, asset: PromptAsset, settings: AiSettings) =>
         new ClassificationOperation(provider, asset, settings),
       inject: [BOUNDED_PROVIDER_PORT, PROMPT_ASSET, AI_SETTINGS],
     },
+    {
+      provide: DecisionOperation,
+      useFactory: (provider: ProviderPort, asset: PromptAsset, settings: AiSettings) =>
+        new DecisionOperation(provider, asset, settings),
+      inject: [BOUNDED_PROVIDER_PORT, DECISION_PROMPT_ASSET, AI_SETTINGS],
+    },
   ],
-  exports: [PROVIDER_PORT, BOUNDED_PROVIDER_PORT, PROMPT_ASSET, ClassificationOperation, CapabilitySwitch, RateLimiter],
+  exports: [
+    PROVIDER_PORT,
+    BOUNDED_PROVIDER_PORT,
+    PROMPT_ASSET,
+    DECISION_PROMPT_ASSET,
+    ClassificationOperation,
+    DecisionOperation,
+    CapabilitySwitch,
+    RateLimiter,
+  ],
 })
 export class AiTriageModule {}

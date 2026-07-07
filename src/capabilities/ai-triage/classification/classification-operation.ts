@@ -1,13 +1,8 @@
 import { ProviderFailureError } from '../provider/provider-failure.error';
-import type {
-  ProviderFailure,
-  ProviderPort,
-  ProviderRequest,
-  ProviderResult,
-  ProviderUsage,
-} from '../provider/provider-port';
+import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } from '../provider/provider-port';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderPrompt } from '../prompt/prompt-builder';
+import { TokenTotal } from '../provider/token-total';
 import type { PermittedValues } from '../response/classification-validator';
 import { readClassification } from '../response/classification-validator';
 import type { ClassificationMetrics, ClassificationOutcome, FailureClass } from './classification-outcome';
@@ -21,28 +16,6 @@ export interface ClassificationRequest {
   readonly title: string;
   readonly description: string;
   readonly permitted: PermittedValues;
-}
-
-class TokenTotal {
-  private input: number | undefined;
-  private output: number | undefined;
-
-  add(usage: ProviderUsage): void {
-    if (usage.inputTokens !== undefined) {
-      this.input = (this.input ?? 0) + usage.inputTokens;
-    }
-    if (usage.outputTokens !== undefined) {
-      this.output = (this.output ?? 0) + usage.outputTokens;
-    }
-  }
-
-  get inputTokens(): number | undefined {
-    return this.input;
-  }
-
-  get outputTokens(): number | undefined {
-    return this.output;
-  }
 }
 
 export class ClassificationOperation {

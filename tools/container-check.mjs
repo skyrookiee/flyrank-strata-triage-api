@@ -167,12 +167,20 @@ async function main() {
       'echo "compiler-binary: $(command -v tsc || echo none)"',
       'echo "migration-files: $(ls dist/capabilities/service-runtime/persistence/migrations | tr "\\n" " ")"',
       'echo "prompt-files: $(ls -A prompts | tr "\\n" " ")"',
+      'echo "decision-files: $(ls -A prompts/decision 2>/dev/null | tr "\\n" " ")"',
     ].join('; '),
   );
   check('the runtime layer carries no TypeScript package', imageContents.includes('typescript-package: 0'));
   check('the runtime layer carries no compiler', imageContents.includes('compiler-binary: none'));
   check('the migration files are in the image', imageContents.includes('0001_initial_schema.sql'));
-  check('the prompt asset directory is in the image', imageContents.includes('prompt-files: .gitkeep'));
+  check(
+    'the classification prompt asset is in the image',
+    imageContents.includes('prompt-files:') && imageContents.includes('strata-classify-task.v1.txt'),
+  );
+  check(
+    'the decision prompt asset is in the image',
+    imageContents.includes('decision-files:') && imageContents.includes('strata-decide-node.v1.txt'),
+  );
 
   console.log('starting the container against a fresh volume');
   dockerAllowingFailure('rm', '--force', CONTAINER);

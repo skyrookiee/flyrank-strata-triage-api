@@ -28,11 +28,18 @@ function substitute(text: string, placeholder: string, value: string): string {
 }
 
 export function renderPrompt(asset: PromptAsset, task: PromptTask): RenderedPrompt {
-  const userPrompt = substitute(
-    substitute(asset.userPromptTemplate, TITLE_PLACEHOLDER, task.title),
-    DESCRIPTION_PLACEHOLDER,
-    task.description,
-  );
+  return renderAsset(asset, {
+    [TITLE_PLACEHOLDER]: task.title,
+    [DESCRIPTION_PLACEHOLDER]: task.description,
+  });
+}
+
+export function renderAsset(asset: PromptAsset, values: Readonly<Record<string, string>>): RenderedPrompt {
+  let userPrompt = asset.userPromptTemplate;
+
+  for (const [placeholder, value] of Object.entries(values)) {
+    userPrompt = substitute(userPrompt, placeholder, value);
+  }
 
   if (userPrompt.includes('{') || userPrompt.includes('}')) {
     throw new PromptRenderError(

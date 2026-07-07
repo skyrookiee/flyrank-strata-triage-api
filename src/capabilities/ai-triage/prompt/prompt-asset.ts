@@ -3,10 +3,28 @@ import { dirname, join, parse, resolve } from 'node:path';
 
 const ASSET_DIRECTORY = 'prompts';
 
+const DECISION_ASSET_DIRECTORY = 'decision';
+
 const INPUT_SECTION_HEADING = '# Input';
 
 const TITLE_PLACEHOLDER = '{{title}}';
 const DESCRIPTION_PLACEHOLDER = '{{description}}';
+const QUESTION_PLACEHOLDER = '{{question}}';
+
+export interface AssetPlaceholders {
+  readonly system: readonly string[];
+  readonly input: readonly string[];
+}
+
+export const CLASSIFICATION_PLACEHOLDERS: AssetPlaceholders = {
+  system: [TITLE_PLACEHOLDER],
+  input: [TITLE_PLACEHOLDER, DESCRIPTION_PLACEHOLDER],
+};
+
+export const DECISION_PLACEHOLDERS: AssetPlaceholders = {
+  system: [],
+  input: [QUESTION_PLACEHOLDER, TITLE_PLACEHOLDER, DESCRIPTION_PLACEHOLDER],
+};
 
 export interface PromptAsset {
   readonly version: string;
@@ -89,7 +107,10 @@ function inputSectionOffset(content: string): number {
   return -1;
 }
 
-export function readPromptAsset(directory: string): PromptAsset {
+export function readPromptAsset(
+  directory: string,
+  placeholders: AssetPlaceholders = CLASSIFICATION_PLACEHOLDERS,
+): PromptAsset {
   const location = locateAsset(resolve(directory));
   const content = readAsset(location);
   const offset = inputSectionOffset(content);
@@ -101,22 +122,20 @@ export function readPromptAsset(directory: string): PromptAsset {
   const systemPrompt = content.slice(0, offset);
   const userPromptTemplate = content.slice(offset);
 
-  if (!systemPrompt.includes(TITLE_PLACEHOLDER)) {
-    throw new PromptAssetError(
-      `the prompt asset at "${location}" does not contain the title placeholder "${TITLE_PLACEHOLDER}" before the input section`,
-    );
+  for (const placeholder of placeholders.system) {
+    if (!systemPrompt.includes(placeholder)) {
+      throw new PromptAssetError(
+        `the prompt asset at "${location}" does not contain the placeholder "${placeholder}" before the input section`,
+      );
+    }
   }
 
-  if (!userPromptTemplate.includes(TITLE_PLACEHOLDER)) {
-    throw new PromptAssetError(
-      `the prompt asset at "${location}" does not contain the title placeholder "${TITLE_PLACEHOLDER}" in the input section`,
-    );
-  }
-
-  if (!userPromptTemplate.includes(DESCRIPTION_PLACEHOLDER)) {
-    throw new PromptAssetError(
-      `the prompt asset at "${location}" does not contain the description placeholder "${DESCRIPTION_PLACEHOLDER}" in the input section`,
-    );
+  for (const placeholder of placeholders.input) {
+    if (!userPromptTemplate.includes(placeholder)) {
+      throw new PromptAssetError(
+        `the prompt asset at "${location}" does not contain the placeholder "${placeholder}" in the input section`,
+      );
+    }
   }
 
   return {
@@ -135,4 +154,16 @@ export function loadPromptAsset(): PromptAsset {
   }
 
   return loaded;
+}
+
+export const DECISION_PROMPT_ASSET = Symbol('DECISION_PROMPT_ASSET');
+
+let decisionLoaded: PromptAsset | undefined;
+
+export function loadDecisionPromptAsset(): PromptAsset {
+  if (decisionLoaded === undefined) {
+    decisionLoaded = readPromptAsset(join(assetDirectory(), DECISION_ASSET_DIRECTORY), DECISION_PLACEHOLDERS);
+  }
+
+  return decisionLoaded;
 }

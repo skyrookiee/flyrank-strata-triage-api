@@ -6,6 +6,7 @@ import { ConnectionModule } from '../service-runtime/connection/connection.modul
 import { ServiceRuntimeModule } from '../service-runtime/service-runtime.module';
 import { ClassifyTaskHandler } from './commands/classify-task.handler';
 import { CreateTaskHandler } from './commands/create-task.handler';
+import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
 import { ClassificationApplication } from './persistence/classification-application';
@@ -25,6 +26,7 @@ import { TasksController } from './tasks.controller';
     UpdateTaskHandler,
     DeleteTaskHandler,
     ClassifyTaskHandler,
+    DecideTaskHandler,
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,

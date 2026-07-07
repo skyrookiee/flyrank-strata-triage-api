@@ -9,8 +9,12 @@ import { toClassificationHistoryResponse, toClassificationResponse } from './cla
 import type { ClassificationEnvelope, ClassificationHistoryResponse } from './classification-response';
 import { ClassifyTaskCommand } from './commands/classify-task.command';
 import { CreateTaskCommand } from './commands/create-task.command';
+import { DecideTaskCommand } from './commands/decide-task.command';
 import { DeleteTaskCommand } from './commands/delete-task.command';
 import { UpdateTaskCommand } from './commands/update-task.command';
+import { validateDecisionRequest } from './decision-request';
+import { toDecisionResponse } from './decision-response';
+import type { DecisionResponse } from './decision-response';
 import { ListTaskClassificationsQuery } from './queries/list-task-classifications.query';
 import { ListTasksQuery } from './queries/list-tasks.query';
 import { ReadTaskQuery } from './queries/read-task.query';
@@ -35,6 +39,7 @@ export class TasksController implements OnModuleInit {
     this.catalog.register('DELETE', '/tasks/{id}');
     this.catalog.register('POST', '/tasks/{id}/classify');
     this.catalog.register('GET', '/tasks/{id}/classifications');
+    this.catalog.register('POST', '/tasks/{id}/decisions');
   }
 
   @Post(':id/classify')
@@ -53,6 +58,21 @@ export class TasksController implements OnModuleInit {
       classification: toClassificationResponse(record.attempt),
       task: toTaskResponse(record.task),
     };
+  }
+
+  @Post(':id/decisions')
+  @HttpCode(200)
+  async decide(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') taskId: string,
+    @Body() body: unknown,
+  ): Promise<DecisionResponse> {
+    this.capabilitySwitch.assertEnabled();
+
+    const request = validateDecisionRequest(body);
+    const record = await this.commandBus.execute(new DecideTaskCommand(caller.id, taskId, request.question));
+
+    return toDecisionResponse(record);
   }
 
   @Get(':id/classifications')
