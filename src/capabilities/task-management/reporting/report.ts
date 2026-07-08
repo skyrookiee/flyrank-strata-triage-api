@@ -1,0 +1,15 @@
+export type ReportKind = 'usage';
+
+export type ReportState = 'pending' | 'ready';
+
+export interface Report {
+  readonly id: string;
+  readonly ownerId: string;
+  readonly kind: ReportKind;
+  readonly day: string;
+  readonly forced: boolean;
+  readonly filePath: string;
+  readonly byteSize: number;
+  readonly state: ReportState;
+  readonly createdAt: Date;
+}

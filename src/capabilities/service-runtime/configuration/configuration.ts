@@ -39,6 +39,9 @@ export interface ServiceConfiguration {
     readonly maxRequestBodyBytes: number;
     readonly corsAllowedOrigins: readonly string[];
   };
+  readonly reporting: {
+    readonly storagePath: string;
+  };
 }
 
 export interface ConfigurationFailure {
@@ -190,6 +193,9 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     transport: {
       maxRequestBodyBytes: parsed.MAX_REQUEST_BODY_BYTES,
       corsAllowedOrigins: parsed.CORS_ALLOWED_ORIGINS,
+    },
+    reporting: {
+      storagePath: parsed.REPORT_STORAGE_PATH,
     },
   });
 }

@@ -31,6 +31,7 @@ export const ROUTE_GROUPS: Record<string, readonly string[]> = {
     `POST /${API_PREFIX}/workflows/{id}/runs`,
     `GET /${API_PREFIX}/workflows/{id}/runs/{runId}`,
   ],
+  reports: [`POST /${API_PREFIX}/reports`, `GET /${API_PREFIX}/reports/{id}/file`],
 };
 
    

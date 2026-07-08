@@ -25,6 +25,7 @@ export const CONFIGURATION_DEFAULTS = {
   MAX_REQUEST_BODY_BYTES: '65536',
   CORS_ALLOWED_ORIGINS: '',
   LIVE_PROVIDER_TESTS: 'false',
+  REPORT_STORAGE_PATH: './.strata-reports',
 } as const;
 
 export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;

@@ -9,6 +9,7 @@ import { CreateTaskHandler } from './commands/create-task.handler';
 import { CreateWorkflowHandler } from './commands/create-workflow.handler';
 import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
+import { GenerateReportHandler } from './commands/generate-report.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
 import { StartWorkflowRunHandler } from './commands/start-workflow-run.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
@@ -18,24 +19,30 @@ import { WorkflowRepository } from './persistence/workflow.repository';
 import { WorkflowRunRepository } from './persistence/workflow-run.repository';
 import { DeterministicReportRenderer } from './reporting/deterministic-report-renderer';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
+import { ReportFileStore } from './reporting/report-file-store';
 import { REPORT_RENDERER } from './reporting/report-renderer';
+import { ReportRepository } from './reporting/report.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
+import { ReadReportHandler } from './queries/read-report.handler';
 import { ReadTaskHandler } from './queries/read-task.handler';
 import { ReadWorkflowHandler } from './queries/read-workflow.handler';
 import { ReadWorkflowRunHandler } from './queries/read-workflow-run.handler';
+import { ReportsController } from './reports.controller';
 import { TasksController } from './tasks.controller';
 import { WorkflowsController } from './workflows.controller';
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ServiceRuntimeModule, AiTriageModule, AttemptModule],
-  controllers: [TasksController, WorkflowsController],
+  controllers: [TasksController, WorkflowsController, ReportsController],
   providers: [
     TaskRepository,
     WorkflowRepository,
     WorkflowRunRepository,
     ReportAggregateRepository,
+    ReportRepository,
+    ReportFileStore,
     { provide: REPORT_RENDERER, useClass: DeterministicReportRenderer },
     ClassificationApplication,
     CreateTaskHandler,
@@ -46,12 +53,14 @@ import { WorkflowsController } from './workflows.controller';
     CreateWorkflowHandler,
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
+    GenerateReportHandler,
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,
     ReadWorkflowHandler,
     ListWorkflowsHandler,
     ReadWorkflowRunHandler,
+    ReadReportHandler,
   ],
 })
 export class TaskManagementModule {}

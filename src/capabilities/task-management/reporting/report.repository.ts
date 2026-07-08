@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource, QueryFailedError } from 'typeorm';
+import type { Report, ReportKind } from './report';
+import type { ReportRow } from './report-mapping';
+import { REPORT_COLUMN_LIST, REPORT_SELECT, toReport } from './report-mapping';
+
+export type ReportRegistration =
+  { readonly created: true; readonly report: Report } | { readonly created: false; readonly report: Report };
+
+@Injectable()
+export class ReportRepository {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async findByDay(ownerId: string, kind: ReportKind, day: string): Promise<Report | null> {
+    const rows = await this.dataSource.query<ReportRow[]>(
+      `${REPORT_SELECT} WHERE owner_id = $1 AND kind = $2 AND day = $3 AND forced = false`,
+      [ownerId, kind, day],
+    );
+    const row = rows[0];
+
+    return row === undefined ? null : toReport(row);
+  }
+
+  async findById(ownerId: string, id: string): Promise<Report | null> {
+    const rows = await this.dataSource.query<ReportRow[]>(`${REPORT_SELECT} WHERE owner_id = $1 AND id = $2`, [
+      ownerId,
+      id,
+    ]);
+    const row = rows[0];
+
+    return row === undefined ? null : toReport(row);
+  }
+
+  async record(report: Report): Promise<ReportRegistration> {
+    try {
+      const rows = await this.dataSource.query<ReportRow[]>(
+        `INSERT INTO reports (id, owner_id, kind, day, forced, file_path, byte_size, state, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING ${REPORT_COLUMN_LIST}`,
+        [
+          report.id,
+          report.ownerId,
+          report.kind,
+          report.day,
+          report.forced,
+          report.filePath,
+          report.byteSize,
+          report.state,
+          report.createdAt,
+        ],
+      );
+      const row = rows[0];
+
+      if (row === undefined) {
+        throw new Error('the database returned no row for the report it recorded');
+      }
+
+      return { created: true, report: toReport(row) };
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
+
+      const existing = await this.findByDay(report.ownerId, report.kind, report.day);
+
+      if (existing === null) {
+        throw error;
+      }
+
+      return { created: false, report: existing };
+    }
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  if (!(error instanceof QueryFailedError)) {
+    return false;
+  }
+
+  const driver = (error as { driverError?: { code?: string } }).driverError;
+
+  return driver?.code === '23505';
+}

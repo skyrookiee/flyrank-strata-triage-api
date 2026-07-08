@@ -92,6 +92,7 @@ export const environmentSchema = z.object({
       }),
     ),
   LIVE_PROVIDER_TESTS: flag('false'),
+  REPORT_STORAGE_PATH: text('./.strata-reports'),
 });
 
 export type ParsedEnvironment = z.infer<typeof environmentSchema>;

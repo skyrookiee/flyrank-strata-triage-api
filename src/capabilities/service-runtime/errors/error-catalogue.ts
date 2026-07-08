@@ -17,6 +17,7 @@ export const ERROR_CATALOGUE = {
   task_not_found: { status: 404, message: 'Task not found.', retryable: false },
   workflow_not_found: { status: 404, message: 'Workflow not found.', retryable: false },
   workflow_run_not_found: { status: 404, message: 'Workflow run not found.', retryable: false },
+  report_not_found: { status: 404, message: 'Report not found.', retryable: false },
   method_not_allowed: { status: 405, message: 'The requested method is not allowed for this route.', retryable: false },
   email_already_registered: {
     status: 409,

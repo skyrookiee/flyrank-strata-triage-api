@@ -30,6 +30,9 @@ test/measurement/reports/
 # The live provider check writes its reports beside the harness.
 test/live/reports/
 
+# The report documents a local run writes beside the application.
+.strata-reports/
+
 # Never commit a bootstrap secret or a share secret
 .bootstrap-secret
 *.share-secret

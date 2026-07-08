@@ -31,6 +31,10 @@ DB_NAME="${DATABASE_NAME:-strata}"
 DB_USER="${DATABASE_USER:-strata}"
 DB_PASSWORD="${DATABASE_PASSWORD:-}"
 GRACE_SECONDS="${SHUTDOWN_GRACE_SECONDS:-10}"
+                                                                            
+                                                                          
+                                                     
+REPORT_STORAGE_PATH="${REPORT_STORAGE_PATH:-$PGDATA/strata-reports}"
                                                                            
                                                                   
 KILL_AFTER_SECONDS=$((GRACE_SECONDS * 2))
@@ -167,6 +171,7 @@ export DATABASE_PORT="$DB_PORT"
 export DATABASE_NAME="$DB_NAME"
 export DATABASE_USER="$DB_USER"
 export DATABASE_PASSWORD="$DB_PASSWORD"
+export REPORT_STORAGE_PATH="$REPORT_STORAGE_PATH"
 if ! npm run migration:run; then
   log "FATAL: the migration runner failed; the API will not start against an unmigrated schema"
   exit 1
