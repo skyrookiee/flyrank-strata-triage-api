@@ -1,0 +1,194 @@
+import type { DataSource } from 'typeorm';
+import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
+import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
+import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
+import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
+import { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';
+import { buildTestDataSource } from '../support/database';
+
+const FROM = new Date('2026-10-01T00:00:00.000Z');
+const TO = new Date('2026-10-25T00:00:00.000Z');
+
+describe('the report aggregate', () => {
+  let dataSource: DataSource;
+  let tasks: TaskRepository;
+  let attempts: AttemptStore;
+  let usage: UsageHandler;
+  let report: ReportAggregateRepository;
+
+  beforeAll(async () => {
+    dataSource = buildTestDataSource();
+    await dataSource.initialize();
+    tasks = new TaskRepository(dataSource);
+    attempts = new AttemptStore(dataSource);
+    usage = new UsageHandler(attempts);
+    report = new ReportAggregateRepository(dataSource);
+  });
+
+  afterAll(async () => {
+    if (dataSource.isInitialized) {
+      await dataSource.destroy();
+    }
+  });
+
+  async function anAccount(email: string): Promise<string> {
+    const rows = await dataSource.query<{ id: string }[]>(
+      'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
+      [email, 'hash'],
+    );
+
+    return (rows[0] as { id: string }).id;
+  }
+
+  async function aTask(ownerId: string): Promise<string> {
+    const task = await tasks.insert({ ownerId, title: 'A task', description: 'A body', now: new Date() });
+
+    return task.id;
+  }
+
+  async function anAttempt(
+    taskId: string,
+    attempt: {
+      readonly status: 'success' | 'repaired' | 'failed';
+      readonly category?: string | null;
+      readonly inputTokens?: number | null;
+      readonly outputTokens?: number | null;
+      readonly durationMs?: number | null;
+      readonly createdAt: string;
+    },
+  ): Promise<void> {
+    const result =
+      attempt.status === 'failed'
+        ? { category: null, priority: null, confidence: null, reason: null, failure: 'unavailable' }
+        : { category: attempt.category ?? 'bug', priority: 'high', confidence: 0.9, reason: 'because', failure: null };
+
+    await dataSource.query(
+      `INSERT INTO ai_classifications (task_id, status, category, priority, confidence, reason, failure_reason, model, prompt_version, input_tokens, output_tokens, duration_ms, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 'a-model', 'a-version', $8, $9, $10, $11)`,
+      [
+        taskId,
+        attempt.status,
+        result.category,
+        result.priority,
+        result.confidence,
+        result.reason,
+        result.failure,
+        attempt.inputTokens ?? null,
+        attempt.outputTokens ?? null,
+        attempt.durationMs ?? null,
+        attempt.createdAt,
+      ],
+    );
+  }
+
+  it('counts the same totals as the account\u2019s own usage aggregate', async () => {
+    const owner = await anAccount('report-totals@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, {
+      status: 'success',
+      durationMs: 100,
+      inputTokens: 300,
+      createdAt: '2026-10-10T10:00:00.000Z',
+    });
+    await anAttempt(task, {
+      status: 'repaired',
+      durationMs: 200,
+      inputTokens: 200,
+      createdAt: '2026-10-10T11:00:00.000Z',
+    });
+    await anAttempt(task, { status: 'failed', durationMs: 300, createdAt: '2026-10-11T12:00:00.000Z' });
+
+    const totals = await usage.execute(new UsageQuery(owner, { from: FROM, to: TO }));
+    const aggregate = await report.aggregate(owner, FROM, TO);
+
+    expect(aggregate.totals).toEqual(totals.totals);
+  });
+
+  it('counts the attempts of each day', async () => {
+    const owner = await anAccount('report-breakdown@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T23:59:59.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-11T00:00:00.000Z' });
+
+    const breakdown = (await report.aggregate(owner, FROM, TO)).breakdown;
+
+    expect(breakdown).toHaveLength(2);
+    expect(breakdown[0]?.day).toBe('2026-10-10');
+    expect(breakdown[0]?.attempts).toBe(2);
+    expect(breakdown[1]?.day).toBe('2026-10-11');
+    expect(breakdown[1]?.attempts).toBe(1);
+  });
+
+  it('takes the busiest categories', async () => {
+    const owner = await anAccount('report-categories@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', category: 'bug', createdAt: '2026-10-10T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', category: 'bug', createdAt: '2026-10-10T11:00:00.000Z' });
+    await anAttempt(task, { status: 'success', category: 'chore', createdAt: '2026-10-10T12:00:00.000Z' });
+
+    const categories = (await report.aggregate(owner, FROM, TO)).topCategories;
+
+    expect(categories[0]?.category).toBe('bug');
+    expect(categories[0]?.attempts).toBe(2);
+    expect(categories[1]?.category).toBe('chore');
+  });
+
+  it('lists the account\u2019s own attempts newest first', async () => {
+    const owner = await anAccount('report-entries@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-12T10:00:00.000Z' });
+
+    const rows = (await report.aggregate(owner, FROM, TO)).entries;
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.createdAt.toISOString()).toBe('2026-10-12T10:00:00.000Z');
+    expect(rows[1]?.createdAt.toISOString()).toBe('2026-10-10T10:00:00.000Z');
+    expect(rows[0]?.model).toBe('a-model');
+  });
+
+  it('counts none of another account\u2019s attempts', async () => {
+    const owner = await anAccount('report-owner@example.com');
+    const other = await anAccount('report-other@example.com');
+    const ownerTask = await aTask(owner);
+    const otherTask = await aTask(other);
+
+    await anAttempt(ownerTask, { status: 'success', createdAt: '2026-10-14T10:00:00.000Z' });
+    await anAttempt(otherTask, { status: 'success', createdAt: '2026-10-14T11:00:00.000Z' });
+
+    const aggregate = await report.aggregate(owner, FROM, TO);
+
+    expect(aggregate.totals.attempts).toBe(1);
+    expect(aggregate.entries).toHaveLength(1);
+  });
+
+  it('leaves an attempt outside the window out', async () => {
+    const owner = await anAccount('report-window@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-09-30T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-26T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-15T10:00:00.000Z' });
+
+    const aggregate = await report.aggregate(owner, FROM, TO);
+
+    expect(aggregate.totals.attempts).toBe(1);
+    expect(aggregate.entries).toHaveLength(1);
+  });
+
+  it('reports an account with no attempt as zeroed totals and empty lists', async () => {
+    const owner = await anAccount('report-empty@example.com');
+
+    const aggregate = await report.aggregate(owner, FROM, TO);
+
+    expect(aggregate.totals.attempts).toBe(0);
+    expect(aggregate.totals.inputTokens).toBe(0);
+    expect(aggregate.breakdown).toEqual([]);
+    expect(aggregate.topCategories).toEqual([]);
+    expect(aggregate.entries).toEqual([]);
+  });
+});

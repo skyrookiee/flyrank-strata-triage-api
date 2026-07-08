@@ -4,6 +4,7 @@ import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { DataSource } from 'typeorm';
 import type { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import type { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
+import type { DecisionOperation } from '../../src/capabilities/ai-triage/decision/decision-operation';
 import { RateLimiter } from '../../src/capabilities/ai-triage/limits/rate-limiter';
 import type { RateDecision } from '../../src/capabilities/ai-triage/limits/rate-limiter';
 import { CapabilitySwitch } from '../../src/capabilities/ai-triage/limits/capability-switch';
@@ -12,6 +13,8 @@ import { ClassifyTaskCommand } from '../../src/capabilities/task-management/comm
 import { ClassifyTaskHandler } from '../../src/capabilities/task-management/commands/classify-task.handler';
 import { DeleteTaskCommand } from '../../src/capabilities/task-management/commands/delete-task.command';
 import { DeleteTaskHandler } from '../../src/capabilities/task-management/commands/delete-task.handler';
+import { DecideTaskCommand } from '../../src/capabilities/task-management/commands/decide-task.command';
+import { DecideTaskHandler } from '../../src/capabilities/task-management/commands/decide-task.handler';
 import { UpdateTaskCommand } from '../../src/capabilities/task-management/commands/update-task.command';
 import { UpdateTaskHandler } from '../../src/capabilities/task-management/commands/update-task.handler';
 import type { ClassificationApplication } from '../../src/capabilities/task-management/persistence/classification-application';
@@ -104,6 +107,10 @@ function refusalFor(route: TaskRoute): (() => Promise<unknown>) | undefined {
     'GET /api/v1/tasks/{id}/classifications': () =>
       new ListTaskClassificationsHandler(repository, {} as unknown as AttemptStore).execute(
         new ListTaskClassificationsQuery(OWNER, TASK_ID),
+      ),
+    'POST /api/v1/tasks/{id}/decisions': () =>
+      new DecideTaskHandler(repository, {} as unknown as DecisionOperation, new RateLimiter(20)).execute(
+        new DecideTaskCommand(OWNER, TASK_ID, 'Is this a defect rather than a feature request?'),
       ),
   };
 

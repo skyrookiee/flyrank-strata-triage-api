@@ -18,6 +18,8 @@ function pendingFor(server: Server, method: string, path: string): request.Test 
       return request(server).get(path);
     case 'POST':
       return request(server).post(path);
+    case 'PUT':
+      return request(server).put(path);
     case 'PATCH':
       return request(server).patch(path);
     case 'DELETE':

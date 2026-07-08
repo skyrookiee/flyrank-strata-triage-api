@@ -19,8 +19,19 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'PATCH', path: '/api/v1/tasks/{id}', public: false },
   { method: 'DELETE', path: '/api/v1/tasks/{id}', public: false },
   { method: 'POST', path: '/api/v1/tasks/{id}/classify', public: false },
+  { method: 'POST', path: '/api/v1/tasks/{id}/decisions', public: false },
   { method: 'GET', path: '/api/v1/tasks/{id}/classifications', public: false },
   { method: 'GET', path: '/api/v1/ai/usage', public: false },
+  { method: 'GET', path: '/api/v1/workflows', public: false },
+  { method: 'POST', path: '/api/v1/workflows', public: false },
+  { method: 'GET', path: '/api/v1/workflows/{id}', public: false },
+  { method: 'PUT', path: '/api/v1/workflows/{id}', public: false },
+  { method: 'POST', path: '/api/v1/workflows/{id}/runs', public: false },
+  { method: 'GET', path: '/api/v1/workflows/{id}/runs/{runId}', public: false },
+  { method: 'POST', path: '/api/v1/reports', public: false },
+  { method: 'GET', path: '/api/v1/reports/{id}/file', public: false },
+  { method: 'POST', path: '/api/v1/jobs', public: false },
+  { method: 'GET', path: '/api/v1/jobs/{id}', public: false },
 ];
 
 export const PUBLIC_ROUTES: readonly PublishedRoute[] = PUBLISHED_ROUTES.filter((route) => route.public);

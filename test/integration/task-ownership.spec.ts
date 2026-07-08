@@ -103,7 +103,7 @@ describe('the task ownership isolation against the database', () => {
       const before = await aStoredRow(created.id);
       recorder.statements.length = 0;
 
-      const amended = await tasks.update(other, created.id, [{ field: 'status', value: 'done' }], new Date());
+      const amended = await tasks.update(other, created.id, [{ field: 'status', value: 'done' }]);
       const after = await aStoredRow(created.id);
 
       expect(amended).toBeNull();

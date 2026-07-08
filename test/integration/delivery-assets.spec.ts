@@ -100,6 +100,11 @@ describe('the deployment definition', () => {
       expect(line.trim()).toMatch(/^- [A-Z_]+$/);
     }
   });
+
+  it('carries no report path into the container', () => {
+    expect(compose).not.toContain('REPORT_STORAGE_PATH');
+    expect(compose).not.toContain('strata-reports');
+  });
 });
 
 describe('the entrypoint script', () => {
@@ -150,6 +155,11 @@ describe('the entrypoint script', () => {
 
   it('starts the database on the loopback interface only', () => {
     expect(entrypoint).toContain('listen_addresses=127.0.0.1');
+  });
+
+  it('keeps the report files on the data directory', () => {
+    expect(entrypoint).toMatch(/REPORT_STORAGE_PATH="\$\{REPORT_STORAGE_PATH:-\$PGDATA\/strata-reports\}"/);
+    expect(entrypoint).toContain('export REPORT_STORAGE_PATH="$REPORT_STORAGE_PATH"');
   });
 });
 

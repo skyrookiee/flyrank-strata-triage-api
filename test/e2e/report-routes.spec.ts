@@ -1,0 +1,134 @@
+import { CommandBus } from '@nestjs/cqrs';
+import request from 'supertest';
+import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/registration.command';
+import { TokenService } from '../../src/capabilities/auth/tokens/token.service';
+import { registerTaskApplication } from '../support/task-application';
+
+const PASSWORD = 'a-long-enough-password';
+const REPORTS = '/api/v1/reports';
+
+interface ReportBody {
+  readonly id: string;
+  readonly kind: string;
+  readonly day: string;
+  readonly file: string;
+  readonly generatedAt: string;
+  readonly byteSize: number;
+}
+
+interface ErrorBody {
+  readonly code: string;
+  readonly message: string;
+}
+
+const application = registerTaskApplication();
+
+async function credentialOf(email: string): Promise<string> {
+  const { app } = application();
+  const commandBus = app.get(CommandBus);
+  const tokens = app.get(TokenService);
+
+  const registered = await commandBus.execute(new RegisterAccountCommand(email, PASSWORD));
+  const token = tokens.issue({ id: registered.id, email });
+
+  return `Bearer ${token.accessToken}`;
+}
+
+describe('the report routes', () => {
+  it('makes the report of the account and answers with its link', async () => {
+    const credential = await credentialOf('reporter-makes@example.com');
+
+    const response = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+
+    expect(response.status).toBe(201);
+
+    const body = response.body as ReportBody;
+
+    expect(body.kind).toBe('usage');
+    expect(body.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.file).toBe(`/api/v1/reports/${body.id}/file`);
+    expect(body.byteSize).toBeGreaterThan(0);
+  });
+
+  it('serves the document by the link the answer carries', async () => {
+    const credential = await credentialOf('reporter-download@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+
+    expect(document.status).toBe(200);
+    expect(document.headers['content-type']).toContain('application/pdf');
+    expect(document.body.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  });
+
+  it('answers a second request of the day with the report that holds it', async () => {
+    const credential = await credentialOf('reporter-once@example.com');
+
+    const first = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const second = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(200);
+    expect((second.body as ReportBody).id).toBe((first.body as ReportBody).id);
+  });
+
+  it('makes a new report when the caller forces one', async () => {
+    const credential = await credentialOf('reporter-forced@example.com');
+
+    const first = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const forced = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ force: true });
+
+    expect(forced.status).toBe(201);
+    expect((forced.body as ReportBody).id).not.toBe((first.body as ReportBody).id);
+  });
+
+  it('finds no report that does not exist', async () => {
+    const credential = await credentialOf('reporter-missing@example.com');
+
+    const response = await request(application().app.getHttpServer())
+      .get('/api/v1/reports/0d2f6a1c-1111-2222-3333-444455556666/file')
+      .set('authorization', credential);
+
+    expect(response.status).toBe(404);
+    expect((response.body as ErrorBody).code).toBe('report_not_found');
+  });
+
+  it('refuses a report request without a credential', async () => {
+    const response = await request(application().app.getHttpServer()).post(REPORTS).send({});
+
+    expect(response.status).toBe(401);
+  });
+
+  it('refuses a report request that names a member it does not have', async () => {
+    const credential = await credentialOf('reporter-unknown-member@example.com');
+
+    const response = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ kind: 'usage' });
+
+    expect(response.status).toBe(400);
+  });
+});

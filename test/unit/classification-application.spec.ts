@@ -127,9 +127,9 @@ describe('the classification application', () => {
     await application.apply(OWNER, TASK, OUTCOME, NOW, dataSource.manager);
     const statement = dataSource.statements[0]!;
 
-    expect(statement.sql).toContain('SET category = $3, priority = $4, updated_at = $5');
+    expect(statement.sql).toContain('SET category = $3, priority = $4, updated_at = GREATEST(now()');
     expect(statement.sql).toContain('WHERE id = $1 AND owner_id = $2');
-    expect(statement.parameters).toEqual([TASK_ID, OWNER, 'bug', 'high', NOW]);
+    expect(statement.parameters).toEqual([TASK_ID, OWNER, 'bug', 'high']);
   });
 
   it('changes nothing on the task when the classification failed', async () => {

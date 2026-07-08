@@ -21,6 +21,10 @@ import {
   TaskNotFoundError,
   UnauthorizedError,
   ValidationFailedError,
+  WorkflowNotFoundError,
+  WorkflowRunNotFoundError,
+  ReportNotFoundError,
+  JobNotFoundError,
 } from '../../src/capabilities/service-runtime/errors/service-error';
 import { ERROR_CATALOGUE } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 import type { ErrorCode } from '../../src/capabilities/service-runtime/errors/error-catalogue';
@@ -31,6 +35,10 @@ const failures: Record<ErrorCode, () => Error> = {
   invalid_credentials: () => new InvalidCredentialsError(),
   route_not_found: () => new RouteNotFoundError(),
   task_not_found: () => new TaskNotFoundError(),
+  workflow_not_found: () => new WorkflowNotFoundError(),
+  workflow_run_not_found: () => new WorkflowRunNotFoundError(),
+  report_not_found: () => new ReportNotFoundError(),
+  job_not_found: () => new JobNotFoundError(),
   method_not_allowed: () => new MethodNotAllowedError(),
   email_already_registered: () => new EmailAlreadyRegisteredError(),
   payload_too_large: () => new PayloadTooLargeError(),

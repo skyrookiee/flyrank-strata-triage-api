@@ -121,49 +121,44 @@ describe('the task persistence', () => {
 
   describe('the update statement', () => {
     it('writes the status and the timestamp when only the status is named', () => {
-      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'in_progress' }], T1);
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'in_progress' }]);
 
       expect(statement.sql).toBe(
-        `WITH amended AS (UPDATE tasks SET status = $3, updated_at = $4 WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
+        `WITH amended AS (UPDATE tasks SET status = $3, updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond') WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
       );
-      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'in_progress', T1]);
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'in_progress']);
     });
 
     it('writes the category and the timestamp when only the category is named', () => {
-      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'category', value: 'bug' }], T1);
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'category', value: 'bug' }]);
 
       expect(statement.sql).toBe(
-        `WITH amended AS (UPDATE tasks SET category = $3, updated_at = $4 WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
+        `WITH amended AS (UPDATE tasks SET category = $3, updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond') WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
       );
-      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'bug', T1]);
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'bug']);
     });
 
     it('writes a cleared category as a null', () => {
-      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'category', value: null }], T1);
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'category', value: null }]);
 
       expect(statement.sql).toContain('category = $3');
-      expect(statement.parameters).toEqual([TASK_ID, OWNER, null, T1]);
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, null]);
     });
 
     it('writes the category and the priority together with the timestamp', () => {
-      const statement = buildUpdateStatement(
-        TASK_ID,
-        OWNER,
-        [
-          { field: 'category', value: 'chore' },
-          { field: 'priority', value: 'high' },
-        ],
-        T1,
-      );
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [
+        { field: 'category', value: 'chore' },
+        { field: 'priority', value: 'high' },
+      ]);
 
       expect(statement.sql).toBe(
-        `WITH amended AS (UPDATE tasks SET category = $3, priority = $4, updated_at = $5 WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
+        `WITH amended AS (UPDATE tasks SET category = $3, priority = $4, updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond') WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
       );
-      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'chore', 'high', T1]);
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'chore', 'high']);
     });
 
     it('leaves the columns the caller did not name out of the statement', () => {
-      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'done' }], T1);
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'done' }]);
 
       expect(statement.sql).not.toContain('title =');
       expect(statement.sql).not.toContain('description =');
@@ -172,42 +167,32 @@ describe('the task persistence', () => {
     });
 
     it('writes the title trimmed and the description cleared as the domain holds them', () => {
-      const statement = buildUpdateStatement(
-        TASK_ID,
-        OWNER,
-        [
-          { field: 'title', value: '  A new title  ' },
-          { field: 'description', value: null },
-        ],
-        T1,
-      );
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [
+        { field: 'title', value: '  A new title  ' },
+        { field: 'description', value: null },
+      ]);
 
-      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'A new title', '', T1]);
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, 'A new title', '']);
     });
 
     it('refuses a change the domain refuses and names the field', () => {
-      expect(() => buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'archived' }], T1)).toThrow(
+      expect(() => buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'archived' }])).toThrow(
         ValidationFailedError,
       );
     });
 
     it('refuses a change that names a field the task does not have', () => {
-      expect(() => buildUpdateStatement(TASK_ID, OWNER, [{ field: 'ownerId', value: OTHER_OWNER }], T1)).toThrow(
+      expect(() => buildUpdateStatement(TASK_ID, OWNER, [{ field: 'ownerId', value: OTHER_OWNER }])).toThrow(
         ValidationFailedError,
       );
     });
 
     it('names every offending change in one refusal', () => {
       try {
-        buildUpdateStatement(
-          TASK_ID,
-          OWNER,
-          [
-            { field: 'status', value: 'archived' },
-            { field: 'title', value: 'a'.repeat(201) },
-          ],
-          T1,
-        );
+        buildUpdateStatement(TASK_ID, OWNER, [
+          { field: 'status', value: 'archived' },
+          { field: 'title', value: 'a'.repeat(201) },
+        ]);
         throw new Error('the amendment was built but a refusal was expected');
       } catch (error) {
         expect(error).toBeInstanceOf(ValidationFailedError);
@@ -262,8 +247,14 @@ describe('the task persistence', () => {
     it('searches the title and the description with the same term', () => {
       const statements = buildListingStatements(OWNER, { search: 'checkout', page: 1, pageSize: 20 });
 
-      expect(statements.page.sql).toContain('(title ILIKE $2 OR description ILIKE $2)');
+      expect(statements.page.sql).toContain("(title ILIKE $2 ESCAPE '\\' OR description ILIKE $2 ESCAPE '\\')");
       expect(statements.page.parameters[1]).toBe('%checkout%');
+    });
+
+    it('escapes the characters a pattern would read as wildcards', () => {
+      const statements = buildListingStatements(OWNER, { search: '50%_', page: 1, pageSize: 20 });
+
+      expect(statements.page.parameters[1]).toBe('%50\\%\\_%');
     });
 
     it('truncates the search term to two hundred characters', () => {
@@ -389,10 +380,10 @@ describe('the task persistence', () => {
     it('writes the amendment and the timestamp in one statement', async () => {
       const { repository, dataSource } = aRepository([[aRow({ status: 'in_progress', updated_at: T1 })]]);
 
-      const task = await repository.update(OWNER, TASK_ID, [{ field: 'status', value: 'in_progress' }], T1);
+      const task = await repository.update(OWNER, TASK_ID, [{ field: 'status', value: 'in_progress' }]);
 
       expect(dataSource.statements).toHaveLength(1);
-      expect(dataSource.statements[0]?.sql).toContain('updated_at = $4');
+      expect(dataSource.statements[0]?.sql).toContain('updated_at = GREATEST(now()');
       expect(dataSource.statements[0]?.sql).toContain('WHERE id = $1 AND owner_id = $2');
       expect(task?.status).toBe('in_progress');
       expect(task?.updatedAt).toBe(T1);
@@ -401,16 +392,14 @@ describe('the task persistence', () => {
     it('reports no amendment when the statement matched no row', async () => {
       const { repository } = aRepository([[]]);
 
-      await expect(
-        repository.update(OTHER_OWNER, TASK_ID, [{ field: 'status', value: 'done' }], T1),
-      ).resolves.toBeNull();
+      await expect(repository.update(OTHER_OWNER, TASK_ID, [{ field: 'status', value: 'done' }])).resolves.toBeNull();
     });
 
     it('issues no statement when the domain refuses the amendment', async () => {
       const { repository, dataSource } = aRepository();
 
       await expect(
-        repository.update(OWNER, TASK_ID, [{ field: 'title', value: 'a'.repeat(201) }], T1),
+        repository.update(OWNER, TASK_ID, [{ field: 'title', value: 'a'.repeat(201) }]),
       ).rejects.toBeInstanceOf(ValidationFailedError);
 
       expect(dataSource.statements).toHaveLength(0);

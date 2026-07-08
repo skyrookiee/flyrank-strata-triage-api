@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { repositoryRoot } from './repository-root';
 
@@ -46,6 +47,9 @@ export function applyTestEnvironment(): void {
   process.env['DATABASE_PASSWORD'] = TEST_DATABASE_PASSWORD;
   process.env['TEST_DATABASE_NAME'] = TEST_DATABASE_NAME;
   process.env['DATABASE_NAME'] = TEST_DATABASE_NAME;
+  process.env['REPORT_STORAGE_PATH'] = join(tmpdir(), 'strata-test-reports');
+  process.env['JOB_POLL_INTERVAL_MS'] = '0';
+  process.env['JOB_LEASE_SECONDS'] = '60';
 
   if (localPort !== undefined && localPort.length > 0) {
     process.env['DATABASE_PORT'] = localPort;

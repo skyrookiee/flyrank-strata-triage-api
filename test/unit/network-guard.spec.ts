@@ -1,7 +1,8 @@
 import { connect, createServer } from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
-import { NetworkAccessBlockedError } from '../support/network-guard';
+import { spawn, spawnSync } from 'node:child_process';
+import { NetworkAccessBlockedError, ProcessStartBlockedError, blockedProcessStarts } from '../support/network-guard';
 
 describe('the network guard', () => {
   it('blocks a call to the global fetch function against an absolute URL', () => {
@@ -51,5 +52,29 @@ describe('the network guard', () => {
     } finally {
       server.close();
     }
+  });
+
+  it('blocks a program the service would never start', () => {
+    expect(() => spawn('chromium-browser', ['--version'])).toThrow(ProcessStartBlockedError);
+  });
+
+  it('names the program it refused to start', () => {
+    expect(() => spawn('chromium-browser', ['--version'])).toThrow(
+      'the guard blocked child_process.spawn of "chromium-browser"',
+    );
+  });
+
+  it('records the programs it refused to start', () => {
+    const before = blockedProcessStarts().length;
+
+    expect(() => spawn('wkhtmltopdf', ['--version'])).toThrow(ProcessStartBlockedError);
+    expect(blockedProcessStarts()).toHaveLength(before + 1);
+    expect(blockedProcessStarts().at(-1)).toBe('wkhtmltopdf');
+  });
+
+  it('lets the Node binary the suite itself runs through', () => {
+    const result = spawnSync(process.execPath, ['--version'], { encoding: 'utf8' });
+
+    expect(result.status).toBe(0);
   });
 });

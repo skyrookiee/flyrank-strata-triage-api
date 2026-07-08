@@ -748,13 +748,13 @@ describe('the task routes over HTTP', () => {
       return route.method === 'PATCH' ? { status: 'done' } : undefined;
     }
 
-    function isTheClassificationRoute(route: TaskRoute): boolean {
-      return route.method === 'POST' && route.path.endsWith('/classify');
+    function isTheProviderRoute(route: TaskRoute): boolean {
+      return route.method === 'POST' && (route.path.endsWith('/classify') || route.path.endsWith('/decisions'));
     }
 
     it("answers another account's task exactly as it answers an identifier that never existed", async () => {
       const created = await createTask({ title: 'A task' });
-      const addressed = routes.filter((route) => addressesOneTask(route) && !isTheClassificationRoute(route));
+      const addressed = routes.filter((route) => addressesOneTask(route) && !isTheProviderRoute(route));
 
       expect(addressed.length).toBeGreaterThan(0);
 
@@ -788,37 +788,37 @@ describe('the task routes over HTTP', () => {
       }
     });
 
-    it('refuses a classification of another account the same way it refuses an unknown one', async () => {
+    it('refuses a provider request about another account the same way it refuses an unknown one', async () => {
       const created = await createTask({ title: 'A task' });
-      const route = routes.find((candidate) => isTheClassificationRoute(candidate));
+      const asked = routes.filter((candidate) => isTheProviderRoute(candidate));
 
-      if (route === undefined) {
-        throw new Error('the catalogue holds no classification route');
+      expect(asked.length).toBeGreaterThan(0);
+
+      for (const route of asked) {
+        const foreign = await call(
+          route.method,
+          pathWithIdentifier(route, created.id),
+          undefined,
+          `Bearer ${stranger.token}`,
+        );
+        const unknown = await call(
+          route.method,
+          pathWithIdentifier(route, UNKNOWN_ID),
+          undefined,
+          `Bearer ${stranger.token}`,
+        );
+        const foreignBody = await asError(foreign);
+        const unknownBody = await asError(unknown);
+
+        expect(foreign.status).toBe(503);
+        expect(unknown.status).toBe(503);
+        expect(foreignBody.code).toBe('ai_disabled');
+        expect(foreignBody.code).toBe(unknownBody.code);
+        expect(foreignBody.message).toBe(unknownBody.message);
+        expect(foreignBody.details).toEqual(unknownBody.details);
+
+        exercised.add(routeName(route));
       }
-
-      const foreign = await call(
-        route.method,
-        pathWithIdentifier(route, created.id),
-        undefined,
-        `Bearer ${stranger.token}`,
-      );
-      const unknown = await call(
-        route.method,
-        pathWithIdentifier(route, UNKNOWN_ID),
-        undefined,
-        `Bearer ${stranger.token}`,
-      );
-      const foreignBody = await asError(foreign);
-      const unknownBody = await asError(unknown);
-
-      expect(foreign.status).toBe(503);
-      expect(unknown.status).toBe(503);
-      expect(foreignBody.code).toBe('ai_disabled');
-      expect(foreignBody.code).toBe(unknownBody.code);
-      expect(foreignBody.message).toBe(unknownBody.message);
-      expect(foreignBody.details).toEqual(unknownBody.details);
-
-      exercised.add(routeName(route));
     });
 
     it('answers 404 task_not_found, and neither 401 nor 403, for a valid token of another account', async () => {

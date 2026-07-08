@@ -35,7 +35,7 @@ import { PROVIDER_DOUBLE, ProviderTestingModule } from './provider-testing.modul
 
 type SwitchableAiSettings = { -readonly [K in keyof AiSettings]: AiSettings[K] };
 
-export type HttpMethod = 'get' | 'post' | 'patch' | 'delete';
+export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 function pendingFor(server: Server, method: HttpMethod, path: string): request.Test {
   switch (method) {
@@ -43,6 +43,8 @@ function pendingFor(server: Server, method: HttpMethod, path: string): request.T
       return request(server).get(path);
     case 'post':
       return request(server).post(path);
+    case 'put':
+      return request(server).put(path);
     case 'patch':
       return request(server).patch(path);
     case 'delete':
@@ -67,6 +69,7 @@ export interface AiResponse {
 export interface AiCall {
   readonly authorization?: string;
   readonly body?: unknown;
+  readonly headers?: Record<string, string>;
 }
 
 export interface AiSuite {
@@ -125,6 +128,9 @@ export function registerAiSuite(): () => AiSuite {
 
       if (options.authorization !== undefined) {
         pending.set('authorization', options.authorization);
+      }
+      for (const [name, value] of Object.entries(options.headers ?? {})) {
+        pending.set(name, value);
       }
       if (options.body !== undefined) {
         pending.send(options.body as object);

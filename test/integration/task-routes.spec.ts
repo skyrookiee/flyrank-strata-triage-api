@@ -572,6 +572,23 @@ describe('the task routes against the database', () => {
       expect(page.total).toBe(2);
     });
 
+    it('matches the search term literally, and not as a pattern', async () => {
+      const account = await anIsolatedAccount();
+      const percentage = await aStoredTask(account, 'The 50% discount ends today');
+      const underscore = await aStoredTask(account, 'Rename_the_logo');
+      const neither = await aStoredTask(account, 'Checkout returns 500 on empty cart');
+
+      const withPercentage = await aPage(account, `?search=${encodeURIComponent('50%')}`);
+      const withUnderscore = await aPage(account, `?search=${encodeURIComponent('_')}`);
+
+      expect(withPercentage.items.map((item) => item.id)).toEqual([percentage.id]);
+      expect(withPercentage.items.map((item) => item.id)).not.toContain(neither.id);
+      expect(withPercentage.total).toBe(1);
+      expect(withUnderscore.items.map((item) => item.id)).toEqual([underscore.id]);
+      expect(withUnderscore.items.map((item) => item.id)).not.toContain(neither.id);
+      expect(withUnderscore.total).toBe(1);
+    });
+
     it('answers an empty page and the true total for a page beyond the last one', async () => {
       const account = await anIsolatedAccount();
       await aStoredTask(account, 'A task');

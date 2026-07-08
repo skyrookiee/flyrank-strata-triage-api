@@ -31,7 +31,22 @@ describe('the service over HTTP', () => {
           'PATCH /api/v1/tasks/{id}',
           'DELETE /api/v1/tasks/{id}',
         ],
-        triage: ['POST /api/v1/tasks/{id}/classify', 'GET /api/v1/tasks/{id}/classifications', 'GET /api/v1/ai/usage'],
+        triage: [
+          'POST /api/v1/tasks/{id}/classify',
+          'POST /api/v1/tasks/{id}/decisions',
+          'GET /api/v1/tasks/{id}/classifications',
+          'GET /api/v1/ai/usage',
+        ],
+        workflows: [
+          'GET /api/v1/workflows',
+          'POST /api/v1/workflows',
+          'GET /api/v1/workflows/{id}',
+          'PUT /api/v1/workflows/{id}',
+          'POST /api/v1/workflows/{id}/runs',
+          'GET /api/v1/workflows/{id}/runs/{runId}',
+        ],
+        reports: ['POST /api/v1/reports', 'GET /api/v1/reports/{id}/file'],
+        jobs: ['POST /api/v1/jobs', 'GET /api/v1/jobs/{id}'],
       },
     });
   });

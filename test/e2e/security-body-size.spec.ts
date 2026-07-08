@@ -4,7 +4,9 @@ import { registerTaskApplication } from '../support/task-application';
 
 const LIMIT = 65_536;
 
-const WRITE_ROUTES = PUBLISHED_ROUTES.filter((route) => route.method === 'POST' || route.method === 'PATCH');
+const WRITE_ROUTES = PUBLISHED_ROUTES.filter(
+  (route) => route.method === 'POST' || route.method === 'PUT' || route.method === 'PATCH',
+);
 
 interface ErrorBody {
   readonly code: string;
@@ -17,8 +19,8 @@ function aBodyOf(bytes: number): string {
 describe('the bound on the size of a body', () => {
   const started = registerTaskApplication();
 
-  it('holds five write routes', () => {
-    expect(WRITE_ROUTES).toHaveLength(5);
+  it('holds eleven write routes', () => {
+    expect(WRITE_ROUTES).toHaveLength(11);
   });
 
   it('refuses every oversized body for its size', async () => {

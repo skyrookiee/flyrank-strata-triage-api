@@ -90,7 +90,7 @@ function controllerOf(
 }
 
 describe('the task endpoints', () => {
-  it('registers the seven routes in the catalogue', () => {
+  it('registers the eight routes in the catalogue', () => {
     const { controller, catalog } = controllerOf(new FakeCommandBus());
 
     controller.onModuleInit();
@@ -104,6 +104,7 @@ describe('the task endpoints', () => {
       { method: 'DELETE', path: '/api/v1/tasks/{id}' },
       { method: 'POST', path: '/api/v1/tasks/{id}/classify' },
       { method: 'GET', path: '/api/v1/tasks/{id}/classifications' },
+      { method: 'POST', path: '/api/v1/tasks/{id}/decisions' },
     ]);
   });
 

@@ -383,7 +383,7 @@ describe('the task persistence', () => {
       });
 
       await new Promise((resolve) => setTimeout(resolve, 5));
-      const amended = await tasks.update(owner, created.id, [{ field: 'status', value: 'in_progress' }], new Date());
+      const amended = await tasks.update(owner, created.id, [{ field: 'status', value: 'in_progress' }]);
       const row = await aStoredRow(created.id);
 
       expect(amended?.status).toBe('in_progress');
@@ -400,18 +400,13 @@ describe('the task persistence', () => {
       const owner = await anAccount('written-back@example.com');
       const created = await tasks.insert({ ownerId: owner, title: 'A task', now: new Date() });
 
-      await tasks.update(
-        owner,
-        created.id,
-        [
-          { field: 'title', value: created.title },
-          { field: 'description', value: created.description },
-          { field: 'status', value: created.status },
-          { field: 'priority', value: null },
-          { field: 'category', value: null },
-        ],
-        new Date(),
-      );
+      await tasks.update(owner, created.id, [
+        { field: 'title', value: created.title },
+        { field: 'description', value: created.description },
+        { field: 'status', value: created.status },
+        { field: 'priority', value: null },
+        { field: 'category', value: null },
+      ]);
       const row = await aStoredRow(created.id);
 
       expect(row.category).toBeNull();
@@ -428,7 +423,7 @@ describe('the task persistence', () => {
         now: new Date(),
       });
 
-      const amended = await tasks.update(owner, created.id, [{ field: 'category', value: null }], new Date());
+      const amended = await tasks.update(owner, created.id, [{ field: 'category', value: null }]);
       const row = await aStoredRow(created.id);
 
       expect(amended?.category).toBeNull();
@@ -446,14 +441,14 @@ describe('the task persistence', () => {
         now: new Date(),
       });
 
+      await expect(tasks.update(owner, created.id, [{ field: 'status', value: 'archived' }])).rejects.toBeInstanceOf(
+        ValidationFailedError,
+      );
       await expect(
-        tasks.update(owner, created.id, [{ field: 'status', value: 'archived' }], new Date()),
+        tasks.update(owner, created.id, [{ field: 'title', value: 'a'.repeat(201) }]),
       ).rejects.toBeInstanceOf(ValidationFailedError);
       await expect(
-        tasks.update(owner, created.id, [{ field: 'title', value: 'a'.repeat(201) }], new Date()),
-      ).rejects.toBeInstanceOf(ValidationFailedError);
-      await expect(
-        tasks.update(owner, created.id, [{ field: 'description', value: 'a'.repeat(4001) }], new Date()),
+        tasks.update(owner, created.id, [{ field: 'description', value: 'a'.repeat(4001) }]),
       ).rejects.toBeInstanceOf(ValidationFailedError);
 
       const row = await aStoredRow(created.id);
@@ -469,7 +464,7 @@ describe('the task persistence', () => {
       const other = await anAccount('amend-other@example.com');
       const created = await tasks.insert({ ownerId: owner, title: 'Original', now: new Date() });
 
-      const amended = await tasks.update(other, created.id, [{ field: 'status', value: 'done' }], new Date());
+      const amended = await tasks.update(other, created.id, [{ field: 'status', value: 'done' }]);
       const row = await aStoredRow(created.id);
 
       expect(amended).toBeNull();
