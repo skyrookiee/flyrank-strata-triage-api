@@ -10,15 +10,18 @@ import { CreateWorkflowHandler } from './commands/create-workflow.handler';
 import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
+import { StartWorkflowRunHandler } from './commands/start-workflow-run.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
 import { ClassificationApplication } from './persistence/classification-application';
 import { TaskRepository } from './persistence/task.repository';
 import { WorkflowRepository } from './persistence/workflow.repository';
+import { WorkflowRunRepository } from './persistence/workflow-run.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
 import { ReadTaskHandler } from './queries/read-task.handler';
 import { ReadWorkflowHandler } from './queries/read-workflow.handler';
+import { ReadWorkflowRunHandler } from './queries/read-workflow-run.handler';
 import { TasksController } from './tasks.controller';
 import { WorkflowsController } from './workflows.controller';
 
@@ -28,6 +31,7 @@ import { WorkflowsController } from './workflows.controller';
   providers: [
     TaskRepository,
     WorkflowRepository,
+    WorkflowRunRepository,
     ClassificationApplication,
     CreateTaskHandler,
     UpdateTaskHandler,
@@ -36,11 +40,13 @@ import { WorkflowsController } from './workflows.controller';
     DecideTaskHandler,
     CreateWorkflowHandler,
     ReplaceWorkflowHandler,
+    StartWorkflowRunHandler,
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,
     ReadWorkflowHandler,
     ListWorkflowsHandler,
+    ReadWorkflowRunHandler,
   ],
 })
 export class TaskManagementModule {}

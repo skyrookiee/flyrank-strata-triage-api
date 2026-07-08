@@ -54,6 +54,12 @@ export class WorkflowNotFoundError extends ServiceError {
   }
 }
 
+export class WorkflowRunNotFoundError extends ServiceError {
+  constructor() {
+    super('workflow_run_not_found');
+  }
+}
+
 export class MethodNotAllowedError extends ServiceError {
   constructor() {
     super('method_not_allowed');
