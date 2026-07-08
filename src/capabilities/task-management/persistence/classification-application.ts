@@ -42,7 +42,6 @@ export class ClassificationApplication {
         { field: 'category', value: classified.category },
         { field: 'priority', value: classified.priority },
       ],
-      classified.updatedAt,
       manager,
     );
 

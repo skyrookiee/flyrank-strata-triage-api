@@ -6,30 +6,41 @@ import { ConnectionModule } from '../service-runtime/connection/connection.modul
 import { ServiceRuntimeModule } from '../service-runtime/service-runtime.module';
 import { ClassifyTaskHandler } from './commands/classify-task.handler';
 import { CreateTaskHandler } from './commands/create-task.handler';
+import { CreateWorkflowHandler } from './commands/create-workflow.handler';
 import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
+import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
 import { ClassificationApplication } from './persistence/classification-application';
 import { TaskRepository } from './persistence/task.repository';
+import { WorkflowRepository } from './persistence/workflow.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
+import { ListWorkflowsHandler } from './queries/list-workflows.handler';
 import { ReadTaskHandler } from './queries/read-task.handler';
+import { ReadWorkflowHandler } from './queries/read-workflow.handler';
 import { TasksController } from './tasks.controller';
+import { WorkflowsController } from './workflows.controller';
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ServiceRuntimeModule, AiTriageModule, AttemptModule],
-  controllers: [TasksController],
+  controllers: [TasksController, WorkflowsController],
   providers: [
     TaskRepository,
+    WorkflowRepository,
     ClassificationApplication,
     CreateTaskHandler,
     UpdateTaskHandler,
     DeleteTaskHandler,
     ClassifyTaskHandler,
     DecideTaskHandler,
+    CreateWorkflowHandler,
+    ReplaceWorkflowHandler,
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,
+    ReadWorkflowHandler,
+    ListWorkflowsHandler,
   ],
 })
 export class TaskManagementModule {}

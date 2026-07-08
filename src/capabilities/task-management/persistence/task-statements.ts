@@ -70,12 +70,7 @@ function checkChange(change: TaskChange): CheckedChange {
   }
 }
 
-export function buildUpdateStatement(
-  id: string,
-  ownerId: string,
-  changes: readonly TaskChange[],
-  now: Date,
-): TaskStatement {
+export function buildUpdateStatement(id: string, ownerId: string, changes: readonly TaskChange[]): TaskStatement {
   const problems: ErrorDetail[] = [];
   const assignments: string[] = [];
   const values: unknown[] = [];
@@ -96,11 +91,11 @@ export function buildUpdateStatement(
     throw new ValidationFailedError(problems);
   }
 
-  assignments.push(`updated_at = $${values.length + 3}`);
+  assignments.push(`updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond')`);
 
   return {
     sql: `WITH amended AS (UPDATE tasks SET ${assignments.join(', ')} WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
-    parameters: [id, ownerId, ...values, now],
+    parameters: [id, ownerId, ...values],
   };
 }
 

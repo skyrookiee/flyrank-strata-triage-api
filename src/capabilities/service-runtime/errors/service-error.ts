@@ -48,6 +48,12 @@ export class TaskNotFoundError extends ServiceError {
   }
 }
 
+export class WorkflowNotFoundError extends ServiceError {
+  constructor() {
+    super('workflow_not_found');
+  }
+}
+
 export class MethodNotAllowedError extends ServiceError {
   constructor() {
     super('method_not_allowed');

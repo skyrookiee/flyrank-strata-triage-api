@@ -15,7 +15,7 @@ export class UpdateTaskHandler implements ICommandHandler<UpdateTaskCommand, Tas
       throw new TaskNotFoundError();
     }
 
-    const amended = await this.tasks.update(command.ownerId, command.taskId, command.changes, new Date());
+    const amended = await this.tasks.update(command.ownerId, command.taskId, command.changes);
 
     if (amended === null) {
       throw new TaskNotFoundError();

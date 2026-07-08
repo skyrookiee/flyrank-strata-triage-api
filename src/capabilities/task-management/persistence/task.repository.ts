@@ -92,10 +92,9 @@ export class TaskRepository {
     ownerId: string,
     id: string,
     changes: readonly TaskChange[],
-    now: Date,
     manager?: EntityManager,
   ): Promise<Task | null> {
-    const statement = buildUpdateStatement(id, ownerId, changes, now);
+    const statement = buildUpdateStatement(id, ownerId, changes);
     const rows =
       manager === undefined
         ? await this.dataSource.query<TaskRow[]>(statement.sql, statement.parameters)
