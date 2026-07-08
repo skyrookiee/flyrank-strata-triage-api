@@ -26,6 +26,8 @@ export const CONFIGURATION_DEFAULTS = {
   CORS_ALLOWED_ORIGINS: '',
   LIVE_PROVIDER_TESTS: 'false',
   REPORT_STORAGE_PATH: './.strata-reports',
+  JOB_POLL_INTERVAL_MS: '1000',
+  JOB_LEASE_SECONDS: '60',
 } as const;
 
 export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;

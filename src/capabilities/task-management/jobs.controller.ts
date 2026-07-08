@@ -1,0 +1,46 @@
+import { Body, Controller, Get, OnModuleInit, Param, Post, Res } from '@nestjs/common';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import type { Response } from 'express';
+import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
+import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
+import { RouteCatalog } from '../service-runtime/route-catalog';
+import { EnqueueJobCommand } from './commands/enqueue-job.command';
+import { ReadJobQuery } from './queries/read-job.query';
+import { validateJobRequest } from './jobs/job-request';
+import { jobLocation, toJobResponse } from './jobs/job-response';
+import type { JobResponseBody } from './jobs/job-response';
+
+@Controller('jobs')
+export class JobsController implements OnModuleInit {
+  constructor(
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
+    private readonly catalog: RouteCatalog,
+  ) {}
+
+  onModuleInit(): void {
+    this.catalog.register('POST', '/jobs');
+    this.catalog.register('GET', '/jobs/{id}');
+  }
+
+  @Post()
+  async enqueue(
+    @CurrentCaller() caller: CallerIdentity,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<JobResponseBody> {
+    const request = validateJobRequest(body);
+    const job = await this.commandBus.execute(new EnqueueJobCommand(caller.id, request.kind, request.force));
+
+    response.status(202).setHeader('Location', jobLocation(job.id));
+
+    return toJobResponse(job);
+  }
+
+  @Get(':id')
+  async read(@CurrentCaller() caller: CallerIdentity, @Param('id') jobId: string): Promise<JobResponseBody> {
+    const job = await this.queryBus.execute(new ReadJobQuery(caller.id, jobId));
+
+    return toJobResponse(job);
+  }
+}

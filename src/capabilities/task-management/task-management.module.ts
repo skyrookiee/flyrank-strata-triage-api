@@ -9,6 +9,7 @@ import { CreateTaskHandler } from './commands/create-task.handler';
 import { CreateWorkflowHandler } from './commands/create-workflow.handler';
 import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
+import { EnqueueJobHandler } from './commands/enqueue-job.handler';
 import { GenerateReportHandler } from './commands/generate-report.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
 import { StartWorkflowRunHandler } from './commands/start-workflow-run.handler';
@@ -17,25 +18,30 @@ import { ClassificationApplication } from './persistence/classification-applicat
 import { TaskRepository } from './persistence/task.repository';
 import { WorkflowRepository } from './persistence/workflow.repository';
 import { WorkflowRunRepository } from './persistence/workflow-run.repository';
+import { JobRepository } from './jobs/job.repository';
+import { JobWorker } from './jobs/job-worker';
 import { DeterministicReportRenderer } from './reporting/deterministic-report-renderer';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
 import { ReportFileStore } from './reporting/report-file-store';
+import { ReportMaker } from './reporting/report-maker';
 import { REPORT_RENDERER } from './reporting/report-renderer';
 import { ReportRepository } from './reporting/report.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
+import { ReadJobHandler } from './queries/read-job.handler';
 import { ReadReportHandler } from './queries/read-report.handler';
 import { ReadTaskHandler } from './queries/read-task.handler';
 import { ReadWorkflowHandler } from './queries/read-workflow.handler';
 import { ReadWorkflowRunHandler } from './queries/read-workflow-run.handler';
+import { JobsController } from './jobs.controller';
 import { ReportsController } from './reports.controller';
 import { TasksController } from './tasks.controller';
 import { WorkflowsController } from './workflows.controller';
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ServiceRuntimeModule, AiTriageModule, AttemptModule],
-  controllers: [TasksController, WorkflowsController, ReportsController],
+  controllers: [TasksController, WorkflowsController, ReportsController, JobsController],
   providers: [
     TaskRepository,
     WorkflowRepository,
@@ -43,6 +49,9 @@ import { WorkflowsController } from './workflows.controller';
     ReportAggregateRepository,
     ReportRepository,
     ReportFileStore,
+    ReportMaker,
+    JobRepository,
+    JobWorker,
     { provide: REPORT_RENDERER, useClass: DeterministicReportRenderer },
     ClassificationApplication,
     CreateTaskHandler,
@@ -54,6 +63,7 @@ import { WorkflowsController } from './workflows.controller';
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
     GenerateReportHandler,
+    EnqueueJobHandler,
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,
@@ -61,6 +71,7 @@ import { WorkflowsController } from './workflows.controller';
     ListWorkflowsHandler,
     ReadWorkflowRunHandler,
     ReadReportHandler,
+    ReadJobHandler,
   ],
 })
 export class TaskManagementModule {}

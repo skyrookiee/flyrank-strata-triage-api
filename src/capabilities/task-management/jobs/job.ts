@@ -1,0 +1,40 @@
+import type { ReportKind } from '../reporting/report';
+
+export type JobState = 'pending' | 'running' | 'done' | 'failed';
+
+export type JobName = 'report';
+
+export interface JobPayload {
+  readonly kind: ReportKind;
+  readonly force: boolean;
+}
+
+export interface JobResult {
+  readonly reportId: string;
+}
+
+export interface JobStep {
+  readonly position: number;
+  readonly name: string;
+  readonly state: 'running' | 'done' | 'failed';
+  readonly output: unknown;
+  readonly startedAt: Date;
+  readonly finishedAt: Date | null;
+}
+
+export interface Job {
+  readonly id: string;
+  readonly ownerId: string;
+  readonly name: JobName;
+  readonly payload: JobPayload;
+  readonly state: JobState;
+  readonly attempts: number;
+  readonly maxAttempts: number;
+  readonly availableAt: Date;
+  readonly result: JobResult | null;
+  readonly failureReason: string | null;
+  readonly createdAt: Date;
+  readonly startedAt: Date | null;
+  readonly completedAt: Date | null;
+  readonly steps: readonly JobStep[];
+}

@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import { parseUsageWindow, resolveWindow } from '../../ai-triage/usage/usage-window';
+import type { ReportData } from './report-data';
+import { toReportData } from './report-data';
+import { ReportAggregateRepository } from './report-aggregate.repository';
+import { ReportFileStore } from './report-file-store';
+import { REPORT_RENDERER } from './report-renderer';
+import type { ReportRenderer } from './report-renderer';
+import type { ReportKind } from './report';
+import { ReportRepository } from './report.repository';
+import type { ReportRegistration } from './report.repository';
+
+@Injectable()
+export class ReportMaker {
+  constructor(
+    private readonly aggregates: ReportAggregateRepository,
+    private readonly files: ReportFileStore,
+    private readonly reports: ReportRepository,
+    @Inject(REPORT_RENDERER) private readonly renderer: ReportRenderer,
+  ) {}
+
+  async read(ownerId: string): Promise<ReportData> {
+    const now = new Date();
+    const window = resolveWindow(parseUsageWindow({}), now);
+    const aggregate = await this.aggregates.aggregate(ownerId, window.from, window.to);
+
+    return toReportData(aggregate, { generatedAt: now, periodFrom: window.from, periodTo: window.to });
+  }
+
+  async draw(data: ReportData): Promise<DrawnDocument> {
+    const id = randomUUID();
+    const document = await this.renderer.render(data);
+    const filePath = await this.files.write(id, document);
+
+    return {
+      reportId: id,
+      filePath,
+      byteSize: document.byteLength,
+      day: data.generatedAt.toISOString().slice(0, 10),
+      generatedAt: data.generatedAt.toISOString(),
+    };
+  }
+
+  async record(ownerId: string, kind: ReportKind, forced: boolean, drawn: DrawnDocument): Promise<ReportRegistration> {
+    const registration = await this.reports.record({
+      id: drawn.reportId,
+      ownerId,
+      kind,
+      day: drawn.day,
+      forced,
+      filePath: drawn.filePath,
+      byteSize: drawn.byteSize,
+      state: 'ready',
+      createdAt: new Date(drawn.generatedAt),
+    });
+
+    if (!registration.created) {
+      await this.files.remove(drawn.reportId);
+    }
+
+    return registration;
+  }
+}
+
+export interface DrawnDocument {
+  readonly reportId: string;
+  readonly filePath: string;
+  readonly byteSize: number;
+  readonly day: string;
+  readonly generatedAt: string;
+}

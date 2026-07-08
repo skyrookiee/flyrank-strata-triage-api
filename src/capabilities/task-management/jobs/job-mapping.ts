@@ -1,0 +1,102 @@
+import type { Job, JobName, JobPayload, JobResult, JobState, JobStep } from './job';
+
+export const JOB_COLUMNS = [
+  'id',
+  'owner_id',
+  'name',
+  'payload',
+  'state',
+  'attempts',
+  'max_attempts',
+  'available_at',
+  'result',
+  'failure_reason',
+  'created_at',
+  'started_at',
+  'completed_at',
+] as const;
+
+export interface JobRow {
+  readonly id: string;
+  readonly owner_id: string;
+  readonly name: string;
+  readonly payload: unknown;
+  readonly state: string;
+  readonly attempts: number;
+  readonly max_attempts: number;
+  readonly available_at: Date;
+  readonly result: unknown;
+  readonly failure_reason: string | null;
+  readonly created_at: Date;
+  readonly started_at: Date | null;
+  readonly completed_at: Date | null;
+}
+
+export interface JobStepRow {
+  readonly position: number;
+  readonly name: string;
+  readonly state: string;
+  readonly output: unknown;
+  readonly started_at: Date;
+  readonly finished_at: Date | null;
+}
+
+export const JOB_COLUMN_LIST = JOB_COLUMNS.join(', ');
+
+export function toJob(row: JobRow, steps: readonly JobStep[] = []): Job {
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    name: row.name as JobName,
+    payload: toPayload(row.payload),
+    state: row.state as JobState,
+    attempts: row.attempts,
+    maxAttempts: row.max_attempts,
+    availableAt: row.available_at,
+    result: toResult(row.result),
+    failureReason: row.failure_reason,
+    createdAt: row.created_at,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+    steps,
+  };
+}
+
+export function toJobStep(row: JobStepRow): JobStep {
+  return {
+    position: row.position,
+    name: row.name,
+    state: toStepState(row.state),
+    output: row.output,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
+}
+
+function toStepState(value: string): JobStep['state'] {
+  if (value === 'done') {
+    return 'done';
+  }
+
+  return value === 'failed' ? 'failed' : 'running';
+}
+
+function toPayload(value: unknown): JobPayload {
+  if (typeof value !== 'object' || value === null) {
+    return { kind: 'usage', force: false };
+  }
+
+  const payload = value as { force?: unknown };
+
+  return { kind: 'usage', force: payload.force === true };
+}
+
+function toResult(value: unknown): JobResult | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const result = value as { reportId?: unknown };
+
+  return typeof result.reportId === 'string' ? { reportId: result.reportId } : null;
+}

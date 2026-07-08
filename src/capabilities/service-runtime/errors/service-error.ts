@@ -66,6 +66,12 @@ export class ReportNotFoundError extends ServiceError {
   }
 }
 
+export class JobNotFoundError extends ServiceError {
+  constructor() {
+    super('job_not_found');
+  }
+}
+
 export class MethodNotAllowedError extends ServiceError {
   constructor() {
     super('method_not_allowed');

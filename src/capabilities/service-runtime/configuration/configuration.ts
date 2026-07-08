@@ -42,6 +42,10 @@ export interface ServiceConfiguration {
   readonly reporting: {
     readonly storagePath: string;
   };
+  readonly jobs: {
+    readonly pollIntervalMs: number;
+    readonly leaseSeconds: number;
+  };
 }
 
 export interface ConfigurationFailure {
@@ -196,6 +200,10 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     },
     reporting: {
       storagePath: parsed.REPORT_STORAGE_PATH,
+    },
+    jobs: {
+      pollIntervalMs: parsed.JOB_POLL_INTERVAL_MS,
+      leaseSeconds: parsed.JOB_LEASE_SECONDS,
     },
   });
 }

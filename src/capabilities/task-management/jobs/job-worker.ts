@@ -1,0 +1,171 @@
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
+import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
+import { ReportMaker } from '../reporting/report-maker';
+import type { DrawnDocument } from '../reporting/report-maker';
+import type { Job, JobResult } from './job';
+import { JobRepository } from './job.repository';
+
+@Injectable()
+export class JobWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(JobWorker.name);
+  private readonly leaseOwner = `worker-${randomUUID()}`;
+  private timer: NodeJS.Timeout | undefined;
+  private running = false;
+
+  constructor(
+    private readonly jobs: JobRepository,
+    private readonly maker: ReportMaker,
+    @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
+  ) {}
+
+  onModuleInit(): void {
+    const interval = this.configuration.jobs.pollIntervalMs;
+
+    if (interval === 0) {
+      return;
+    }
+
+    this.timer = setInterval(() => {
+      void this.runOnce();
+    }, interval);
+    this.timer.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  async runOnce(): Promise<boolean> {
+    if (this.running) {
+      return false;
+    }
+
+    this.running = true;
+
+    try {
+      const job = await this.jobs.lease(this.leaseOwner, this.configuration.jobs.leaseSeconds);
+
+      if (job === null) {
+        return false;
+      }
+
+      await this.run(job);
+
+      return true;
+    } catch (error) {
+      this.logger.error(`the worker could not take a job: ${describe(error)}`);
+
+      return false;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  private async run(job: Job): Promise<void> {
+    try {
+      const result = await this.runReportJob(job);
+      await this.jobs.complete(job.id, result);
+    } catch (error) {
+      await this.jobs.fail(job.id, describe(error));
+    }
+  }
+
+  private async runReportJob(job: Job): Promise<JobResult> {
+    const drawn = await this.step(job, 1, 'draw', toDrawnDocument, async () => {
+      const data = await this.maker.read(job.ownerId);
+
+      return this.maker.draw(data);
+    });
+
+    const reportId = await this.step(job, 2, 'record', toReportId, async () => {
+      const registration = await this.maker.record(job.ownerId, job.payload.kind, job.payload.force, drawn);
+
+      return registration.report.id;
+    });
+
+    return { reportId };
+  }
+
+  private async step<T>(
+    job: Job,
+    position: number,
+    name: string,
+    revive: (value: unknown) => T | null,
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const finished = job.steps.find((step) => step.position === position && step.state === 'done');
+
+    if (finished !== undefined) {
+      const carried = revive(finished.output);
+
+      if (carried === null) {
+        throw new Error(`the step "${name}" of the job recorded an outcome that cannot be read`);
+      }
+
+      return carried;
+    }
+
+    await this.jobs.beginStep(job.id, position, name);
+
+    try {
+      const output = await work();
+      await this.jobs.completeStep(job.id, position, output);
+
+      return output;
+    } catch (error) {
+      await this.jobs.failStep(job.id, position);
+
+      throw error;
+    }
+  }
+}
+
+export function toDrawnDocument(value: unknown): DrawnDocument | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const drawn = value as {
+    reportId?: unknown;
+    filePath?: unknown;
+    byteSize?: unknown;
+    day?: unknown;
+    generatedAt?: unknown;
+  };
+
+  if (
+    typeof drawn.reportId !== 'string' ||
+    typeof drawn.filePath !== 'string' ||
+    typeof drawn.byteSize !== 'number' ||
+    typeof drawn.day !== 'string' ||
+    typeof drawn.generatedAt !== 'string'
+  ) {
+    return null;
+  }
+
+  return {
+    reportId: drawn.reportId,
+    filePath: drawn.filePath,
+    byteSize: drawn.byteSize,
+    day: drawn.day,
+    generatedAt: drawn.generatedAt,
+  };
+}
+
+export function toReportId(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function describe(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return 'the work failed for a reason the service could not name';
+}
