@@ -108,18 +108,18 @@ export class JobRepository {
     );
   }
 
-  async failStep(jobId: string, position: number): Promise<void> {
+  async failStep(jobId: string, position: number, reason: string): Promise<void> {
     await this.dataSource.query(
       `UPDATE background_job_steps
-          SET state = 'failed', finished_at = now()
+          SET state = 'failed', failure_reason = $3, finished_at = now()
         WHERE job_id = $1 AND position = $2`,
-      [jobId, position],
+      [jobId, position, reason.slice(0, 200)],
     );
   }
 
   async stepsOf(jobId: string): Promise<JobStep[]> {
     const rows = await this.dataSource.query<JobStepRow[]>(
-      `SELECT position, name, state, output, started_at, finished_at
+      `SELECT position, name, state, output, failure_reason, started_at, finished_at
          FROM background_job_steps
         WHERE job_id = $1
         ORDER BY position`,

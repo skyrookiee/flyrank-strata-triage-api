@@ -18,6 +18,7 @@ export interface JobStep {
   readonly name: string;
   readonly state: 'running' | 'done' | 'failed';
   readonly output: unknown;
+  readonly failureReason: string | null;
   readonly startedAt: Date;
   readonly finishedAt: Date | null;
 }

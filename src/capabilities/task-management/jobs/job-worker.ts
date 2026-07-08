@@ -119,7 +119,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
       return output;
     } catch (error) {
-      await this.jobs.failStep(job.id, position);
+      await this.jobs.failStep(job.id, position, describe(error));
 
       throw error;
     }

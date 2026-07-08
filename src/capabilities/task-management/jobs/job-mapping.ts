@@ -37,6 +37,7 @@ export interface JobStepRow {
   readonly name: string;
   readonly state: string;
   readonly output: unknown;
+  readonly failure_reason: string | null;
   readonly started_at: Date;
   readonly finished_at: Date | null;
 }
@@ -68,6 +69,7 @@ export function toJobStep(row: JobStepRow): JobStep {
     name: row.name,
     state: toStepState(row.state),
     output: row.output,
+    failureReason: row.failure_reason,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
   };

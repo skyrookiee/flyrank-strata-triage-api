@@ -18,6 +18,7 @@ export interface JobStepResponseBody {
   readonly position: number;
   readonly name: string;
   readonly state: string;
+  readonly failureReason: string | null;
   readonly finishedAt: string | null;
 }
 
@@ -36,6 +37,7 @@ export function toJobResponse(job: Job): JobResponseBody {
       position: step.position,
       name: step.name,
       state: step.state,
+      failureReason: step.failureReason,
       finishedAt: step.finishedAt === null ? null : step.finishedAt.toISOString(),
     })),
   };
