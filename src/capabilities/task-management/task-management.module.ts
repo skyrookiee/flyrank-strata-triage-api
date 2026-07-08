@@ -16,6 +16,9 @@ import { ClassificationApplication } from './persistence/classification-applicat
 import { TaskRepository } from './persistence/task.repository';
 import { WorkflowRepository } from './persistence/workflow.repository';
 import { WorkflowRunRepository } from './persistence/workflow-run.repository';
+import { DeterministicReportRenderer } from './reporting/deterministic-report-renderer';
+import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
+import { REPORT_RENDERER } from './reporting/report-renderer';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
@@ -32,6 +35,8 @@ import { WorkflowsController } from './workflows.controller';
     TaskRepository,
     WorkflowRepository,
     WorkflowRunRepository,
+    ReportAggregateRepository,
+    { provide: REPORT_RENDERER, useClass: DeterministicReportRenderer },
     ClassificationApplication,
     CreateTaskHandler,
     UpdateTaskHandler,
