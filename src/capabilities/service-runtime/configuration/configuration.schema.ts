@@ -98,6 +98,7 @@ export const environmentSchema = z.object({
   JOB_MAX_ATTEMPTS: integer(3, 1, 100),
   JOB_BACKOFF_BASE_MS: integer(1000, 1, 600_000),
   JOB_BACKOFF_MAX_MS: integer(60000, 1, 3_600_000),
+  JOB_MAX_CONCURRENCY: integer(2, 1, 32),
 });
 
 export type ParsedEnvironment = z.infer<typeof environmentSchema>;

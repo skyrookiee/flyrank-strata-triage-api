@@ -48,6 +48,7 @@ export interface ServiceConfiguration {
     readonly maxAttempts: number;
     readonly backoffBaseMs: number;
     readonly backoffMaxMs: number;
+    readonly maxConcurrency: number;
   };
 }
 
@@ -210,6 +211,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       maxAttempts: parsed.JOB_MAX_ATTEMPTS,
       backoffBaseMs: parsed.JOB_BACKOFF_BASE_MS,
       backoffMaxMs: parsed.JOB_BACKOFF_MAX_MS,
+      maxConcurrency: parsed.JOB_MAX_CONCURRENCY,
     },
   });
 }

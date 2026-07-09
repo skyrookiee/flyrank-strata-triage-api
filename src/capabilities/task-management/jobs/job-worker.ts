@@ -14,7 +14,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobWorker.name);
   private readonly leaseOwner = `worker-${randomUUID()}`;
   private timer: NodeJS.Timeout | undefined;
-  private running = false;
+  private held = 0;
 
   constructor(
     private readonly jobs: JobRepository,
@@ -30,7 +30,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     }
 
     this.timer = setInterval(() => {
-      void this.runOnce();
+      void this.takeWork();
     }, interval);
     this.timer.unref();
   }
@@ -42,30 +42,62 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async runOnce(): Promise<boolean> {
-    if (this.running) {
-      return false;
-    }
-
-    this.running = true;
-
-    try {
-      const job = await this.jobs.lease(this.leaseOwner, this.configuration.jobs.leaseSeconds);
+  private async takeWork(): Promise<void> {
+    while (this.held < this.bound()) {
+      const job = await this.take();
 
       if (job === null) {
-        return false;
+        return;
       }
 
-      await this.run(job);
+      void this.hold(job);
+    }
+  }
 
-      return true;
+  async runOnce(): Promise<boolean> {
+    const job = await this.take();
+
+    if (job === null) {
+      return false;
+    }
+
+    await this.hold(job);
+
+    return true;
+  }
+
+  private async take(): Promise<Job | null> {
+    if (this.held >= this.bound()) {
+      return null;
+    }
+
+    this.held += 1;
+
+    let job: Job | null = null;
+
+    try {
+      job = await this.jobs.lease(this.leaseOwner, this.configuration.jobs.leaseSeconds);
     } catch (error) {
       this.logger.error(`the worker could not take a job: ${describe(error)}`);
-
-      return false;
-    } finally {
-      this.running = false;
     }
+
+    if (job === null) {
+      this.held -= 1;
+    }
+
+    return job;
+  }
+
+  private async hold(job: Job): Promise<void> {
+    try {
+      await this.run(job);
+    } finally {
+      this.held -= 1;
+    }
+  }
+
+  private bound(): number {
+    return this.configuration.jobs.maxConcurrency;
   }
 
   private async run(job: Job): Promise<void> {

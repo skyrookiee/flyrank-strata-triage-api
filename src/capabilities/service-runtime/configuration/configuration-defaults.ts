@@ -31,6 +31,7 @@ export const CONFIGURATION_DEFAULTS = {
   JOB_MAX_ATTEMPTS: '3',
   JOB_BACKOFF_BASE_MS: '1000',
   JOB_BACKOFF_MAX_MS: '60000',
+  JOB_MAX_CONCURRENCY: '2',
 } as const;
 
 export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;
