@@ -1,7 +1,9 @@
 import { CommandHandler } from '@nestjs/cqrs';
 import type { ICommandHandler } from '@nestjs/cqrs';
 import { QueryFailedError } from 'typeorm';
-import { EmailAlreadyRegisteredError } from '../../service-runtime/errors/service-error';
+import { EmailAlreadyRegisteredError, RateLimitedError } from '../../service-runtime/errors/service-error';
+import { retryAfterSeconds } from '../../service-runtime/limits/retry-after';
+import { AttemptLimiter } from '../limits/attempt-limiter';
 import { PasswordService } from '../password/password.service';
 import { normaliseEmailAddress } from './email-address';
 import type { AccountIdentity } from './account-identity';
@@ -30,18 +32,28 @@ export class RegisterAccountHandler implements ICommandHandler<RegisterAccountCo
   constructor(
     private readonly accounts: UserRepository,
     private readonly passwords: PasswordService,
+    private readonly limiter: AttemptLimiter,
   ) {}
 
   async execute(command: RegisterAccountCommand): Promise<AccountIdentity> {
     const email = normaliseEmailAddress(command.email);
+    const now = Date.now();
+    const limit = this.limiter.check(email, now);
+
+    if (!limit.allowed) {
+      throw new RateLimitedError(retryAfterSeconds(limit.retryAfterMs));
+    }
+
     const passwordHash = await this.passwords.hash(command.password);
 
     try {
       const account = await this.accounts.insert(email, passwordHash);
+      this.limiter.clear(email);
 
       return { id: account.id, email: account.email, createdAt: account.createdAt };
     } catch (error) {
       if (isDuplicateAddress(error)) {
+        this.limiter.recordFailure(email, now);
         throw new EmailAlreadyRegisteredError();
       }
       throw error;

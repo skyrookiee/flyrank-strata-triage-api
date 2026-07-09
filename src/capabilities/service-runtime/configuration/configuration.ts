@@ -19,6 +19,8 @@ export interface ServiceConfiguration {
   readonly authentication: {
     readonly jwtSecret: string;
     readonly jwtExpiresInSeconds: number;
+    readonly maxFailedAttempts: number;
+    readonly failedAttemptWindowSeconds: number;
   };
   readonly aiProvider: {
     readonly baseUrl: string | undefined;
@@ -182,6 +184,8 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     authentication: {
       jwtSecret: parsed.JWT_SECRET,
       jwtExpiresInSeconds: parsed.JWT_EXPIRES_IN_SECONDS,
+      maxFailedAttempts: parsed.AUTH_MAX_FAILED_ATTEMPTS,
+      failedAttemptWindowSeconds: parsed.AUTH_FAILED_ATTEMPT_WINDOW_SECONDS,
     },
     aiProvider: {
       baseUrl: parsed.OPENAI_BASE_URL,
