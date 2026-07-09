@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 import type { Job, JobPayload, JobResult, JobStep } from './job';
 import type { JobRow, JobStepRow } from './job-mapping';
 import { JOB_COLUMNS, JOB_COLUMN_LIST, toJob, toJobStep } from './job-mapping';
@@ -10,13 +11,22 @@ const ATTEMPTS_SPENT = 'the worker that held the job did not finish it, and the 
 export class JobRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async enqueue(ownerId: string, name: string, payload: JobPayload, maxAttempts: number): Promise<Job> {
-    const rows = await this.dataSource.query<JobRow[]>(
-      `INSERT INTO background_jobs (owner_id, name, payload, state, max_attempts, created_at)
+  async enqueue(
+    ownerId: string,
+    name: string,
+    payload: JobPayload,
+    maxAttempts: number,
+    manager?: EntityManager,
+  ): Promise<Job> {
+    const statement = `INSERT INTO background_jobs (owner_id, name, payload, state, max_attempts, created_at)
        VALUES ($1, $2, $3, 'pending', $4, now())
-       RETURNING ${JOB_COLUMN_LIST}`,
-      [ownerId, name, JSON.stringify(payload), maxAttempts],
-    );
+       RETURNING ${JOB_COLUMN_LIST}`;
+    const parameters = [ownerId, name, JSON.stringify(payload), maxAttempts];
+
+    const rows =
+      manager === undefined
+        ? await this.dataSource.query<JobRow[]>(statement, parameters)
+        : await manager.query<JobRow[]>(statement, parameters);
     const row = rows[0];
 
     if (row === undefined) {

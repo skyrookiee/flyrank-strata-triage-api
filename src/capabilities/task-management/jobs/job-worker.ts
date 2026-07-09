@@ -8,16 +8,19 @@ import type { DrawnDocument } from '../reporting/report-maker';
 import type { Job, JobResult } from './job';
 import { backoffMs } from './job-backoff';
 import { JobRepository } from './job.repository';
+import { ScheduleRepository } from './schedule.repository';
 
 @Injectable()
 export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(JobWorker.name);
   private readonly leaseOwner = `worker-${randomUUID()}`;
+  private readonly startedAt = new Date();
   private timer: NodeJS.Timeout | undefined;
   private held = 0;
 
   constructor(
     private readonly jobs: JobRepository,
+    private readonly schedules: ScheduleRepository,
     private readonly maker: ReportMaker,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
@@ -43,6 +46,8 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async takeWork(): Promise<void> {
+    await this.fireSchedules();
+
     while (this.held < this.bound()) {
       const job = await this.take();
 
@@ -51,6 +56,14 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       void this.hold(job);
+    }
+  }
+
+  private async fireSchedules(): Promise<void> {
+    try {
+      await this.schedules.fireDue(this.startedAt, this.configuration.jobs.maxAttempts);
+    } catch (error) {
+      this.logger.error(`the worker could not fire a schedule: ${describe(error)}`);
     }
   }
 

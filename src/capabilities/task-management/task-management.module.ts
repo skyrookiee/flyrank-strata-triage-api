@@ -20,6 +20,7 @@ import { WorkflowRepository } from './persistence/workflow.repository';
 import { WorkflowRunRepository } from './persistence/workflow-run.repository';
 import { JobRepository } from './jobs/job.repository';
 import { JobWorker } from './jobs/job-worker';
+import { ScheduleRepository } from './jobs/schedule.repository';
 import { DeterministicReportRenderer } from './reporting/deterministic-report-renderer';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
 import { ReportFileStore } from './reporting/report-file-store';
@@ -51,6 +52,7 @@ import { WorkflowsController } from './workflows.controller';
     ReportFileStore,
     ReportMaker,
     JobRepository,
+    ScheduleRepository,
     JobWorker,
     { provide: REPORT_RENDERER, useClass: DeterministicReportRenderer },
     ClassificationApplication,
