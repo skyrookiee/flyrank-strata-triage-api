@@ -1,4 +1,7 @@
 import { Controller, Get, Inject, OnModuleInit, Res } from '@nestjs/common';
+import { ApiOperation } from '@nestjs/swagger';
+import { ApiResponses } from './openapi/api-responses.decorator';
+import { PUBLIC_ERROR_CODES, responses } from './openapi/error-schemas';
 import type { Response } from 'express';
 import { DataSource } from 'typeorm';
 import { PublicRoute } from './errors/public-route.decorator';
@@ -28,6 +31,11 @@ export class ReadinessController implements OnModuleInit {
   }
 
   @PublicRoute()
+  @ApiOperation({ summary: 'Whether the service can do work.' })
+  @ApiResponses(
+    responses({ status: 200, description: 'The readiness of the service and of its database.' }, PUBLIC_ERROR_CODES),
+  )
+  @ApiResponses([{ status: 503, description: 'The database cannot be reached or holds no schema.' }])
   @Get('ready')
   async readiness(@Res({ passthrough: true }) response: Response): Promise<ReadinessAnswer> {
     const answer = await this.checkDatabase();

@@ -1,4 +1,6 @@
 import { Body, Controller, Get, OnModuleInit, Param, Post, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { Response } from 'express';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
@@ -9,7 +11,11 @@ import { ReadJobQuery } from './queries/read-job.query';
 import { validateJobRequest } from './jobs/job-request';
 import { jobLocation, toJobResponse } from './jobs/job-response';
 import type { JobResponseBody } from './jobs/job-response';
+import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import { jobRequestSchema, jobSchema } from './openapi/task-schemas';
 
+@ApiTags('jobs')
+@ApiBearerAuth()
 @Controller('jobs')
 export class JobsController implements OnModuleInit {
   constructor(
@@ -23,6 +29,11 @@ export class JobsController implements OnModuleInit {
     this.catalog.register('GET', '/jobs/{id}');
   }
 
+  @ApiOperation({ summary: 'Admit the work and answer with its identifier.' })
+  @ApiBody({ schema: jobRequestSchema })
+  @ApiResponses(
+    responses({ status: 202, description: 'The work that was admitted.', schema: jobSchema }, PROTECTED_ERROR_CODES),
+  )
   @Post()
   async enqueue(
     @CurrentCaller() caller: CallerIdentity,
@@ -37,6 +48,10 @@ export class JobsController implements OnModuleInit {
     return toJobResponse(job);
   }
 
+  @ApiOperation({ summary: 'Read how the work is getting on.' })
+  @ApiResponses(
+    responses({ status: 200, description: 'The work and its steps.', schema: jobSchema }, PROTECTED_ERROR_CODES),
+  )
   @Get(':id')
   async read(@CurrentCaller() caller: CallerIdentity, @Param('id') jobId: string): Promise<JobResponseBody> {
     const job = await this.queryBus.execute(new ReadJobQuery(caller.id, jobId));

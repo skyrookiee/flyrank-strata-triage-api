@@ -1,4 +1,6 @@
 import { Body, Controller, Get, OnModuleInit, Param, Post, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { Response } from 'express';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
@@ -9,7 +11,11 @@ import { ReadReportQuery } from './queries/read-report.query';
 import { validateReportRequest } from './reporting/report-request';
 import { toReportResponse } from './reporting/report-response';
 import type { ReportResponseBody } from './reporting/report-response';
+import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import { reportRequestSchema, reportSchema } from './openapi/task-schemas';
 
+@ApiTags('reports')
+@ApiBearerAuth()
 @Controller('reports')
 export class ReportsController implements OnModuleInit {
   constructor(
@@ -23,6 +29,20 @@ export class ReportsController implements OnModuleInit {
     this.catalog.register('GET', '/reports/{id}/file');
   }
 
+  @ApiOperation({ summary: 'Make the report of the calling account.' })
+  @ApiBody({ schema: reportRequestSchema })
+  @ApiResponses(
+    responses(
+      { status: 201, description: 'The report that was written.', schema: reportSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
+  @ApiResponses(
+    responses(
+      { status: 200, description: 'The report that already existed.', schema: reportSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Post()
   async generate(
     @CurrentCaller() caller: CallerIdentity,
@@ -37,6 +57,17 @@ export class ReportsController implements OnModuleInit {
     return toReportResponse(result.report);
   }
 
+  @ApiOperation({ summary: 'Serve the document one report wrote.' })
+  @ApiResponses(
+    responses(
+      {
+        status: 200,
+        description: 'The document the report wrote.',
+        content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+      },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Get(':id/file')
   async download(
     @CurrentCaller() caller: CallerIdentity,

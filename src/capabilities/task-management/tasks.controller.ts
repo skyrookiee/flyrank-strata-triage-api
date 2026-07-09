@@ -1,4 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
 import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
@@ -21,7 +23,21 @@ import { ReadTaskQuery } from './queries/read-task.query';
 import { parseTaskListing, validateTaskAmendment, validateTaskCreation } from './task-request';
 import { toTaskPageResponse, toTaskResponse } from './task-response';
 import type { TaskPageResponse, TaskResponse } from './task-response';
+import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import {
+  classificationEnvelopeSchema,
+  classificationHistorySchema,
+  classificationOverrideSchema,
+  decisionRequestSchema,
+  decisionSchema,
+  taskAmendmentSchema,
+  taskCreationSchema,
+  taskPageSchema,
+  taskSchema,
+} from './openapi/task-schemas';
 
+@ApiTags('tasks')
+@ApiBearerAuth()
 @Controller('tasks')
 export class TasksController implements OnModuleInit {
   constructor(
@@ -42,6 +58,18 @@ export class TasksController implements OnModuleInit {
     this.catalog.register('POST', '/tasks/{id}/decisions');
   }
 
+  @ApiOperation({ summary: 'Classify one task and record the attempt.' })
+  @ApiBody({ schema: classificationOverrideSchema, required: false })
+  @ApiResponses(
+    responses(
+      {
+        status: 200,
+        description: 'The classification and the task it was applied to.',
+        schema: classificationEnvelopeSchema,
+      },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Post(':id/classify')
   @HttpCode(200)
   async classify(
@@ -60,6 +88,18 @@ export class TasksController implements OnModuleInit {
     };
   }
 
+  @ApiOperation({ summary: 'Answer one question about one task.' })
+  @ApiBody({ schema: decisionRequestSchema })
+  @ApiResponses(
+    responses(
+      {
+        status: 200,
+        description: 'The decision and the measurements of the request that made it.',
+        schema: decisionSchema,
+      },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Post(':id/decisions')
   @HttpCode(200)
   async decide(
@@ -75,6 +115,13 @@ export class TasksController implements OnModuleInit {
     return toDecisionResponse(record);
   }
 
+  @ApiOperation({ summary: 'The attempts one task has collected.' })
+  @ApiResponses(
+    responses(
+      { status: 200, description: 'The attempts, newest first.', schema: classificationHistorySchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Get(':id/classifications')
   async classifications(
     @CurrentCaller() caller: CallerIdentity,
@@ -85,6 +132,8 @@ export class TasksController implements OnModuleInit {
     return toClassificationHistoryResponse(attempts);
   }
 
+  @ApiOperation({ summary: 'Read one task.' })
+  @ApiResponses(responses({ status: 200, description: 'The task.', schema: taskSchema }, PROTECTED_ERROR_CODES))
   @Get(':id')
   async read(@CurrentCaller() caller: CallerIdentity, @Param('id') taskId: string): Promise<TaskResponse> {
     const task = await this.queryBus.execute(new ReadTaskQuery(caller.id, taskId));
@@ -92,6 +141,10 @@ export class TasksController implements OnModuleInit {
     return toTaskResponse(task);
   }
 
+  @ApiOperation({ summary: "List the calling account's tasks." })
+  @ApiResponses(
+    responses({ status: 200, description: 'A page of tasks.', schema: taskPageSchema }, PROTECTED_ERROR_CODES),
+  )
   @Get()
   async list(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<TaskPageResponse> {
     const listing = parseTaskListing(query);
@@ -100,6 +153,11 @@ export class TasksController implements OnModuleInit {
     return toTaskPageResponse(page);
   }
 
+  @ApiOperation({ summary: 'Create a task.' })
+  @ApiBody({ schema: taskCreationSchema })
+  @ApiResponses(
+    responses({ status: 201, description: 'The task that was created.', schema: taskSchema }, PROTECTED_ERROR_CODES),
+  )
   @Post()
   @HttpCode(201)
   async create(@CurrentCaller() caller: CallerIdentity, @Body() body: unknown): Promise<TaskResponse> {
@@ -109,6 +167,11 @@ export class TasksController implements OnModuleInit {
     return toTaskResponse(task);
   }
 
+  @ApiOperation({ summary: 'Change one task.' })
+  @ApiBody({ schema: taskAmendmentSchema })
+  @ApiResponses(
+    responses({ status: 200, description: 'The task as it is now.', schema: taskSchema }, PROTECTED_ERROR_CODES),
+  )
   @Patch(':id')
   async amend(
     @CurrentCaller() caller: CallerIdentity,
@@ -121,6 +184,8 @@ export class TasksController implements OnModuleInit {
     return toTaskResponse(task);
   }
 
+  @ApiOperation({ summary: 'Delete one task.' })
+  @ApiResponses(responses({ status: 204, description: 'The task is gone.' }, PROTECTED_ERROR_CODES))
   @Delete(':id')
   @HttpCode(204)
   async remove(@CurrentCaller() caller: CallerIdentity, @Param('id') taskId: string): Promise<void> {

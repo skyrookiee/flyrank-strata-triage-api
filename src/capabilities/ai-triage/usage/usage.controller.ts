@@ -1,4 +1,6 @@
 import { Controller, Get, OnModuleInit, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiResponses } from '../../service-runtime/openapi/api-responses.decorator';
 import { QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../../service-runtime/caller/current-caller.decorator';
 import type { CallerIdentity } from '../../service-runtime/caller/caller-identity';
@@ -7,7 +9,11 @@ import { toUsageResponse } from './usage-response';
 import type { UsageResponse } from './usage-response';
 import { UsageQuery } from './usage.query';
 import { parseUsageWindow } from './usage-window';
+import { PROTECTED_ERROR_CODES, responses } from '../../service-runtime/openapi/error-schemas';
+import { usageSchema } from '../openapi/triage-schemas';
 
+@ApiTags('triage')
+@ApiBearerAuth()
 @Controller('ai/usage')
 export class UsageController implements OnModuleInit {
   constructor(
@@ -19,6 +25,13 @@ export class UsageController implements OnModuleInit {
     this.catalog.register('GET', '/ai/usage');
   }
 
+  @ApiOperation({ summary: 'What the capability cost the calling account.' })
+  @ApiResponses(
+    responses(
+      { status: 200, description: 'The totals and the period they cover.', schema: usageSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Get()
   async usage(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<UsageResponse> {
     const bounds = parseUsageWindow(query);

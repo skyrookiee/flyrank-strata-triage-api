@@ -1,4 +1,6 @@
 import { Body, Controller, Get, HttpCode, OnModuleInit, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
 import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
@@ -15,7 +17,17 @@ import type { WorkflowPageResponse, WorkflowResponse } from './workflow-response
 import { validateWorkflowRunRequest } from './workflow-run-request';
 import { toWorkflowRunResponse } from './workflow-run-response';
 import type { WorkflowRunResponse } from './workflow-run-response';
+import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import {
+  workflowPageSchema,
+  workflowRequestSchema,
+  workflowRunRequestSchema,
+  workflowRunSchema,
+  workflowSchema,
+} from './openapi/task-schemas';
 
+@ApiTags('workflows')
+@ApiBearerAuth()
 @Controller('workflows')
 export class WorkflowsController implements OnModuleInit {
   constructor(
@@ -33,6 +45,14 @@ export class WorkflowsController implements OnModuleInit {
     this.catalog.register('GET', '/workflows/{id}/runs/{runId}');
   }
 
+  @ApiOperation({ summary: 'Create a workflow.' })
+  @ApiBody({ schema: workflowRequestSchema })
+  @ApiResponses(
+    responses(
+      { status: 201, description: 'The workflow that was created.', schema: workflowSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Post()
   @HttpCode(201)
   async create(@CurrentCaller() caller: CallerIdentity, @Body() body: unknown): Promise<WorkflowResponse> {
@@ -42,6 +62,10 @@ export class WorkflowsController implements OnModuleInit {
     return toWorkflowResponse(workflow);
   }
 
+  @ApiOperation({ summary: "List the calling account's workflows." })
+  @ApiResponses(
+    responses({ status: 200, description: 'A page of workflows.', schema: workflowPageSchema }, PROTECTED_ERROR_CODES),
+  )
   @Get()
   async list(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<WorkflowPageResponse> {
     const listing = parseWorkflowListing(query);
@@ -50,6 +74,8 @@ export class WorkflowsController implements OnModuleInit {
     return toWorkflowPageResponse(page);
   }
 
+  @ApiOperation({ summary: 'Read one workflow.' })
+  @ApiResponses(responses({ status: 200, description: 'The workflow.', schema: workflowSchema }, PROTECTED_ERROR_CODES))
   @Get(':id')
   async read(@CurrentCaller() caller: CallerIdentity, @Param('id') workflowId: string): Promise<WorkflowResponse> {
     const workflow = await this.queryBus.execute(new ReadWorkflowQuery(caller.id, workflowId));
@@ -57,6 +83,14 @@ export class WorkflowsController implements OnModuleInit {
     return toWorkflowResponse(workflow);
   }
 
+  @ApiOperation({ summary: 'Replace one workflow.' })
+  @ApiBody({ schema: workflowRequestSchema })
+  @ApiResponses(
+    responses(
+      { status: 200, description: 'The workflow as it is now.', schema: workflowSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Put(':id')
   @HttpCode(200)
   async replace(
@@ -70,6 +104,14 @@ export class WorkflowsController implements OnModuleInit {
     return toWorkflowResponse(workflow);
   }
 
+  @ApiOperation({ summary: 'Start a run of one workflow.' })
+  @ApiBody({ schema: workflowRunRequestSchema })
+  @ApiResponses(
+    responses(
+      { status: 201, description: 'The run that was started.', schema: workflowRunSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
   @Post(':id/runs')
   @HttpCode(201)
   async startRun(
@@ -83,6 +125,10 @@ export class WorkflowsController implements OnModuleInit {
     return toWorkflowRunResponse(run);
   }
 
+  @ApiOperation({ summary: 'Read one run.' })
+  @ApiResponses(
+    responses({ status: 200, description: 'The run and its steps.', schema: workflowRunSchema }, PROTECTED_ERROR_CODES),
+  )
   @Get(':id/runs/:runId')
   async readRun(
     @CurrentCaller() caller: CallerIdentity,

@@ -11,6 +11,7 @@ import {
 } from './capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from './capabilities/service-runtime/configuration/configuration';
 import { PromptAssetError, loadPromptAsset } from './capabilities/ai-triage/prompt/prompt-asset';
+import { serveOpenApiDocument } from './capabilities/service-runtime/openapi/openapi-setup';
 
 function readConfiguration(): ServiceConfiguration {
   try {
@@ -43,6 +44,10 @@ export async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix(API_PREFIX);
+
+  serveOpenApiDocument(app);
+
+  await app.init();
   await app.listen(configuration.process.port);
 
   registerGracefulShutdown(app, configuration);
