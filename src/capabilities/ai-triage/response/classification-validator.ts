@@ -43,6 +43,10 @@ const MAX_LABELS = 5;
 
 const MAX_LABEL_LENGTH = 40;
 
+const UNCERTAIN_CATEGORY = 'other';
+
+const UNCERTAIN_CONFIDENCE = 0.5;
+
 export function validateClassification(value: unknown, permitted: PermittedValues): readonly Failure[] {
   if (!isPlainObject(value)) {
     return [{ field: 'response', rule: SHAPE_RULE, value: describeType(value) }];
@@ -133,6 +137,18 @@ export function normaliseClassification(value: unknown): Classification {
   };
 }
 
+function expressUncertainty(classification: Classification, permitted: PermittedValues): Classification {
+  if (classification.confidence >= UNCERTAIN_CONFIDENCE) {
+    return classification;
+  }
+
+  if (!permitted.categories.includes(UNCERTAIN_CATEGORY)) {
+    return classification;
+  }
+
+  return { ...classification, category: UNCERTAIN_CATEGORY };
+}
+
 export function readClassification(answer: unknown, permitted: PermittedValues): AnswerOutcome {
   const parsed = parseAnswer(answer);
   if (!parsed.ok) {
@@ -144,7 +160,7 @@ export function readClassification(answer: unknown, permitted: PermittedValues):
     return { ok: false, failures };
   }
 
-  return { ok: true, classification: normaliseClassification(parsed.value) };
+  return { ok: true, classification: expressUncertainty(normaliseClassification(parsed.value), permitted) };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
