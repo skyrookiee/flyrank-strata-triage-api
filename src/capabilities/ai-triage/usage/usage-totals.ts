@@ -10,6 +10,17 @@ export interface UsageTotals {
   readonly avgDurationMs: number;
   readonly p95DurationMs: number;
   readonly repairRate: number;
+  readonly inputTokensPerThousand: number;
+  readonly outputTokensPerThousand: number;
+  readonly totalTokensPerThousand: number;
+}
+
+export function tokensPerThousand(tokens: number, requests: number): number {
+  if (requests === 0) {
+    return 0;
+  }
+
+  return Math.round((tokens / requests) * 1000);
 }
 
 export function repairRate(succeeded: number, repaired: number): number {
@@ -33,5 +44,8 @@ export function toUsageTotals(counts: UsageCounts): UsageTotals {
     avgDurationMs: counts.avgDurationMs,
     p95DurationMs: counts.p95DurationMs,
     repairRate: repairRate(counts.succeeded, counts.repaired),
+    inputTokensPerThousand: tokensPerThousand(counts.inputTokens, counts.attempts),
+    outputTokensPerThousand: tokensPerThousand(counts.outputTokens, counts.attempts),
+    totalTokensPerThousand: tokensPerThousand(counts.inputTokens + counts.outputTokens, counts.attempts),
   };
 }

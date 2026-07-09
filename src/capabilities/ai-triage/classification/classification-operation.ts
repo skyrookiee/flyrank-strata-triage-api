@@ -2,6 +2,7 @@ import { ProviderFailureError } from '../provider/provider-failure.error';
 import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } from '../provider/provider-port';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderPrompt } from '../prompt/prompt-builder';
+import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import { TokenTotal } from '../provider/token-total';
 import type { PermittedValues } from '../response/classification-validator';
 import { readClassification } from '../response/classification-validator';
@@ -35,6 +36,8 @@ export class ClassificationOperation {
       title: request.title,
       description: request.description,
     });
+
+    assertWithinInputBudget(rendered.systemPrompt, rendered.userPrompt, this.settings.maxInputTokens);
 
     const startedAt = this.clock();
     const deadline = startedAt + this.settings.totalTimeoutMs;

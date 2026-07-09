@@ -96,6 +96,12 @@ export class AiInvalidOutputError extends ServiceError {
   }
 }
 
+export class AiRequestTooLargeError extends ServiceError {
+  constructor() {
+    super('ai_request_too_large');
+  }
+}
+
 export class RateLimitedError extends ServiceError {
   constructor(retryAfterSeconds: number) {
     super('rate_limited', undefined, undefined, retryAfterSeconds);

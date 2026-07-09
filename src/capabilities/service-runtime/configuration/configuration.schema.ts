@@ -77,6 +77,7 @@ export const environmentSchema = z.object({
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
   AI_ENABLED: switchFlag('true'),
   AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
+  AI_MAX_INPUT_TOKENS: integer(8000, 1, 1_000_000),
   AI_ATTEMPT_TIMEOUT_MS: integer(10_000, 1, 1_000_000),
   AI_TOTAL_TIMEOUT_MS: integer(20_000, 1, 1_000_000),
   AI_MAX_RETRIES: integer(2, 0, 10),

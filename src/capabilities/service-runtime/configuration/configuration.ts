@@ -31,6 +31,7 @@ export interface ServiceConfiguration {
   readonly aiCapability: {
     readonly enabled: boolean;
     readonly maxOutputTokens: number;
+    readonly maxInputTokens: number;
     readonly attemptTimeoutMs: number;
     readonly totalTimeoutMs: number;
     readonly maxRetries: number;
@@ -196,6 +197,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     aiCapability: {
       enabled: parsed.AI_ENABLED,
       maxOutputTokens: parsed.AI_MAX_OUTPUT_TOKENS,
+      maxInputTokens: parsed.AI_MAX_INPUT_TOKENS,
       attemptTimeoutMs: parsed.AI_ATTEMPT_TIMEOUT_MS,
       totalTimeoutMs: parsed.AI_TOTAL_TIMEOUT_MS,
       maxRetries: parsed.AI_MAX_RETRIES,

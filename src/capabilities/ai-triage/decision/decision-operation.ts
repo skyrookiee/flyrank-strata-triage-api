@@ -3,6 +3,7 @@ import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } f
 import { TokenTotal } from '../provider/token-total';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderAsset } from '../prompt/prompt-builder';
+import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import type { FailureClass } from '../classification/classification-outcome';
 import { readDecision } from './decision-validator';
 import type { DecisionMetrics, DecisionOutcome } from './decision-outcome';
@@ -39,6 +40,8 @@ export class DecisionOperation {
       [TITLE_PLACEHOLDER]: request.title,
       [DESCRIPTION_PLACEHOLDER]: request.description,
     });
+
+    assertWithinInputBudget(rendered.systemPrompt, rendered.userPrompt, this.settings.maxInputTokens);
 
     const startedAt = this.clock();
     const deadline = startedAt + this.settings.totalTimeoutMs;

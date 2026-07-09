@@ -14,6 +14,7 @@ export interface AiSettings {
   readonly attemptTimeoutMs: number;
   readonly totalTimeoutMs: number;
   readonly maxOutputTokens: number;
+  readonly maxInputTokens: number;
   readonly maxRetries: number;
   readonly maxConcurrency: number;
   readonly rateLimitPerMinute: number;
@@ -29,6 +30,7 @@ export function toAiSettings(configuration: ServiceConfiguration): AiSettings {
     attemptTimeoutMs: configuration.aiCapability.attemptTimeoutMs,
     totalTimeoutMs: configuration.aiCapability.totalTimeoutMs,
     maxOutputTokens: configuration.aiCapability.maxOutputTokens,
+    maxInputTokens: configuration.aiCapability.maxInputTokens,
     maxRetries: configuration.aiCapability.maxRetries,
     maxConcurrency: configuration.aiCapability.maxConcurrency,
     rateLimitPerMinute: configuration.aiCapability.rateLimitPerMinute,

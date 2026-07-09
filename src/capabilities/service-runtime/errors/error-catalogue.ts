@@ -27,6 +27,11 @@ export const ERROR_CATALOGUE = {
   },
   payload_too_large: { status: 413, message: 'The request body exceeds the maximum allowed size.', retryable: false },
   ai_invalid_output: { status: 422, message: 'The provider response could not be validated.', retryable: false },
+  ai_request_too_large: {
+    status: 422,
+    message: 'The request is larger than the input budget allows.',
+    retryable: false,
+  },
   rate_limited: { status: 429, message: 'The request rate limit was exceeded.', retryable: true },
   internal_error: { status: 500, message: 'An unexpected error occurred.', retryable: false },
   ai_provider_timeout: { status: 502, message: 'The provider did not answer within the time budget.', retryable: true },
