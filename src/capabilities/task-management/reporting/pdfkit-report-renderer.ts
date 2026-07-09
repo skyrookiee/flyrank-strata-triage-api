@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import type { ReportData } from './report-data';
-import { planReport, tableCellX, tableRowBaseline, truncateToWidth } from './report-layout';
+import { PAGE, planReport, tableCellX, tableRowBaseline, truncateToWidth } from './report-layout';
 import type { LayoutPlan, LayoutTable } from './report-layout';
 import type { ReportRenderer } from './report-renderer';
 
@@ -47,7 +47,7 @@ function drawPlan(plan: LayoutPlan): Promise<Buffer> {
 function drawText(document: PDFKit.PDFDocument, text: string, x: number, y: number, size: number, bold: boolean): void {
   document.font(bold ? BOLD_FONT : REGULAR_FONT);
   document.fontSize(size);
-  document.text(text, x, y, { lineBreak: false, baseline: 'alphabetic' });
+  document.text(text, x, PAGE.height - y, { lineBreak: false, baseline: 'alphabetic' });
 }
 
 function drawTable(document: PDFKit.PDFDocument, table: LayoutTable): void {
