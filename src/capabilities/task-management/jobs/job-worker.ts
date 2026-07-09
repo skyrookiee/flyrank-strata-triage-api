@@ -6,6 +6,7 @@ import type { ServiceConfiguration } from '../../service-runtime/configuration/c
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
 import type { Job, JobResult } from './job';
+import { backoffMs } from './job-backoff';
 import { JobRepository } from './job.repository';
 
 @Injectable()
@@ -72,8 +73,22 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       const result = await this.runReportJob(job);
       await this.jobs.complete(job.id, result);
     } catch (error) {
-      await this.jobs.fail(job.id, describe(error));
+      await this.afterFailure(job, error);
     }
+  }
+
+  private async afterFailure(job: Job, error: unknown): Promise<void> {
+    const reason = describe(error);
+
+    if (job.attempts < job.maxAttempts) {
+      const { backoffBaseMs, backoffMaxMs } = this.configuration.jobs;
+
+      await this.jobs.retry(job.id, backoffMs(job.attempts, backoffBaseMs, backoffMaxMs));
+
+      return;
+    }
+
+    await this.jobs.fail(job.id, reason);
   }
 
   private async runReportJob(job: Job): Promise<JobResult> {

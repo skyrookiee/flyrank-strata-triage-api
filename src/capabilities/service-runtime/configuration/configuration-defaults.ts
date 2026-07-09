@@ -28,6 +28,9 @@ export const CONFIGURATION_DEFAULTS = {
   REPORT_STORAGE_PATH: './.strata-reports',
   JOB_POLL_INTERVAL_MS: '1000',
   JOB_LEASE_SECONDS: '60',
+  JOB_MAX_ATTEMPTS: '3',
+  JOB_BACKOFF_BASE_MS: '1000',
+  JOB_BACKOFF_MAX_MS: '60000',
 } as const;
 
 export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;

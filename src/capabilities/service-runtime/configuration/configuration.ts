@@ -45,6 +45,9 @@ export interface ServiceConfiguration {
   readonly jobs: {
     readonly pollIntervalMs: number;
     readonly leaseSeconds: number;
+    readonly maxAttempts: number;
+    readonly backoffBaseMs: number;
+    readonly backoffMaxMs: number;
   };
 }
 
@@ -204,6 +207,9 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     jobs: {
       pollIntervalMs: parsed.JOB_POLL_INTERVAL_MS,
       leaseSeconds: parsed.JOB_LEASE_SECONDS,
+      maxAttempts: parsed.JOB_MAX_ATTEMPTS,
+      backoffBaseMs: parsed.JOB_BACKOFF_BASE_MS,
+      backoffMaxMs: parsed.JOB_BACKOFF_MAX_MS,
     },
   });
 }

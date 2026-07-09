@@ -4,16 +4,18 @@ import type { Job, JobPayload, JobResult, JobStep } from './job';
 import type { JobRow, JobStepRow } from './job-mapping';
 import { JOB_COLUMNS, JOB_COLUMN_LIST, toJob, toJobStep } from './job-mapping';
 
+const ATTEMPTS_SPENT = 'the worker that held the job did not finish it, and the attempts are spent';
+
 @Injectable()
 export class JobRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async enqueue(ownerId: string, name: string, payload: JobPayload): Promise<Job> {
+  async enqueue(ownerId: string, name: string, payload: JobPayload, maxAttempts: number): Promise<Job> {
     const rows = await this.dataSource.query<JobRow[]>(
-      `INSERT INTO background_jobs (owner_id, name, payload, state, created_at)
-       VALUES ($1, $2, $3, 'pending', now())
+      `INSERT INTO background_jobs (owner_id, name, payload, state, max_attempts, created_at)
+       VALUES ($1, $2, $3, 'pending', $4, now())
        RETURNING ${JOB_COLUMN_LIST}`,
-      [ownerId, name, JSON.stringify(payload)],
+      [ownerId, name, JSON.stringify(payload), maxAttempts],
     );
     const row = rows[0];
 
@@ -38,14 +40,41 @@ export class JobRepository {
     return toJob(row, await this.stepsOf(id));
   }
 
+     
+                                                                   
+    
+                                                                               
+                                                                               
+                                                                               
+                      
+    
+                                                                           
+                                                                               
+                                                                             
+                                                                               
+     
   async lease(leaseOwner: string, leaseSeconds: number): Promise<Job | null> {
     const columns = JOB_COLUMNS.map((column) => `j.${column}`).join(', ');
     const rows = await this.dataSource.query<JobRow[]>(
-      `WITH candidate AS (
+      `WITH spent AS (
+           UPDATE background_jobs
+              SET state           = 'failed',
+                  failure_reason  = $3,
+                  completed_at     = now(),
+                  lease_owner      = NULL,
+                  lease_expires_at = NULL
+             FROM (SELECT id
+                     FROM background_jobs
+                    WHERE state = 'running' AND lease_expires_at < now() AND attempts >= max_attempts
+                    FOR UPDATE SKIP LOCKED) AS exhausted
+            WHERE background_jobs.id = exhausted.id
+            RETURNING background_jobs.id
+       ), candidate AS (
            SELECT id
              FROM background_jobs
-            WHERE (state = 'pending' AND available_at <= now())
-               OR (state = 'running' AND lease_expires_at < now())
+            WHERE attempts < max_attempts
+              AND ((state = 'pending' AND available_at <= now())
+                OR (state = 'running' AND lease_expires_at < now()))
             ORDER BY available_at, created_at
             FOR UPDATE SKIP LOCKED
             LIMIT 1
@@ -61,7 +90,7 @@ export class JobRepository {
            RETURNING ${columns}
        )
        SELECT ${JOB_COLUMN_LIST} FROM taken`,
-      [leaseOwner, leaseSeconds],
+      [leaseOwner, leaseSeconds, ATTEMPTS_SPENT],
     );
     const row = rows[0];
 
@@ -90,11 +119,35 @@ export class JobRepository {
     );
   }
 
+  async retry(id: string, delayMs: number): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE background_jobs
+          SET state = 'pending',
+              available_at = now() + ($2::bigint * interval '1 millisecond'),
+              failure_reason = NULL,
+              lease_owner = NULL,
+              lease_expires_at = NULL
+        WHERE id = $1`,
+      [id, delayMs],
+    );
+  }
+
+     
+                                                                     
+    
+                                                                        
+                                                                                
+                                                                            
+                                                                            
+                                                                             
+     
   async beginStep(jobId: string, position: number, name: string): Promise<void> {
     await this.dataSource.query(
       `INSERT INTO background_job_steps (job_id, position, name, state, started_at)
        VALUES ($1, $2, $3, 'running', now())
-       ON CONFLICT (job_id, position) DO NOTHING`,
+       ON CONFLICT (job_id, position) DO UPDATE
+          SET state = 'running', failure_reason = NULL, output = NULL, started_at = now(), finished_at = NULL
+        WHERE background_job_steps.state <> 'done'`,
       [jobId, position, name],
     );
   }
