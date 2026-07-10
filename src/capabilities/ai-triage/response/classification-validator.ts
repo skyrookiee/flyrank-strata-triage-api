@@ -25,7 +25,7 @@ const SHAPE_RULE = 'must be a JSON object';
 
 const REQUIRED_RULE = 'is required';
 
-const UNKNOWN_MEMBER_RULE = 'is not an allowed member';
+export const UNKNOWN_MEMBER_RULE = 'is not an allowed member';
 
 const CATEGORY_RULE = 'must be one of the permitted category values';
 

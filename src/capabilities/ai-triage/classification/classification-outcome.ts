@@ -38,4 +38,5 @@ export type ClassificationOutcome =
       readonly status: 'failed';
       readonly failureClass: FailureClass;
       readonly retryAfterMs?: number;
+      readonly brokenRules?: readonly string[];
     });

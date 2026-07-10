@@ -1,7 +1,9 @@
 import { CommandHandler } from '@nestjs/cqrs';
 import type { ICommandHandler } from '@nestjs/cqrs';
+import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { DataSource } from 'typeorm';
 import { ClassificationOperation } from '../../ai-triage/classification/classification-operation';
+import type { ClassificationOutcome } from '../../ai-triage/classification/classification-outcome';
 import { RateLimiter } from '../../ai-triage/limits/rate-limiter';
 import { RateLimitedError, TaskNotFoundError } from '../../service-runtime/errors/service-error';
 import { classificationFailure } from '../classification-failure';
@@ -30,7 +32,8 @@ import { ClassifyTaskCommand } from './classify-task.command';
   
                                                                               
                                                                              
-                       
+                                                                              
+                                                                           
    
 @CommandHandler(ClassifyTaskCommand)
 export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand, ClassificationRecord> {
@@ -40,6 +43,7 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
     private readonly application: ClassificationApplication,
     private readonly dataSource: DataSource,
     private readonly limiter: RateLimiter,
+    @InjectPinoLogger() private readonly logger: PinoLogger,
   ) {}
 
   async execute(command: ClassifyTaskCommand): Promise<ClassificationRecord> {
@@ -70,9 +74,27 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
     );
 
     if (outcome.status === 'failed') {
+      this.quarantine(record, outcome);
       throw classificationFailure(outcome.failureClass, outcome.retryAfterMs);
     }
 
     return record;
+  }
+
+  private quarantine(record: ClassificationRecord, outcome: ClassificationOutcome): void {
+    if (outcome.status !== 'failed' || outcome.failureClass !== 'invalid_output') {
+      return;
+    }
+
+    this.logger.warn(
+      {
+        event: 'ai_answer_quarantined',
+        attemptId: record.attempt.id,
+        model: outcome.model,
+        promptVersion: outcome.promptVersion,
+        rules: outcome.brokenRules ?? [],
+      },
+      'the provider answer was refused after the repair',
+    );
   }
 }

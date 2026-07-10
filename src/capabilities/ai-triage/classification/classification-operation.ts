@@ -6,6 +6,7 @@ import { assertWithinInputBudget } from '../../service-runtime/limits/input-budg
 import { TokenTotal } from '../provider/token-total';
 import type { PermittedValues } from '../response/classification-validator';
 import { readClassification } from '../response/classification-validator';
+import { describeBrokenRules } from '../response/quarantine';
 import type { ClassificationMetrics, ClassificationOutcome, FailureClass } from './classification-outcome';
 import { renderRepairPrompt } from './repair-prompt';
 import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
@@ -108,7 +109,12 @@ export class ClassificationOperation {
       };
     }
 
-    return this.failed('invalid_output', this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId));
+    return this.failed(
+      'invalid_output',
+      this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId),
+      undefined,
+      describeBrokenRules(repaired.failures),
+    );
   }
 
   private ceiling(deadline: number): number {
@@ -154,12 +160,14 @@ export class ClassificationOperation {
     failureClass: FailureClass,
     metrics: ClassificationMetrics,
     retryAfterMs?: number,
+    brokenRules?: readonly string[],
   ): ClassificationOutcome {
     return {
       status: 'failed',
       failureClass,
       ...metrics,
       ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+      ...(brokenRules === undefined ? {} : { brokenRules }),
     };
   }
 
