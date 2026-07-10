@@ -4,15 +4,22 @@ import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderPrompt } from '../prompt/prompt-builder';
 import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import { TokenTotal } from '../provider/token-total';
-import type { PermittedValues } from '../response/classification-validator';
+import type { Classification, PermittedValues } from '../response/classification-validator';
 import { readClassification } from '../response/classification-validator';
 import { describeBrokenRules } from '../response/quarantine';
 import type { ClassificationMetrics, ClassificationOutcome, FailureClass } from './classification-outcome';
 import { renderRepairPrompt } from './repair-prompt';
 import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
-import { AiDisabledError } from '../../service-runtime/errors/service-error';
 
 export type Clock = () => number;
+
+const FALLBACK: Classification = {
+  category: 'other',
+  priority: 'medium',
+  confidence: 0,
+  reason: 'The AI capability is disabled: no model was asked.',
+  suggestedLabels: [],
+};
 
 export interface ClassificationRequest {
   readonly title: string;
@@ -30,7 +37,7 @@ export class ClassificationOperation {
 
   async classify(request: ClassificationRequest): Promise<ClassificationOutcome> {
     if (!this.settings.enabled) {
-      throw new AiDisabledError();
+      return this.fallback();
     }
 
     const rendered = renderPrompt(this.asset, {
@@ -115,6 +122,17 @@ export class ClassificationOperation {
       undefined,
       describeBrokenRules(repaired.failures),
     );
+  }
+
+  private fallback(): ClassificationOutcome {
+    return {
+      status: 'success',
+      result: FALLBACK,
+      model: '',
+      promptVersion: this.asset.version,
+      durationMs: 0,
+      repairCount: 0,
+    };
   }
 
   private ceiling(deadline: number): number {

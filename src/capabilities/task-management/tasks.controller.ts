@@ -77,8 +77,6 @@ export class TasksController implements OnModuleInit {
     @Param('id') taskId: string,
     @Body() body: unknown,
   ): Promise<ClassificationEnvelope> {
-    this.capabilitySwitch.assertEnabled();
-
     const textOverride = validateClassificationOverride(body);
     const record = await this.commandBus.execute(new ClassifyTaskCommand(caller.id, taskId, textOverride));
 
