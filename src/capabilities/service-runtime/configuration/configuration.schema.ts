@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const NODE_ENVIRONMENTS = ['development', 'test', 'production'] as const;
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 export const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh'] as const;
+export const PROVIDER_MODES = ['remote', 'stub'] as const;
 export const TRUTHY_TOKENS = ['true', '1', 'yes', 'on'] as const;
 export const FALSEY_TOKENS = ['false', '0', 'no', 'off'] as const;
 export const BOOLEAN_TOKENS = [...TRUTHY_TOKENS, ...FALSEY_TOKENS] as const;
@@ -76,6 +77,7 @@ export const environmentSchema = z.object({
   OPENAI_MODEL: z.string({ required_error: 'is required' }).trim().min(1, 'must not be empty').optional(),
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
   AI_ENABLED: switchFlag('true'),
+  AI_PROVIDER: z.enum(PROVIDER_MODES, oneOf(PROVIDER_MODES)).default('remote'),
   AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
   AI_MAX_INPUT_TOKENS: integer(8000, 1, 1_000_000),
   AI_ATTEMPT_TIMEOUT_MS: integer(10_000, 1, 1_000_000),

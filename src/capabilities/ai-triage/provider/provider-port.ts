@@ -1,4 +1,5 @@
 export interface ProviderRequest {
+  kind: string;
   systemPrompt: string;
   userPrompt: string;
   model: string;

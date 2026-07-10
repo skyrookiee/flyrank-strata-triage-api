@@ -77,6 +77,7 @@ export class DecisionOperation {
 
   private request(rendered: { systemPrompt: string; userPrompt: string }, timeoutMs: number): ProviderRequest {
     return {
+      kind: 'decision',
       systemPrompt: rendered.systemPrompt,
       userPrompt: rendered.userPrompt,
       model: this.settings.model ?? '',

@@ -10,6 +10,7 @@ import { RateLimiter } from './limits/rate-limiter';
 import { ProviderAdapter } from './provider/provider-adapter';
 import { PROVIDER_PORT } from './provider/provider-port';
 import type { ProviderPort } from './provider/provider-port';
+import { StubProvider } from './provider/stub-provider';
 import { PROMPT_ASSET, loadPromptAsset } from './prompt/prompt-asset';
 import type { PromptAsset } from './prompt/prompt-asset';
 import { DECISION_PROMPT_ASSET, loadDecisionPromptAsset } from './prompt/prompt-asset';
@@ -24,9 +25,11 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
                                   
   
                                                                          
-                                                                              
+                                                                             
                                                                           
-                                     
+                                                                                
+                                                                              
+                                             
   
                                                                               
                                                                             
@@ -47,7 +50,8 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
   providers: [
     {
       provide: PROVIDER_PORT,
-      useFactory: (settings: AiSettings) => new ProviderAdapter(settings),
+      useFactory: (settings: AiSettings) =>
+        settings.mode === 'stub' ? new StubProvider() : new ProviderAdapter(settings),
       inject: [AI_SETTINGS],
     },
     {

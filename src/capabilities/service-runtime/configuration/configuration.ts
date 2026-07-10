@@ -23,6 +23,7 @@ export interface ServiceConfiguration {
     readonly failedAttemptWindowSeconds: number;
   };
   readonly aiProvider: {
+    readonly mode: 'remote' | 'stub';
     readonly baseUrl: string | undefined;
     readonly apiKey: string | undefined;
     readonly model: string | undefined;
@@ -138,11 +139,11 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     });
   }
 
-  if (parsed.AI_ENABLED) {
+  if (parsed.AI_ENABLED && parsed.AI_PROVIDER === 'remote') {
     if (parsed.OPENAI_BASE_URL === undefined) {
       failures.push({
         variable: 'OPENAI_BASE_URL',
-        reason: 'is required while the AI capability is enabled',
+        reason: 'is required while the remote provider is selected',
         received: undefined,
       });
     }
@@ -150,7 +151,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     if (parsed.OPENAI_MODEL === undefined) {
       failures.push({
         variable: 'OPENAI_MODEL',
-        reason: 'is required while the AI capability is enabled',
+        reason: 'is required while the remote provider is selected',
         received: undefined,
       });
     }
@@ -158,7 +159,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     if (parsed.OPENAI_API_KEY === undefined || parsed.OPENAI_API_KEY === '') {
       failures.push({
         variable: 'OPENAI_API_KEY',
-        reason: 'is required while the AI capability is enabled',
+        reason: 'is required while the remote provider is selected',
         received: undefined,
       });
     }
@@ -189,6 +190,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       failedAttemptWindowSeconds: parsed.AUTH_FAILED_ATTEMPT_WINDOW_SECONDS,
     },
     aiProvider: {
+      mode: parsed.AI_PROVIDER,
       baseUrl: parsed.OPENAI_BASE_URL,
       apiKey: parsed.OPENAI_API_KEY === '' ? undefined : parsed.OPENAI_API_KEY,
       model: parsed.OPENAI_MODEL,

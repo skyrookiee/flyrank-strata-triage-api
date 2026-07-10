@@ -3,10 +3,13 @@ import type { ParsedEnvironment } from './configuration.schema';
 
 export type ReasoningEffort = ParsedEnvironment['OPENAI_REASONING_EFFORT'];
 
+export type ProviderMode = ParsedEnvironment['AI_PROVIDER'];
+
 export const AI_SETTINGS = Symbol('AI_SETTINGS');
 
 export interface AiSettings {
   readonly enabled: boolean;
+  readonly mode: ProviderMode;
   readonly baseUrl: string | undefined;
   readonly apiKey: string | undefined;
   readonly model: string | undefined;
@@ -23,9 +26,10 @@ export interface AiSettings {
 export function toAiSettings(configuration: ServiceConfiguration): AiSettings {
   return Object.freeze({
     enabled: configuration.aiCapability.enabled,
+    mode: configuration.aiProvider.mode,
     baseUrl: configuration.aiProvider.baseUrl,
     apiKey: configuration.aiProvider.apiKey,
-    model: configuration.aiProvider.model,
+    model: configuration.aiProvider.mode === 'stub' ? undefined : configuration.aiProvider.model,
     reasoningEffort: configuration.aiProvider.reasoningEffort,
     attemptTimeoutMs: configuration.aiCapability.attemptTimeoutMs,
     totalTimeoutMs: configuration.aiCapability.totalTimeoutMs,

@@ -139,6 +139,7 @@ export class ClassificationOperation {
 
   private request(systemPrompt: string, userPrompt: string, timeoutMs: number): ProviderRequest {
     return {
+      kind: 'classification',
       systemPrompt,
       userPrompt,
       model: this.settings.model ?? '',
