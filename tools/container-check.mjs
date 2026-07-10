@@ -194,13 +194,15 @@ async function main() {
   const logs = docker('logs', CONTAINER);
   check(
     'the stages run in order',
-    logs.indexOf('stage 1/6') < logs.indexOf('stage 2/6') &&
-      logs.indexOf('stage 2/6') < logs.indexOf('stage 3/6') &&
-      logs.indexOf('stage 3/6') < logs.indexOf('stage 4/6') &&
-      logs.indexOf('stage 4/6') < logs.indexOf('stage 5/6') &&
-      logs.indexOf('stage 5/6') < logs.indexOf('stage 6/6'),
+    logs.indexOf('stage 1/7') < logs.indexOf('stage 2/7') &&
+      logs.indexOf('stage 2/7') < logs.indexOf('stage 3/7') &&
+      logs.indexOf('stage 3/7') < logs.indexOf('stage 4/7') &&
+      logs.indexOf('stage 4/7') < logs.indexOf('stage 5/7') &&
+      logs.indexOf('stage 5/7') < logs.indexOf('stage 6/7') &&
+      logs.indexOf('stage 6/7') < logs.indexOf('stage 7/7'),
   );
-  check('the migration is applied before the API starts', logs.indexOf('stage 5/6') < logs.indexOf('stage 6/6'));
+  check('the migration is applied before the API starts', logs.indexOf('stage 5/7') < logs.indexOf('stage 7/7'));
+  check('the demonstration set is seeded before the API starts', logs.indexOf('stage 6/7') < logs.indexOf('stage 7/7'));
 
   const readiness = await fetch(`http://127.0.0.1:${hostPort}/api/v1/health/ready`);
   const readinessBody = await readiness.json();
@@ -235,6 +237,14 @@ async function main() {
   );
   check('the database runs inside the same container', databaseProcess !== undefined);
 
+  console.log('reading the demonstration set the container seeded');
+  const demonstration = query(
+    "SELECT (SELECT count(*) FROM users WHERE email = 'demo@example.com') || '|' || (SELECT count(*) FROM tasks) || '|' || (SELECT password_hash FROM users WHERE email = 'demo@example.com')",
+  );
+  const [demonstrationAccounts, demonstrationTasks] = demonstration.split('|');
+  check('the demonstration account is there after the first start', demonstrationAccounts === '1', demonstration);
+  check('the demonstration tasks are there after the first start', demonstrationTasks === '8', demonstration);
+
   console.log('writing a row directly into the database');
   query("INSERT INTO users (email, password_hash) VALUES ('container-check@example.com', 'hash')");
 
@@ -255,9 +265,18 @@ async function main() {
   const restartLogs = docker('logs', CONTAINER);
   check('the existing cluster is reused', restartLogs.includes('an existing cluster was found'));
   check('no migration is applied a second time', restartLogs.includes('no migration is pending'));
+  check(
+    'the demonstration set is left alone on the restart',
+    restartLogs.includes('the demonstration set is already there'),
+  );
 
   const rows = query("SELECT count(*) FROM users WHERE email = 'container-check@example.com'");
   check('the row survives the restart', rows === '1', rows);
+
+  const afterRestart = query(
+    "SELECT (SELECT count(*) FROM users WHERE email = 'demo@example.com') || '|' || (SELECT count(*) FROM tasks) || '|' || (SELECT password_hash FROM users WHERE email = 'demo@example.com')",
+  );
+  check('the demonstration set is not seeded a second time', afterRestart === demonstration, afterRestart);
 
   console.log('stopping the container for the last time');
   docker('stop', '--time', '30', CONTAINER);

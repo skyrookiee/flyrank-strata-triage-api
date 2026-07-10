@@ -182,6 +182,34 @@ function describe(error: unknown): string {
 }
 
 export async function runSeed(): Promise<readonly string[]> {
+  return withSeededDatabase(async (dataSource, model) => {
+    const summary = await seedDemonstrationSet(dataSource, model);
+
+    return formatSummary(summary);
+  });
+}
+
+export async function demonstrationSetIsPresent(dataSource: DataSource): Promise<boolean> {
+  const users = new UserRepository(dataSource);
+
+  return (await users.findByEmailAddress(DEMONSTRATION_EMAIL)) !== null;
+}
+
+export async function runSeedIfAbsent(): Promise<readonly string[]> {
+  return withSeededDatabase(async (dataSource, model) => {
+    if (await demonstrationSetIsPresent(dataSource)) {
+      return ['the demonstration set is already there; nothing was written'];
+    }
+
+    const summary = await seedDemonstrationSet(dataSource, model);
+
+    return formatSummary(summary);
+  });
+}
+
+async function withSeededDatabase(
+  work: (dataSource: DataSource, model: string) => Promise<readonly string[]>,
+): Promise<readonly string[]> {
   const environment = readOperatorEnvironment();
 
   if (environment.nodeEnv === 'production') {
@@ -205,9 +233,7 @@ export async function runSeed(): Promise<readonly string[]> {
       throw new Error(`the table ${missing.join(', ')} is missing. Run npm run migration:run before the seed.`);
     }
 
-    const summary = await seedDemonstrationSet(dataSource, environment.model ?? DEMONSTRATION_DEFAULT_MODEL);
-
-    return formatSummary(summary);
+    return await work(dataSource, environment.model ?? DEMONSTRATION_DEFAULT_MODEL);
   } finally {
     if (dataSource.isInitialized) {
       await dataSource.destroy();

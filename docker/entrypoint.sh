@@ -1,12 +1,13 @@
            
                                                                              
-                                                                        
+                                                                          
  
                                     
                          
                                                   
                                                                      
                                
+                                                          
                     
                                                                           
  
@@ -115,23 +116,23 @@ if running_as_root; then
 fi
 
                                                                             
-log "stage 1/6: preparing the PostgreSQL data directory at $PGDATA"
+log "stage 1/7: preparing the PostgreSQL data directory at $PGDATA"
 if [ -s "$PGDATA/PG_VERSION" ]; then
-  log "stage 1/6: an existing cluster was found; it will be reused unchanged"
+  log "stage 1/7: an existing cluster was found; it will be reused unchanged"
 else
   if [ -n "$(ls -A "$PGDATA" 2>/dev/null)" ]; then
     fail "the data directory $PGDATA is not empty and holds no cluster marker; refusing to initialise over it"
   fi
-  log "stage 1/6: initialising a new cluster with UTF-8 encoding and the C locale"
+  log "stage 1/7: initialising a new cluster with UTF-8 encoding and the C locale"
   as_postgres "initdb -D '$PGDATA' -E UTF8 --locale=C --auth-local=trust --auth-host=scram-sha-256"
 fi
 
                                                                              
-log "stage 2/6: starting PostgreSQL on the loopback interface and the local socket"
+log "stage 2/7: starting PostgreSQL on the loopback interface and the local socket"
 as_postgres "pg_ctl -D '$PGDATA' -l '$PG_LOG' -w -t 60 -o \"-c listen_addresses=127.0.0.1 -c port=$DB_PORT -c unix_socket_directories=$PG_SOCKET_DIR\" start"
 
                                                                              
-log "stage 3/6: waiting for PostgreSQL to accept connections"
+log "stage 3/7: waiting for PostgreSQL to accept connections"
 attempt=0
 until as_postgres "pg_isready -h '$PG_SOCKET_DIR' -p $DB_PORT -U postgres -d postgres" >/dev/null 2>&1; do
   attempt=$((attempt + 1))
@@ -143,11 +144,11 @@ until as_postgres "pg_isready -h '$PG_SOCKET_DIR' -p $DB_PORT -U postgres -d pos
 done
 
                                                                              
-log "stage 4/6: ensuring the application role and the application database exist"
+log "stage 4/7: ensuring the application role and the application database exist"
 if as_postgres "psql -h '$PG_SOCKET_DIR' -p $DB_PORT -U postgres -d postgres -tAc \"SELECT 1 FROM pg_roles WHERE rolname = '$DB_USER'\"" | grep -q 1; then
-  log "stage 4/6: the role $DB_USER already exists"
+  log "stage 4/7: the role $DB_USER already exists"
 else
-  log "stage 4/6: creating the role $DB_USER"
+  log "stage 4/7: creating the role $DB_USER"
                                                                              
                                          
   printf '%s\n%s\n' "$DB_PASSWORD" "$DB_PASSWORD" \
@@ -155,14 +156,14 @@ else
 fi
 
 if as_postgres "psql -h '$PG_SOCKET_DIR' -p $DB_PORT -U postgres -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'\"" | grep -q 1; then
-  log "stage 4/6: the database $DB_NAME already exists"
+  log "stage 4/7: the database $DB_NAME already exists"
 else
-  log "stage 4/6: creating the database $DB_NAME owned by $DB_USER"
+  log "stage 4/7: creating the database $DB_NAME owned by $DB_USER"
   as_postgres "createdb -h '$PG_SOCKET_DIR' -p $DB_PORT -U postgres --owner='$DB_USER' '$DB_NAME'"
 fi
 
                                                                              
-log "stage 5/6: applying pending database migrations"
+log "stage 5/7: applying pending database migrations"
 cd "$APP_HOME"
                                                                             
                                                            
@@ -176,10 +177,22 @@ if ! npm run migration:run; then
   log "FATAL: the migration runner failed; the API will not start against an unmigrated schema"
   exit 1
 fi
-log "stage 5/6: the schema is up to date"
+log "stage 5/7: the schema is up to date"
+
+                                                                              
+log "stage 6/7: seeding the demonstration set when it is not there yet"
+                                                                               
+                                                                           
+                                                                             
+                                                                               
+if npm run seed:if-absent; then
+  log "stage 6/7: the demonstration set is in place"
+else
+  log "stage 6/7: the demonstration set was not written; the service starts without it"
+fi
 
                                                                              
-log "stage 6/6: starting the API on port ${APP_PORT:-3000}"
+log "stage 7/7: starting the API on port ${APP_PORT:-3000}"
                                                                             
                                                                     
 setsid npm run start:prod &
