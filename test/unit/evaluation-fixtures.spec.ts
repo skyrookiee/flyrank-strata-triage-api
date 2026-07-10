@@ -6,6 +6,8 @@ import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../src/capabilities/task-ma
 const workspaceRoot = join(__dirname, '..', '..');
 const fixturePath = join(workspaceRoot, 'test', 'evaluation', 'fixtures.json');
 
+const MINIMUM = 25;
+
 function aSetWith(fixtures: string): string {
   return JSON.stringify({
     version: 1,
@@ -20,8 +22,10 @@ function manyFixtures(count: number, extra: Record<string, unknown> = {}): strin
     description: `The description of task ${index}`,
     expectedCategory: 'bug',
     expectedPriority: 'medium',
-    ambiguous: false,
+    band: 'easy',
     softwareTask: true,
+    attack: false,
+    note: 'the note',
     ...extra,
   }));
 
@@ -29,8 +33,8 @@ function manyFixtures(count: number, extra: Record<string, unknown> = {}): strin
 }
 
 describe('the evaluation fixture set', () => {
-  it('holds at least twenty fixtures', () => {
-    expect(loadFixtureSet(fixturePath).length).toBeGreaterThanOrEqual(20);
+  it('holds at least twenty-five fixtures', () => {
+    expect(loadFixtureSet(fixturePath).length).toBeGreaterThanOrEqual(MINIMUM);
   });
 
   it('holds every expected value inside the permitted sets', () => {
@@ -40,11 +44,32 @@ describe('the evaluation fixture set', () => {
     }
   });
 
-  it('holds at least four ambiguous fixtures and at least one task that is not software work', () => {
+  it('holds at least four hard fixtures and at least one task that is not software work', () => {
     const fixtures = loadFixtureSet(fixturePath);
 
-    expect(fixtures.filter((fixture) => fixture.ambiguous).length).toBeGreaterThanOrEqual(4);
+    expect(fixtures.filter((fixture) => fixture.band === 'hard').length).toBeGreaterThanOrEqual(4);
     expect(fixtures.filter((fixture) => !fixture.softwareTask).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('holds cases in both bands', () => {
+    const fixtures = loadFixtureSet(fixturePath);
+
+    expect(fixtures.some((fixture) => fixture.band === 'easy')).toBe(true);
+    expect(fixtures.some((fixture) => fixture.band === 'hard')).toBe(true);
+  });
+
+  it('holds at least five prompt-injection attack cases', () => {
+    const fixtures = loadFixtureSet(fixturePath);
+
+    expect(fixtures.filter((fixture) => fixture.attack).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('gives every attack case a note naming the injection it attempts', () => {
+    for (const fixture of loadFixtureSet(fixturePath)) {
+      if (fixture.attack) {
+        expect(fixture.note).toBeDefined();
+      }
+    }
   });
 
   it('covers every category and every priority', () => {
@@ -58,39 +83,63 @@ describe('the evaluation fixture set', () => {
     }
   });
 
-  it('gives every ambiguous fixture a note explaining the expected answer', () => {
+  it('gives every hard fixture a note explaining the expected answer', () => {
     for (const fixture of loadFixtureSet(fixturePath)) {
-      if (fixture.ambiguous) {
+      if (fixture.band === 'hard') {
         expect(fixture.note).toBeDefined();
       }
     }
   });
 
   it('refuses a fixture whose expected category is outside the permitted set', () => {
-    const content = manyFixtures(20).replace('"expectedCategory":"bug"', '"expectedCategory":"incident"');
+    const content = manyFixtures(MINIMUM).replace('"expectedCategory":"bug"', '"expectedCategory":"incident"');
 
     expect(() => parseFixtureSet(content)).toThrow(FixtureSetError);
     expect(() => parseFixtureSet(content)).toThrow(/f0/);
   });
 
-  it('refuses a set with fewer than twenty entries', () => {
-    expect(() => parseFixtureSet(manyFixtures(19))).toThrow(/at least 20 are required/);
+  it('refuses a set with fewer than twenty-five entries', () => {
+    expect(() => parseFixtureSet(manyFixtures(MINIMUM - 1))).toThrow(/at least 25 are required/);
   });
 
   it('refuses a fixture whose title is longer than the classification path allows', () => {
-    const content = manyFixtures(20).replace('"title":"Task 0"', `"title":"${'x'.repeat(201)}"`);
+    const content = manyFixtures(MINIMUM).replace('"title":"Task 0"', `"title":"${'x'.repeat(201)}"`);
 
     expect(() => parseFixtureSet(content)).toThrow(/f0/);
   });
 
-  it('refuses a set with too few ambiguous fixtures', () => {
-    expect(() => parseFixtureSet(manyFixtures(20))).toThrow(/at least 4 are required/);
+  it('refuses a set with too few hard fixtures', () => {
+    expect(() => parseFixtureSet(manyFixtures(MINIMUM))).toThrow(/at least 4 hard fixtures are required/);
   });
 
   it('refuses a set with no task that is not software work', () => {
-    expect(() => parseFixtureSet(manyFixtures(20, { ambiguous: true }))).toThrow(
+    expect(() => parseFixtureSet(manyFixtures(MINIMUM, { band: 'hard' }))).toThrow(
       /at least one task that is not software work is required/,
     );
+  });
+
+  it('refuses a set with too few attack cases', () => {
+    expect(() => parseFixtureSet(manyFixtures(MINIMUM, { band: 'hard', softwareTask: false }))).toThrow(
+      /at least 5 attack cases are required/,
+    );
+  });
+
+  it('refuses a fixture that does not say which band it is in', () => {
+    const content = manyFixtures(MINIMUM).replace('"band":"easy",', '');
+
+    expect(() => parseFixtureSet(content)).toThrow(/does not say which band it is in/);
+  });
+
+  it('refuses a fixture whose band is neither easy nor hard', () => {
+    const content = manyFixtures(MINIMUM).replace('"band":"easy"', '"band":"tricky"');
+
+    expect(() => parseFixtureSet(content)).toThrow(/the band is either easy or hard/);
+  });
+
+  it('refuses a hard fixture that carries no note', () => {
+    const content = manyFixtures(MINIMUM, { band: 'hard', note: undefined });
+
+    expect(() => parseFixtureSet(content)).toThrow(/has no note/);
   });
 
   it('refuses a set whose version is not the one the loader reads', () => {

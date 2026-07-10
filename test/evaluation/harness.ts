@@ -18,8 +18,8 @@ import { environmentSchema } from '../../src/capabilities/service-runtime/config
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../src/capabilities/task-management/domain/task-values';
 import { FixtureSetError, loadFixtureSet } from './fixture-loader';
 import type { EvaluationFixture } from './fixture-loader';
-import { scoreRun } from './scoring';
-import type { EvaluationReport, FixtureOutcome, GroupMetrics } from './scoring';
+import { compareReports, scoreRun } from './scoring';
+import type { EvaluationReport, FixtureOutcome, GroupMetrics, GroupMovement, Movement } from './scoring';
 
 @Module({
   providers: [
@@ -58,6 +58,7 @@ export interface HarnessOptions {
   readonly provider?: ProviderPort;
   readonly fixtures?: EvaluationFixture[];
   readonly reportDirectory?: string;
+  readonly variant?: PromptAsset;
 }
 
 export interface HarnessResult {
@@ -65,6 +66,8 @@ export interface HarnessResult {
   readonly lines: string[];
   readonly report: EvaluationReport | null;
   readonly reportPath: string | null;
+  readonly movement: Movement | null;
+  readonly variantReportPath: string | null;
 }
 
 const REFUSAL = 'the evaluation harness spends provider calls; run it with --live to measure the provider';
@@ -117,6 +120,7 @@ function providerSettings(): AiSettings {
     attemptTimeoutMs: Number(CONFIGURATION_DEFAULTS.AI_ATTEMPT_TIMEOUT_MS),
     totalTimeoutMs: Number(CONFIGURATION_DEFAULTS.AI_TOTAL_TIMEOUT_MS),
     maxOutputTokens: Number(CONFIGURATION_DEFAULTS.AI_MAX_OUTPUT_TOKENS),
+    maxInputTokens: Number(CONFIGURATION_DEFAULTS.AI_MAX_INPUT_TOKENS),
     maxRetries: Number(CONFIGURATION_DEFAULTS.AI_MAX_RETRIES),
     maxConcurrency: Number(CONFIGURATION_DEFAULTS.AI_MAX_CONCURRENCY),
     rateLimitPerMinute: Number(CONFIGURATION_DEFAULTS.AI_RATE_LIMIT_PER_MINUTE),
@@ -196,48 +200,40 @@ function formatMeasures(name: string, measures: GroupMetrics): string {
   ].join('  ');
 }
 
-export async function runHarness(options: HarnessOptions): Promise<HarnessResult> {
-  if (!options.live) {
-    return { exitCode: 1, lines: [REFUSAL], report: null, reportPath: null };
+function formatFigure(value: number | null): string {
+  if (value === null) {
+    return 'not measured';
   }
 
-  let fixtures: EvaluationFixture[];
+  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
+}
 
-  try {
-    fixtures = options.fixtures ?? loadFixtureSet(defaultFixturePath());
-  } catch (error) {
-    return {
-      exitCode: 1,
-      lines: [error instanceof FixtureSetError ? error.message : String(error)],
-      report: null,
-      reportPath: null,
-    };
-  }
+function formatMovement(name: string, movement: GroupMovement): string {
+  return [
+    `  ${name.padEnd(13)}`,
+    `category ${formatFigure(movement.category)}`,
+    `priority ${formatFigure(movement.priority)}`,
+    `combined ${formatFigure(movement.combined)}`,
+  ].join('  ');
+}
 
-  let settings: AiSettings;
-
-  try {
-    settings = providerSettings();
-  } catch (error) {
-    return {
-      exitCode: 1,
-      lines: [error instanceof Error ? error.message : String(error)],
-      report: null,
-      reportPath: null,
-    };
-  }
-
+async function measure(
+  asset: PromptAsset,
+  settings: AiSettings,
+  fixtures: readonly EvaluationFixture[],
+  provider: ProviderPort | undefined,
+): Promise<{ outcomes: FixtureOutcome[]; answers: Map<string, string> }> {
   const builder = Test.createTestingModule({ imports: [EvaluationModule] });
 
   builder.overrideProvider(AI_SETTINGS).useValue(settings);
+  builder.overrideProvider(PROMPT_ASSET).useValue(asset);
 
-  if (options.provider !== undefined) {
-    builder.overrideProvider(PROVIDER_PORT).useValue(options.provider);
+  if (provider !== undefined) {
+    builder.overrideProvider(PROVIDER_PORT).useValue(provider);
   }
 
   const testingModule = await builder.compile();
   const operation = testingModule.get(ClassificationOperation);
-  const asset = testingModule.get(PROMPT_ASSET);
   const outcomes: FixtureOutcome[] = [];
   const answers = new Map<string, string>();
 
@@ -272,6 +268,47 @@ export async function runHarness(options: HarnessOptions): Promise<HarnessResult
     await testingModule.close();
   }
 
+  return { outcomes, answers };
+}
+
+export async function runHarness(options: HarnessOptions): Promise<HarnessResult> {
+  if (!options.live) {
+    return { exitCode: 1, lines: [REFUSAL], report: null, reportPath: null, movement: null, variantReportPath: null };
+  }
+
+  let fixtures: EvaluationFixture[];
+
+  try {
+    fixtures = options.fixtures ?? loadFixtureSet(defaultFixturePath());
+  } catch (error) {
+    return {
+      exitCode: 1,
+      lines: [error instanceof FixtureSetError ? error.message : String(error)],
+      report: null,
+      reportPath: null,
+      movement: null,
+      variantReportPath: null,
+    };
+  }
+
+  let settings: AiSettings;
+
+  try {
+    settings = providerSettings();
+  } catch (error) {
+    return {
+      exitCode: 1,
+      lines: [error instanceof Error ? error.message : String(error)],
+      report: null,
+      reportPath: null,
+      movement: null,
+      variantReportPath: null,
+    };
+  }
+
+  const asset = loadPromptAsset();
+  const { outcomes, answers } = await measure(asset, settings, fixtures, options.provider);
+
   const moment = new Date();
   const report = scoreRun(fixtures, outcomes, {
     model: settings.model ?? '',
@@ -293,8 +330,9 @@ export async function runHarness(options: HarnessOptions): Promise<HarnessResult
     `  report         ${reportPath}`,
     '',
     formatMeasures('overall', report.groups.overall),
-    formatMeasures('unambiguous', report.groups.unambiguous),
-    formatMeasures('ambiguous', report.groups.ambiguous),
+    formatMeasures('easy', report.groups.easy),
+    formatMeasures('hard', report.groups.hard),
+    formatMeasures('attacks', report.groups.attacks),
   ];
 
   for (const result of report.results) {
@@ -315,7 +353,44 @@ export async function runHarness(options: HarnessOptions): Promise<HarnessResult
     }
   }
 
+  let movement: Movement | null = null;
+  let variantReportPath: string | null = null;
+
+  if (options.variant !== undefined) {
+    const variant = options.variant;
+    const second = await measure(variant, settings, fixtures, options.provider);
+    const secondMoment = new Date();
+    const variantReport = scoreRun(fixtures, second.outcomes, {
+      model: settings.model ?? '',
+      promptVersion: variant.version,
+      recordedAt: secondMoment.toISOString(),
+    });
+
+    variantReportPath = join(reportDirectory, `${variantReport.promptVersion}-${fileTimestamp(secondMoment)}.json`);
+    writeFileSync(variantReportPath, `${JSON.stringify(variantReport, null, 2)}\n`, 'utf8');
+
+    movement = compareReports(report, variantReport);
+
+    lines.push('');
+    lines.push(`  movement from ${report.promptVersion} to ${variantReport.promptVersion}`);
+    lines.push(`  candidate report ${variantReportPath}`);
+
+    for (const group of movement.groups) {
+      lines.push(formatMovement(group.group, group));
+    }
+
+    for (const changed of movement.changed) {
+      const verdict = changed.becameRight
+        ? 'became right'
+        : changed.becameWrong
+          ? 'became wrong'
+          : 'was wrong either way';
+
+      lines.push(`  ${changed.id} ${changed.before} -> ${changed.after} (${verdict})`);
+    }
+  }
+
   const failed = report.results.filter((result) => result.status === 'failed').length;
 
-  return { exitCode: failed === 0 ? 0 : 1, lines, report, reportPath };
+  return { exitCode: failed === 0 ? 0 : 1, lines, report, reportPath, movement, variantReportPath };
 }

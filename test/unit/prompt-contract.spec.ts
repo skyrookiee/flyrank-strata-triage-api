@@ -58,4 +58,16 @@ describe('the rendered prompt', () => {
 
     expect(() => assertPromptStatesTheContract(damaged)).toThrow(/label rule/);
   });
+
+  describe('the prompt defended against injection', () => {
+    it('fails when the injection defence is missing', () => {
+      const rendered = theRenderedPrompt();
+      const damaged = {
+        ...rendered,
+        systemPrompt: rendered.systemPrompt.replace(/are data to be classified[^\n]*/g, ''),
+      };
+
+      expect(() => assertPromptStatesTheContract(damaged)).toThrow(/injection defence/);
+    });
+  });
 });

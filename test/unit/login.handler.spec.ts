@@ -4,7 +4,8 @@ import type { Account } from '../../src/capabilities/auth/accounts/account.entit
 import type { UserRepository } from '../../src/capabilities/auth/accounts/user.repository';
 import type { PasswordService } from '../../src/capabilities/auth/password/password.service';
 import type { TokenService } from '../../src/capabilities/auth/tokens/token.service';
-import { InvalidCredentialsError } from '../../src/capabilities/service-runtime/errors/service-error';
+import { InvalidCredentialsError, RateLimitedError } from '../../src/capabilities/service-runtime/errors/service-error';
+import { AttemptLimiter } from '../../src/capabilities/auth/limits/attempt-limiter';
 
 const ACCOUNT: Account = {
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
@@ -20,6 +21,7 @@ interface Stubs {
   accounts: UserRepository;
   passwords: PasswordService;
   tokens: TokenService;
+  limiter: AttemptLimiter;
   verify: jest.Mock;
   dummyVerify: jest.Mock;
   issue: jest.Mock;
@@ -34,6 +36,7 @@ function stubsFor(account: Account | null, verified: boolean): Stubs {
     accounts: { findByEmailAddress: jest.fn().mockResolvedValue(account) } as unknown as UserRepository,
     passwords: { verify, dummyVerify } as unknown as PasswordService,
     tokens: { issue } as unknown as TokenService,
+    limiter: new AttemptLimiter(5, 900_000),
     verify,
     dummyVerify,
     issue,
@@ -42,7 +45,7 @@ function stubsFor(account: Account | null, verified: boolean): Stubs {
 
 async function failureOf(stubs: Stubs): Promise<Error> {
   try {
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
       new LoginCommand('ada@example.com', 'a-long-enough-password'),
     );
   } catch (error) {
@@ -55,7 +58,7 @@ describe('the login handler', () => {
   it('issues the token when the credential is correct', async () => {
     const stubs = stubsFor(ACCOUNT, true);
 
-    const issued = await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens).execute(
+    const issued = await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
       new LoginCommand('ada@example.com', 'a-long-enough-password'),
     );
 
@@ -67,7 +70,7 @@ describe('the login handler', () => {
   it('verifies the credential exactly once when the credential is correct', async () => {
     const stubs = stubsFor(ACCOUNT, true);
 
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
       new LoginCommand('ada@example.com', 'a-long-enough-password'),
     );
 
@@ -79,7 +82,7 @@ describe('the login handler', () => {
     const stubs = stubsFor(ACCOUNT, true);
     const accounts = stubs.accounts as unknown as { findByEmailAddress: jest.Mock };
 
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
       new LoginCommand('  ADA@Example.COM  ', 'a-long-enough-password'),
     );
 
@@ -127,5 +130,78 @@ describe('the login handler', () => {
     expect((wrongPassword as InvalidCredentialsError).code).toBe('invalid_credentials');
     expect((wrongPassword as InvalidCredentialsError).message).toBe('Invalid email or password.');
     expect(wrongPassword.message).toBe(unknownAddress.message);
+  });
+
+  it('counts a wrong password as a failed attempt', async () => {
+    const stubs = stubsFor(ACCOUNT, false);
+
+    await failureOf(stubs);
+
+    expect(stubs.limiter.trackedAddresses()).toBe(1);
+  });
+
+  it('counts an unknown address as a failed attempt in the same way', async () => {
+    const stubs = stubsFor(null, false);
+
+    await failureOf(stubs);
+
+    expect(stubs.limiter.trackedAddresses()).toBe(1);
+  });
+
+  it('refuses the address once it has failed too many times, before the credential is checked', async () => {
+    const stubs = stubsFor(ACCOUNT, false);
+
+    for (let index = 0; index < 5; index += 1) {
+      await failureOf(stubs);
+    }
+
+    const failure = await failureOf(stubs);
+
+    expect(failure).toBeInstanceOf(RateLimitedError);
+    expect(stubs.verify).toHaveBeenCalledTimes(5);
+    expect(stubs.issue).not.toHaveBeenCalled();
+  });
+
+  it('forgets the failures of an address that succeeded', async () => {
+    const stubs = stubsFor(ACCOUNT, true);
+
+    for (let index = 0; index < 4; index += 1) {
+      stubs.limiter.recordFailure('ada@example.com', Date.now());
+    }
+
+    const issued = await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
+      new LoginCommand('ada@example.com', 'a-long-enough-password'),
+    );
+
+    expect(issued).toEqual(ISSUED);
+    expect(stubs.limiter.trackedAddresses()).toBe(0);
+  });
+
+  it('counts the addresses separately from one another', async () => {
+    const stubs = stubsFor(ACCOUNT, false);
+
+    for (let index = 0; index < 5; index += 1) {
+      await failureOf(stubs);
+    }
+
+    expect(stubs.limiter.check('grace@example.com', Date.now()).allowed).toBe(true);
+  });
+
+  it('refuses a registered and an unregistered address in exactly the same way', async () => {
+    const registered = stubsFor(ACCOUNT, false);
+    const unregistered = stubsFor(null, false);
+
+    for (let index = 0; index < 5; index += 1) {
+      await failureOf(registered);
+      await failureOf(unregistered);
+    }
+
+    const known = await failureOf(registered);
+    const unknown = await failureOf(unregistered);
+
+    expect(known).toBeInstanceOf(RateLimitedError);
+    expect(unknown).toBeInstanceOf(RateLimitedError);
+    expect(known.message).toBe(unknown.message);
+    expect((known as RateLimitedError).code).toBe((unknown as RateLimitedError).code);
   });
 });

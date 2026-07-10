@@ -1,6 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { PUBLISHED_ROUTES, PROTECTED_ROUTES, PUBLIC_ROUTES, routeTableOf, sorted } from '../support/route-inventory';
+import {
+  PUBLISHED_ROUTES,
+  PROTECTED_ROUTES,
+  PUBLIC_ROUTES,
+  everyRouteOf,
+  routeTableOf,
+  sorted,
+} from '../support/route-inventory';
 import { callRoute } from '../support/route-call';
 import { registerTaskApplication } from '../support/task-application';
 
@@ -30,6 +37,15 @@ describe('the published routes', () => {
 
   it('publishes exactly the routes the contract describes', () => {
     expect(sorted(routeTableOf(started().app))).toEqual(sorted(PUBLISHED_ROUTES));
+  });
+
+  it('keeps the documentation surface out of the contract and still serves it', () => {
+    const every = sorted(everyRouteOf(started().app));
+    const documentation = every.filter((route) => route.includes(' /docs'));
+    const inTheContract = sorted(routeTableOf(started().app)).filter((route) => route.includes(' /docs'));
+
+    expect(documentation.length).toBeGreaterThan(0);
+    expect(inTheContract).toEqual([]);
   });
 
   it('refuses every protected route when the credential is missing', async () => {

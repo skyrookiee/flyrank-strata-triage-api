@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import { DOCUMENTATION_PATH } from '../../src/capabilities/service-runtime/openapi/openapi-setup';
 
 export interface PublishedRoute {
   readonly method: string;
@@ -58,7 +59,11 @@ function publishedPath(path: unknown): string {
   return path.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
 }
 
-export function routeTableOf(app: INestApplication): EnumeratedRoute[] {
+function isDocumentationRoute(path: string): boolean {
+  return path === `/${DOCUMENTATION_PATH}` || path.startsWith(`/${DOCUMENTATION_PATH}/`);
+}
+
+export function everyRouteOf(app: INestApplication): EnumeratedRoute[] {
   const instance = app.getHttpAdapter().getInstance() as unknown as {
     readonly router?: { readonly stack: readonly ExpressLayer[] };
   };
@@ -83,6 +88,10 @@ export function routeTableOf(app: INestApplication): EnumeratedRoute[] {
   }
 
   return routes;
+}
+
+export function routeTableOf(app: INestApplication): EnumeratedRoute[] {
+  return everyRouteOf(app).filter((route) => !isDocumentationRoute(route.path));
 }
 
 export function sorted(routes: readonly { method: string; path: string }[]): string[] {

@@ -25,6 +25,7 @@ describe('the settings of the AI capability', () => {
         environment({
           AI_ENABLED: 'true',
           AI_MAX_OUTPUT_TOKENS: '500',
+          AI_MAX_INPUT_TOKENS: '600',
           AI_ATTEMPT_TIMEOUT_MS: '1500',
           AI_TOTAL_TIMEOUT_MS: '4000',
           AI_MAX_RETRIES: '3',
@@ -43,6 +44,7 @@ describe('the settings of the AI capability', () => {
       attemptTimeoutMs: 1500,
       totalTimeoutMs: 4000,
       maxOutputTokens: 500,
+      maxInputTokens: 600,
       maxRetries: 3,
       maxConcurrency: 7,
       rateLimitPerMinute: 45,

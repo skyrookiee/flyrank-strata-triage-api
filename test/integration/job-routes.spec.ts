@@ -26,6 +26,7 @@ interface JobStepBody {
   readonly position: number;
   readonly name: string;
   readonly state: string;
+  readonly failureReason: string | null;
   readonly finishedAt: string | null;
 }
 

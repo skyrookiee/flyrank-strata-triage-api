@@ -50,6 +50,7 @@ const SETTINGS: AiSettings = {
   attemptTimeoutMs: 30_000,
   totalTimeoutMs: 20_000,
   maxOutputTokens: 512,
+  maxInputTokens: 8000,
   maxRetries: 2,
   maxConcurrency: 4,
   rateLimitPerMinute: 20,

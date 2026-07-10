@@ -175,6 +175,39 @@ describe('the classification routes against the database', () => {
       expect(rows[0]?.output_tokens).toBe(64);
     });
 
+    it('records an unsure classification as other and applies it to the task', async () => {
+      const task = await createTask(owner, { title: 'Checkout returns 500 on empty cart' });
+      provider.scriptResult({
+        text: JSON.stringify({
+          category: 'bug',
+          priority: 'high',
+          confidence: 0.3,
+          reason: 'The cart totals endpoint returns a null total.',
+          suggestedLabels: [],
+        }),
+        usage: { inputTokens: 812, outputTokens: 64 },
+      });
+
+      const response = await request(app.getHttpServer())
+        .post(`${TASKS}/${task.id}/classify`)
+        .set('authorization', credentialOf(owner));
+
+      expect(response.status).toBe(200);
+
+      const envelope = response.body as Envelope;
+
+      expect(envelope.classification.category).toBe('other');
+      expect(envelope.classification.confidence).toBe(0.3);
+      expect(envelope.task.category).toBe('other');
+
+      const rows = await attemptRows(task.id);
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.status).toBe('success');
+      expect(rows[0]?.category).toBe('other');
+      expect(Number(rows[0]?.confidence)).toBeCloseTo(0.3);
+    });
+
     it("classifies the supplied text and leaves the task's own text alone", async () => {
       const task = await createTask(owner, {
         title: 'Checkout returns 500 on empty cart',

@@ -110,11 +110,14 @@ describe('the usage endpoint', () => {
       'avgDurationMs',
       'failed',
       'inputTokens',
+      'inputTokensPerThousand',
       'outputTokens',
+      'outputTokensPerThousand',
       'p95DurationMs',
       'repairRate',
       'repaired',
       'succeeded',
+      'totalTokensPerThousand',
     ]);
     expect(Object.keys(body.period).sort()).toEqual(['from', 'to']);
   });

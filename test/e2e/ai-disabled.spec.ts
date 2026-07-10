@@ -69,6 +69,20 @@ describe('the capability switched off', () => {
     expect(application().provider.requests()).toHaveLength(0);
   });
 
+  it('refuses a decision with the disabled code and asks the provider for nothing', async () => {
+    const task = await createTask();
+
+    const response = await request(application().app.getHttpServer())
+      .post(`${TASKS}/${task.id}/decisions`)
+      .set('authorization', credentialOf(owner))
+      .send({ question: 'Is this a defect rather than a feature request?' });
+    const body = response.body as ErrorBody;
+
+    expect(response.status).toBe(503);
+    expect(body.code).toBe('ai_disabled');
+    expect(application().provider.requests()).toHaveLength(0);
+  });
+
   it('refuses a classification of an identifier that does not exist with the same code', async () => {
     const response = await request(application().app.getHttpServer())
       .post(`${TASKS}/${UNKNOWN_ID}/classify`)

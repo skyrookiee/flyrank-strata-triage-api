@@ -153,6 +153,9 @@ describe('the usage aggregate', () => {
       avgDurationMs: 0,
       p95DurationMs: 0,
       repairRate: 0,
+      inputTokensPerThousand: 0,
+      outputTokensPerThousand: 0,
+      totalTokensPerThousand: 0,
     });
   });
 

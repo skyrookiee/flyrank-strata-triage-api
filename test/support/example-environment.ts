@@ -50,6 +50,7 @@ export function applyTestEnvironment(): void {
   process.env['REPORT_STORAGE_PATH'] = join(tmpdir(), 'strata-test-reports');
   process.env['JOB_POLL_INTERVAL_MS'] = '0';
   process.env['JOB_LEASE_SECONDS'] = '60';
+  process.env['JOB_MAX_CONCURRENCY'] = '1';
 
   if (localPort !== undefined && localPort.length > 0) {
     process.env['DATABASE_PORT'] = localPort;

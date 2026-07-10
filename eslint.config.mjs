@@ -27,6 +27,8 @@ export default tseslint.config(
       'dist-measurement/**',
       'dist-live/**',
       'dist-closure/**',
+      'dist-rematch/**',
+      '.rematch/**',
       'coverage/**',
       'node_modules/**',
     ],

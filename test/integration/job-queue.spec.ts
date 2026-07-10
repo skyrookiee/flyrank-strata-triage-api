@@ -1,20 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
-import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
-import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
-import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
-import { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
-import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
-import type { ReportRenderer } from '../../src/capabilities/task-management/reporting/report-renderer';
-import { ReportRepository } from '../../src/capabilities/task-management/reporting/report.repository';
-import { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
-import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
+import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
+import type { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
 import { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';
-import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { JobNotFoundError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { ReadJobHandler } from '../../src/capabilities/task-management/queries/read-job.handler';
 import { ReadJobQuery } from '../../src/capabilities/task-management/queries/read-job.query';
-import { buildTestDataSource } from '../support/database';
+import { buildJobFixture, deferred, FailingRenderer, GatedRenderer, waitFor } from '../support/job-worker';
+import type { JobFixture } from '../support/job-worker';
 
    
                             
@@ -28,101 +21,35 @@ import { buildTestDataSource } from '../support/database';
                              
    
 
-class CountingRenderer implements ReportRenderer {
-  drawn = 0;
-
-  async render(report: ReportData): Promise<Buffer> {
-    this.drawn += 1;
-
-    return new DeterministicReportRenderer().render(report);
-  }
-}
-
-class FailingRenderer implements ReportRenderer {
-  render(): Promise<Buffer> {
-    return Promise.reject(new Error('the document could not be drawn'));
-  }
-}
-
-class GatedRenderer implements ReportRenderer {
-  constructor(private readonly gate: Promise<void>) {}
-
-  async render(): Promise<Buffer> {
-    await this.gate;
-
-    return Buffer.from('%PDF-1.4 gated');
-  }
-}
-
-function deferred(): { promise: Promise<void>; release: () => void } {
-  let release: () => void = () => undefined;
-  const promise = new Promise<void>((resolve) => {
-    release = () => resolve();
-  });
-
-  return { promise, release };
-}
-
 describe('the job queue', () => {
+  let fixture: JobFixture;
   let dataSource: DataSource;
   let jobs: JobRepository;
-  let reports: ReportRepository;
   let worker: JobWorker;
-  let renderer: CountingRenderer;
   let read: ReadJobHandler;
   let owner: string;
   let other: string;
 
   beforeAll(async () => {
-    dataSource = buildTestDataSource();
-    await dataSource.initialize();
+    fixture = await buildJobFixture();
 
-    jobs = new JobRepository(dataSource);
-    reports = new ReportRepository(dataSource);
-    renderer = new CountingRenderer();
-
-    worker = new JobWorker(jobs, makerWith(renderer), loadConfiguration());
+    dataSource = fixture.dataSource;
+    jobs = fixture.jobs;
+    worker = fixture.worker;
     read = new ReadJobHandler(jobs);
 
-    owner = await anAccount('job-queue@example.com');
-    other = await anAccount('job-queue-other@example.com');
+    owner = await fixture.account('job-queue@example.com');
+    other = await fixture.account('job-queue-other@example.com');
   });
 
   afterAll(async () => {
-    await dataSource.destroy();
+    await fixture.dataSource.destroy();
   });
 
-  function makerWith(reportRenderer: ReportRenderer): ReportMaker {
-    return new ReportMaker(
-      new ReportAggregateRepository(dataSource),
-      new ReportFileStore(loadConfiguration()),
-      reports,
-      reportRenderer,
-    );
-  }
-
-  async function drain(): Promise<void> {
-    while (await worker.runOnce()) {
-                                                                           
-    }
-  }
-
-  async function waitFor(condition: () => Promise<boolean>): Promise<void> {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      if (await condition()) {
-        return;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-
-    throw new Error('the work was still waiting after the suite waited for it');
-  }
-
   it('accepts the work and holds it as waiting', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     expect(job.state).toBe('pending');
     expect(job.attempts).toBe(0);
@@ -131,7 +58,7 @@ describe('the job queue', () => {
   });
 
   it('takes the waiting work and does it in its steps', async () => {
-    await drain();
+    await fixture.drain();
 
     const tasks = new TaskRepository(dataSource);
     const task = await tasks.insert({ ownerId: owner, title: 'A task', description: 'A body', now: new Date() });
@@ -141,7 +68,7 @@ describe('the job queue', () => {
       [task.id],
     );
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     expect(await worker.runOnce()).toBe(true);
 
@@ -153,22 +80,22 @@ describe('the job queue', () => {
     expect(finished?.steps.every((step) => step.state === 'done')).toBe(true);
     expect(finished?.result).not.toBeNull();
 
-    const report = await reports.findById(owner, finished?.result?.reportId ?? '');
+    const report = await fixture.reports.findById(owner, finished?.result?.reportId ?? '');
 
     expect(report).not.toBeNull();
     expect(report?.byteSize).toBeGreaterThan(0);
   });
 
   it('finds no waiting work when there is none', async () => {
-    await drain();
+    await fixture.drain();
 
     expect(await worker.runOnce()).toBe(false);
   });
 
   it('does not give the same work to two workers', async () => {
-    await drain();
+    await fixture.drain();
 
-    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     const first = await jobs.lease('worker-one', 60);
     const second = await jobs.lease('worker-two', 60);
@@ -178,9 +105,9 @@ describe('the job queue', () => {
   });
 
   it('takes the work again when the hold has expired', async () => {
-    await drain();
+    await fixture.drain();
 
-    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     const held = await jobs.lease('worker-one', 60);
 
@@ -197,9 +124,9 @@ describe('the job queue', () => {
   });
 
   it('records why the work failed', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     await jobs.fail(job.id, 'the document could not be written');
 
@@ -210,10 +137,10 @@ describe('the job queue', () => {
   });
 
   it('records the reason the work failed when the work itself fails', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
-    const failing = new JobWorker(jobs, makerWith(new FailingRenderer()), loadConfiguration());
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 1);
+    const failing = fixture.workerWith({}, new FailingRenderer());
 
     expect(await failing.runOnce()).toBe(true);
 
@@ -222,12 +149,13 @@ describe('the job queue', () => {
     expect(failed?.state).toBe('failed');
     expect(failed?.failureReason).toBe('the document could not be drawn');
     expect(failed?.steps.map((step) => step.state)).toEqual(['failed']);
+    expect(failed?.steps.map((step) => step.failureReason)).toEqual(['the document could not be drawn']);
   });
 
   it('continues a job whose step was already done', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
     const drawn = {
       reportId: randomUUID(),
       filePath: 'a-file',
@@ -239,7 +167,7 @@ describe('the job queue', () => {
     await jobs.beginStep(job.id, 1, 'draw');
     await jobs.completeStep(job.id, 1, drawn);
 
-    const before = renderer.drawn;
+    const before = fixture.renderer.drawn;
 
     expect(await worker.runOnce()).toBe(true);
 
@@ -247,13 +175,13 @@ describe('the job queue', () => {
 
     expect(finished?.state).toBe('done');
     expect(finished?.steps.map((step) => step.name)).toEqual(['draw', 'record']);
-    expect(renderer.drawn).toBe(before);
+    expect(fixture.renderer.drawn).toBe(before);
   });
 
   it('refuses a job whose recorded step cannot be read', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 1);
 
     await jobs.beginStep(job.id, 1, 'draw');
     await jobs.completeStep(job.id, 1, { reportId: 'only-this' });
@@ -267,12 +195,12 @@ describe('the job queue', () => {
   });
 
   it('does not take a second job while it is busy with the first', async () => {
-    await drain();
+    await fixture.drain();
 
-    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     const gate = deferred();
-    const busy = new JobWorker(jobs, makerWith(new GatedRenderer(gate.promise)), loadConfiguration());
+    const busy = fixture.workerWith({}, new GatedRenderer(gate.promise));
 
     const first = busy.runOnce();
     const second = await busy.runOnce();
@@ -285,14 +213,10 @@ describe('the job queue', () => {
   });
 
   it('looks for work on its own until it is shut down', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
-    const configuration = loadConfiguration();
-    const looping = new JobWorker(jobs, makerWith(renderer), {
-      ...configuration,
-      jobs: { ...configuration.jobs, pollIntervalMs: 10 },
-    });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
+    const looping = fixture.workerWith({ pollIntervalMs: 10 });
 
     looping.onModuleInit();
 
@@ -308,9 +232,9 @@ describe('the job queue', () => {
   });
 
   it('finds no work that belongs to another account', async () => {
-    await drain();
+    await fixture.drain();
 
-    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false });
+    const job = await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
 
     await expect(read.execute(new ReadJobQuery(other, job.id))).rejects.toBeInstanceOf(JobNotFoundError);
   });
@@ -321,13 +245,4 @@ describe('the job queue', () => {
     );
     await expect(read.execute(new ReadJobQuery(owner, 'not-an-identifier'))).rejects.toBeInstanceOf(JobNotFoundError);
   });
-
-  async function anAccount(email: string): Promise<string> {
-    const rows = await dataSource.query<{ id: string }[]>(
-      'INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id',
-      [email, 'hash'],
-    );
-
-    return (rows[0] as { id: string }).id;
-  }
 });

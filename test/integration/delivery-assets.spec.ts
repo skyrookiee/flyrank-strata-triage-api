@@ -122,12 +122,18 @@ describe('the entrypoint script', () => {
     expect(entrypoint.indexOf('trap shutdown TERM INT')).toBeLessThan(entrypoint.indexOf("pg_ctl -D '$PGDATA' -l"));
   });
 
-  it('runs the six stages in the documented order', () => {
-    const stages = ['stage 1/6', 'stage 2/6', 'stage 3/6', 'stage 4/6', 'stage 5/6', 'stage 6/6'];
+  it('runs the seven stages in the documented order', () => {
+    const stages = ['stage 1/7', 'stage 2/7', 'stage 3/7', 'stage 4/7', 'stage 5/7', 'stage 6/7', 'stage 7/7'];
     const positions = stages.map((stage) => entrypoint.indexOf(stage));
 
     expect(positions.every((position) => position > 0)).toBe(true);
     expect([...positions].sort((left, right) => left - right)).toEqual(positions);
+  });
+
+  it('seeds the demonstration set between the migration and the API', () => {
+    expect(entrypoint).toContain('npm run seed:if-absent');
+    expect(entrypoint.indexOf('npm run migration:run')).toBeLessThan(entrypoint.indexOf('npm run seed:if-absent'));
+    expect(entrypoint.indexOf('npm run seed:if-absent')).toBeLessThan(entrypoint.indexOf('npm run start:prod'));
   });
 
   it('stops the database after the API has stopped', () => {

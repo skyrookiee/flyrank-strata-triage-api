@@ -25,6 +25,7 @@ import {
   WorkflowRunNotFoundError,
   ReportNotFoundError,
   JobNotFoundError,
+  AiRequestTooLargeError,
 } from '../../src/capabilities/service-runtime/errors/service-error';
 import { ERROR_CATALOGUE } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 import type { ErrorCode } from '../../src/capabilities/service-runtime/errors/error-catalogue';
@@ -43,6 +44,7 @@ const failures: Record<ErrorCode, () => Error> = {
   email_already_registered: () => new EmailAlreadyRegisteredError(),
   payload_too_large: () => new PayloadTooLargeError(),
   ai_invalid_output: () => new AiInvalidOutputError(),
+  ai_request_too_large: () => new AiRequestTooLargeError(),
   rate_limited: () => new RateLimitedError(30),
   internal_error: () => new InternalError(),
   ai_provider_timeout: () => new AiProviderTimeoutError(),

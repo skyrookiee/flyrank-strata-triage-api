@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS } from '../../src/seed/demonstration-set';
-import { runSeed } from '../../src/seed/seed';
+import { runSeed, runSeedIfAbsent, DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES } from '../../src/seed/seed';
 import { buildTestDataSource, truncateTestDatabase } from '../support/database';
 
 describe('the seed', () => {
@@ -77,12 +77,33 @@ describe('the seed', () => {
       expect(attempt.prompt_version).toBe('strata-classify-task.v1');
     }
 
-    expect(lines.slice(3)).toEqual(
+    expect(lines.slice(3, 3 + DEMONSTRATION_TASKS.length)).toEqual(
       DEMONSTRATION_TASKS.map(
         (task) =>
           `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.confidence === null ? 'no' : 'yes'}`,
       ),
     );
+    expect(lines[3 + DEMONSTRATION_TASKS.length]).toBe(
+      `schedule | report | ${DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES} minutes | the first fire is a minute away`,
+    );
+  });
+
+  it('writes the demonstration a schedule that fires without a caller', async () => {
+    await runSeed();
+
+    const account = await dataSource.query<{ id: string }[]>('SELECT id FROM users WHERE email = $1', [
+      DEMONSTRATION_EMAIL,
+    ]);
+
+    const schedules = await dataSource.query<{ name: string; interval_minutes: number; next_fire_at: Date }[]>(
+      'SELECT name, interval_minutes, next_fire_at FROM job_schedules WHERE owner_id = $1',
+      [(account[0] as { id: string }).id],
+    );
+
+    expect(schedules).toHaveLength(1);
+    expect(schedules[0]?.name).toBe('report');
+    expect(schedules[0]?.interval_minutes).toBe(DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES);
+    expect(schedules[0]?.next_fire_at.getTime()).toBeGreaterThan(Date.now());
   });
 
   it('leaves exactly the same demonstration set when it runs twice', async () => {
@@ -126,8 +147,84 @@ describe('the seed', () => {
   it('refuses a database without the schema, and names the command that applies it', async () => {
     await withEnvironment({ DATABASE_NAME: 'postgres' }, async () => {
       await expect(runSeed()).rejects.toThrow(
-        /the table users, tasks, ai_classifications is missing.*npm run migration:run/s,
+        /the table users, tasks, ai_classifications, job_schedules is missing.*npm run migration:run/s,
       );
+    });
+
+    const counts = await dataSource.query<{ count: string }[]>('SELECT count(*) FROM users');
+
+    expect(counts[0]?.count).toBe('0');
+  });
+});
+
+describe('the automatic seed', () => {
+  let dataSource: DataSource;
+
+  beforeAll(async () => {
+    dataSource = await buildTestDataSource().initialize();
+  });
+
+  afterAll(async () => {
+    if (dataSource.isInitialized) {
+      await dataSource.destroy();
+    }
+  });
+
+  beforeEach(async () => {
+    await truncateTestDatabase();
+  });
+
+  it('writes the demonstration set when it is not there', async () => {
+    const lines = await runSeedIfAbsent();
+
+    expect(lines[0]).toBe(DEMONSTRATION_EMAIL);
+    expect(lines[1]).toMatch(/^[A-Za-z2-9]{24}$/);
+    expect(lines[2]).toBe('8');
+  });
+
+  it('writes nothing when the set is already there, and says so', async () => {
+    await runSeedIfAbsent();
+
+    const second = await runSeedIfAbsent();
+
+    expect(second).toEqual(['the demonstration set is already there; nothing was written']);
+  });
+
+  it('leaves the account and its tasks as they were when the set is already there', async () => {
+    await runSeedIfAbsent();
+
+    const before = await dataSource.query<{ password_hash: string; tasks: string }[]>(
+      `SELECT u.password_hash AS password_hash, (SELECT count(*) FROM tasks WHERE owner_id = u.id) AS tasks
+         FROM users u WHERE u.email = $1`,
+      [DEMONSTRATION_EMAIL],
+    );
+
+    await runSeedIfAbsent();
+
+    const after = await dataSource.query<{ password_hash: string; tasks: string }[]>(
+      `SELECT u.password_hash AS password_hash, (SELECT count(*) FROM tasks WHERE owner_id = u.id) AS tasks
+         FROM users u WHERE u.email = $1`,
+      [DEMONSTRATION_EMAIL],
+    );
+
+    expect(after[0]).toEqual(before[0]);
+    expect(after[0]?.tasks).toBe('8');
+  });
+
+  it('does not duplicate the set when it runs twice', async () => {
+    await runSeedIfAbsent();
+    await runSeedIfAbsent();
+
+    const counts = await dataSource.query<{ users: string; tasks: string; ai_classifications: string }[]>(
+      'SELECT (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM tasks) AS tasks, (SELECT count(*) FROM ai_classifications) AS ai_classifications',
+    );
+
+    expect(counts[0]).toEqual({ users: '1', tasks: '8', ai_classifications: '3' });
+  });
+
+  it('refuses a production environment before it writes anything', async () => {
+    await withEnvironment({ NODE_ENV: 'production' }, async () => {
+      await expect(runSeedIfAbsent()).rejects.toThrow('the seed refuses to run with NODE_ENV=production');
     });
 
     const counts = await dataSource.query<{ count: string }[]>('SELECT count(*) FROM users');

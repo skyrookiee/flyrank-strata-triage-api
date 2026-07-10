@@ -8,7 +8,7 @@ import type {
 } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { toAiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
-import { AiDisabledError } from '../../src/capabilities/service-runtime/errors/service-error';
+import { AiDisabledError, AiRequestTooLargeError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../src/capabilities/task-management/domain/task-values';
 import { DeterministicProviderDouble, UnstubbedProviderError } from '../support/deterministic-provider-double';
 
@@ -79,6 +79,8 @@ function configuration(
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      maxFailedAttempts: 5,
+      failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
       baseUrl: 'https://provider.example/v1',
@@ -90,6 +92,7 @@ function configuration(
     aiCapability: {
       enabled: true,
       maxOutputTokens: 4000,
+      maxInputTokens: 8000,
       attemptTimeoutMs: 10_000,
       totalTimeoutMs: 20_000,
       maxRetries: 2,
@@ -102,7 +105,14 @@ function configuration(
       corsAllowedOrigins: [],
     },
     reporting: { storagePath: './.strata-reports' },
-    jobs: { pollIntervalMs: 0, leaseSeconds: 60 },
+    jobs: {
+      pollIntervalMs: 0,
+      leaseSeconds: 60,
+      maxAttempts: 3,
+      backoffBaseMs: 1000,
+      backoffMaxMs: 60000,
+      maxConcurrency: 1,
+    },
   };
 }
 
@@ -140,6 +150,12 @@ function aRequest(overrides: Partial<ClassificationRequest> = {}): Classificatio
 }
 
 describe('the classification operation', () => {
+  it('refuses a request that is over the input budget without asking the provider', async () => {
+    const { operation } = aHarness({ maxInputTokens: 10 });
+
+    await expect(operation.classify(aRequest())).rejects.toBeInstanceOf(AiRequestTooLargeError);
+  });
+
   it('produces the success outcome from a valid first answer', async () => {
     const { operation, double } = aHarness();
     double.scriptResult({
@@ -483,7 +499,7 @@ describe('the failure classes', () => {
 });
 
 describe('the confidence', () => {
-  it('treats a low confidence exactly as a high one', async () => {
+  it('expresses an unsure classification as other and keeps the confidence it came with', async () => {
     const low = aHarness();
     const high = aHarness();
 
@@ -520,10 +536,11 @@ describe('the confidence', () => {
       throw new Error('the work failed');
     }
 
-    expect(lowOutcome.result.category).toBe(highOutcome.result.category);
+    expect(lowOutcome.result.category).toBe('other');
     expect(lowOutcome.result.priority).toBe(highOutcome.result.priority);
     expect(lowOutcome.result.reason).toBe(highOutcome.result.reason);
     expect(lowOutcome.result.confidence).toBe(0.4);
+    expect(highOutcome.result.category).toBe('bug');
     expect(highOutcome.result.confidence).toBe(0.99);
   });
 

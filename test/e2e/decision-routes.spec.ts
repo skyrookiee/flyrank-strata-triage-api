@@ -158,6 +158,7 @@ describe('the decision route over HTTP', () => {
 
     expect(response.status).toBe(422);
     expect((response.body as ErrorBody).code).toBe('ai_invalid_output');
+    expect(application().provider.requests()).toHaveLength(1);
   });
 
   it('refuses a body that names no question', async () => {

@@ -1,13 +1,14 @@
 import { ERROR_CATALOGUE, ERROR_CODES } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 
 describe('the error catalogue', () => {
-  it('holds exactly the eighteen published codes', () => {
-    expect(ERROR_CODES).toHaveLength(18);
+  it('holds exactly the nineteen published codes', () => {
+    expect(ERROR_CODES).toHaveLength(19);
     expect([...ERROR_CODES].sort()).toEqual([
       'ai_disabled',
       'ai_invalid_output',
       'ai_provider_timeout',
       'ai_provider_unavailable',
+      'ai_request_too_large',
       'email_already_registered',
       'internal_error',
       'invalid_credentials',

@@ -175,6 +175,33 @@ describe('the classification routes over HTTP', () => {
       expect(new Date(envelope.task.updatedAt).getTime()).toBeGreaterThan(new Date(envelope.task.createdAt).getTime());
     });
 
+    it('answers an unsure classification with the other category', async () => {
+      const task = await createTask(owner, { title: 'Checkout returns 500 on empty cart' });
+      application().provider.scriptResult({
+        text: JSON.stringify({
+          category: 'bug',
+          priority: 'high',
+          confidence: 0.3,
+          reason: 'The cart totals endpoint dereferences a null total.',
+          suggestedLabels: [],
+        }),
+        usage: { inputTokens: 812, outputTokens: 64 },
+      });
+
+      const response = await request(application().app.getHttpServer())
+        .post(`${TASKS}/${task.id}/classify`)
+        .set('authorization', credentialOf(owner));
+
+      expect(response.status).toBe(200);
+
+      const envelope = response.body as Envelope;
+
+      expect(envelope.classification.category).toBe('other');
+      expect(envelope.classification.confidence).toBe(0.3);
+      expect(envelope.classification.priority).toBe('high');
+      expect(envelope.task.category).toBe('other');
+    });
+
     it('answers a classification that needed a repair with the repaired status', async () => {
       const task = await createTask(owner, { title: 'Checkout returns 500 on empty cart' });
       application().provider.scriptInvalidOutput('this is not an answer');

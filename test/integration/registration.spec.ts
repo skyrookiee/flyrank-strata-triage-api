@@ -164,7 +164,8 @@ describe('the registration command', () => {
 
     const { RegisterAccountHandler } = await import('../../src/capabilities/auth/accounts/registration.handler');
     const { PasswordService } = await import('../../src/capabilities/auth/password/password.service');
-    const handler = new RegisterAccountHandler(unreachable, new PasswordService());
+    const { AttemptLimiter } = await import('../../src/capabilities/auth/limits/attempt-limiter');
+    const handler = new RegisterAccountHandler(unreachable, new PasswordService(), new AttemptLimiter(5, 900_000));
 
     await expect(
       handler.execute(new RegisterAccountCommand('unreachable@example.com', 'a-long-enough-password')),

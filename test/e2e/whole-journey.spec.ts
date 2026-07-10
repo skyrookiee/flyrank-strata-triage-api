@@ -6,6 +6,9 @@ import { createJourneyAccount, JOURNEY_ANSWER, JOURNEY_TOKENS, scriptJourneyAnsw
 import { registerTaskApplication } from '../support/task-application';
 
 const TASKS = '/api/v1/tasks';
+const WORKFLOWS = '/api/v1/workflows';
+const REPORTS = '/api/v1/reports';
+const JOBS = '/api/v1/jobs';
 const ME = '/api/v1/auth/me';
 const USAGE = '/api/v1/ai/usage';
 const FIRST = 'first';
@@ -13,6 +16,13 @@ const SECOND = 'second';
 const TITLE = 'Checkout returns 500 on an empty cart';
 const DESCRIPTION = 'The cart totals endpoint dereferences a null total.';
 type Table = 'tasks' | 'users' | 'ai_classifications';
+
+const JOURNEY_GRAPH = {
+  nodes: [
+    { id: 'defect', prompt: 'Is this a defect rather than a feature request?', yes: 'review', no: 'review' },
+    { id: 'review', prompt: 'Does it need a review?', yes: null, no: null },
+  ],
+};
 
 interface TaskBody {
   readonly id: string;
@@ -370,21 +380,102 @@ describe('the whole journey over HTTP', () => {
     at('step 17', 'the task is still in progress', (afterOther.body as TaskBody).status, 'in_progress');
     at('step 17', 'the task keeps its title', (afterOther.body as TaskBody).title, TITLE);
 
+    const workflow = await request(server)
+      .post(WORKFLOWS)
+      .set('authorization', authorization)
+      .send({ name: 'The triage workflow', graph: JOURNEY_GRAPH });
+
+    at('step 18', 'the workflow answers 201', workflow.status, 201);
+
+    const owned = workflow.body as { id: string };
+
+    at('step 18', 'the workflow carries an identifier', owned.id.length > 0, true);
+
+    started().provider.scriptResult({ text: 'YES', usage: {} });
+    started().provider.scriptResult({ text: 'YES', usage: {} });
+
+    const run = await request(server)
+      .post(`${WORKFLOWS}/${owned.id}/runs`)
+      .set('authorization', authorization)
+      .send({ taskId });
+
+    at('step 19', 'the run answers 201', run.status, 201);
+
+    const walked = run.body as { id: string; state: string; steps: { nodeId: string; answer: string }[] };
+
+    at('step 19', 'the run completed', walked.state, 'completed');
+    at('step 19', 'the run took two steps', walked.steps.length, 2);
+    at('step 19', 'the first step asked the first node', walked.steps[0]?.nodeId, 'defect');
+    at('step 19', 'the first step holds the answer the provider gave', walked.steps[0]?.answer, 'YES');
+
+    const readRun = await request(server)
+      .get(`${WORKFLOWS}/${owned.id}/runs/${walked.id}`)
+      .set('authorization', authorization);
+
+    at('step 20', 'the run answers 200', readRun.status, 200);
+    at('step 20', 'the run holds its two steps', (readRun.body as { steps: unknown[] }).steps.length, 2);
+
+    const report = await request(server).post(REPORTS).set('authorization', authorization).send({});
+
+    at('step 21', 'the report answers 201', report.status, 201);
+
+    const made = report.body as { id: string; file: string; byteSize: number };
+
+    at('step 21', 'the report carries a link to its document', made.file.startsWith('/api/v1/reports/'), true);
+    at('step 21', 'the report says how large its document is', made.byteSize > 0, true);
+
+    const document = await request(server).get(made.file).set('authorization', authorization);
+
+    at('step 22', 'the document answers 200', document.status, 200);
+    at('step 22', 'the document is a PDF', document.headers['content-type'], 'application/pdf');
+    at(
+      'step 22',
+      'the document begins as a PDF does',
+      (document.body as Buffer).subarray(0, 5).toString('latin1'),
+      '%PDF-',
+    );
+
+    const admitted = await request(server).post(JOBS).set('authorization', authorization).send({ kind: 'usage' });
+
+    at('step 23', 'the work answers 202', admitted.status, 202);
+
+    const job = admitted.body as { id: string; status: string };
+
+    at('step 23', 'the work is waiting to be done', job.status, 'pending');
+
+    let settled: { status: string; attempts: number; reportId: string | null } | undefined;
+
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const answer = await request(server).get(`${JOBS}/${job.id}`).set('authorization', authorization);
+
+      settled = answer.body as { status: string; attempts: number; reportId: string | null };
+
+      if (settled.status !== 'pending' && settled.status !== 'running') {
+        break;
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+
+    at('step 24', 'the work is done', settled?.status, 'done');
+    at('step 24', 'the work was done once', settled?.attempts, 1);
+    at('step 24', 'the work names the report it made', settled?.reportId !== null, true);
+
     const deleted = await request(server).delete(`${TASKS}/${taskId}`).set('authorization', authorization);
 
-    at('step 18', 'the deletion answers 204', deleted.status, 204);
-    at('step 18', 'the deletion answers with no body', deleted.text, '');
+    at('step 25', 'the deletion answers 204', deleted.status, 204);
+    at('step 25', 'the deletion answers with no body', deleted.text, '');
 
     const gone = await request(server).get(`${TASKS}/${taskId}`).set('authorization', authorization);
 
-    at('step 19', 'the task answers 404', gone.status, 404);
-    at('step 19', 'the refusal is a task that is not found', (gone.body as ErrorBody).code, 'task_not_found');
+    at('step 26', 'the task answers 404', gone.status, 404);
+    at('step 26', 'the refusal is a task that is not found', (gone.body as ErrorBody).code, 'task_not_found');
 
     const finalListing = await request(server).get(TASKS).set('authorization', authorization);
 
-    at('step 20', 'the listing answers 200', finalListing.status, 200);
-    at('step 20', 'the listing holds no task', (finalListing.body as PageBody).total, 0);
-    at('step 20', 'the listing holds an empty array', (finalListing.body as PageBody).items, []);
+    at('step 27', 'the listing answers 200', finalListing.status, 200);
+    at('step 27', 'the listing holds no task', (finalListing.body as PageBody).total, 0);
+    at('step 27', 'the listing holds an empty array', (finalListing.body as PageBody).items, []);
 
     const withoutCredential = await request(server).get(`${TASKS}/${taskId}`);
 
@@ -398,7 +489,12 @@ describe('the whole journey over HTTP', () => {
 
     at('the environment', 'the journey reached the real test database', dataSource.options.database, 'strata_test');
     at('the environment', 'the journey reached the real test database', dataSource.options.type, 'postgres');
-    at('the environment', 'the provider was asked exactly once', started().provider.requests().length, 1);
+    at(
+      'the environment',
+      'the provider was asked once per decision and once for the classification',
+      started().provider.requests().length,
+      3,
+    );
     at('the environment', 'the production adapter was never built', adapterWasBuilt(), false);
 
     await dataSource.query('DELETE FROM users WHERE id = ANY($1)', [[account.id, other.id]]);

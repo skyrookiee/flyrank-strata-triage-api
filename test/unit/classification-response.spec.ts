@@ -1,8 +1,6 @@
 import type { ClassificationAttempt } from '../../src/capabilities/ai-triage/attempts/attempt-store';
-import {
-  classificationFailure,
-  retryAfterSeconds,
-} from '../../src/capabilities/task-management/classification-failure';
+import { classificationFailure } from '../../src/capabilities/task-management/classification-failure';
+import { retryAfterSeconds } from '../../src/capabilities/service-runtime/limits/retry-after';
 import {
   toClassificationHistoryResponse,
   toClassificationResponse,

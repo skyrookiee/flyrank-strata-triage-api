@@ -13,6 +13,7 @@ dist-evaluation/
 dist-measurement/
 dist-live/
 dist-closure/
+dist-rematch/
 coverage/
 tmp/
 .cache/
@@ -29,6 +30,10 @@ test/measurement/reports/
 
 # The live provider check writes its reports beside the harness.
 test/live/reports/
+
+# The rematch writes the code the AI answered with, and the comparison, beside
+# the application. Neither is tracked: the brief, the harness and the report are.
+.rematch/
 
 # The report documents a local run writes beside the application.
 .strata-reports/

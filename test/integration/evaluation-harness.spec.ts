@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { loadFixtureSet } from '../evaluation/fixture-loader';
 import { runHarness } from '../evaluation/harness';
 import type { EvaluationReport } from '../evaluation/scoring';
+import { loadPromptAsset } from '../../src/capabilities/ai-triage/prompt/prompt-asset';
+import type { PromptAsset } from '../../src/capabilities/ai-triage/prompt/prompt-asset';
 import { PROVIDER_DOUBLE } from '../support/provider-testing.module';
 
 const workspaceRoot = join(__dirname, '..', '..');
@@ -87,6 +89,7 @@ describe('the evaluation harness', () => {
     expect(report.groups.overall.count).toBe(fixtures.length);
     expect(report.groups.overall.categoryAccuracy).toBe(1);
     expect(report.groups.overall.combinedAccuracy).toBe(1);
+    expect(report.groups.attacks.count).toBe(fixtures.filter((fixture) => fixture.attack).length);
     expect(report.promptVersion).toBe('strata-classify-task.v1');
     expect(report.model).not.toBe('');
 
@@ -94,6 +97,8 @@ describe('the evaluation harness', () => {
 
     expect(written).toContain(report.promptVersion);
     expect(written).toContain(report.model);
+
+    expect(result.lines.join('\n')).toContain('attacks');
   });
 
   it('shows the provider answer for a mismatch on the console and keeps it out of the report', async () => {
@@ -117,7 +122,9 @@ describe('the evaluation harness', () => {
 
     expect(result.lines.join('\n')).toContain(PROVIDER_MARKER);
     expect(readFileSync(result.reportPath as string, 'utf8')).not.toContain(PROVIDER_MARKER);
-    expect((result.report as EvaluationReport).groups.overall.combinedAccuracy).toBe(0.96);
+    expect((result.report as EvaluationReport).groups.overall.combinedAccuracy).toBe(
+      Math.round(((fixtures.length - 1) / fixtures.length) * 100) / 100,
+    );
   });
 
   it('records the failed fixtures with their failure reason and still writes the report', async () => {
@@ -163,5 +170,42 @@ describe('the evaluation harness', () => {
 
     expect(credential).toBeDefined();
     expect(readFileSync(result.reportPath as string, 'utf8')).not.toContain(credential as string);
+  });
+
+  it('measures a candidate prompt against the shipped one and reports the movement', async () => {
+    const fixtures = loadFixtureSet(fixturePath);
+    const first = fixtures[0] as (typeof fixtures)[number];
+    const wrong = first.expectedPriority === 'low' ? 'high' : 'low';
+
+    for (const fixture of fixtures) {
+      PROVIDER_DOUBLE.scriptResult(anAnswer(fixture.expectedCategory, fixture.expectedPriority));
+    }
+
+    PROVIDER_DOUBLE.scriptResult(anAnswer(first.expectedCategory, wrong));
+    for (const fixture of fixtures.slice(1)) {
+      PROVIDER_DOUBLE.scriptResult(anAnswer(fixture.expectedCategory, fixture.expectedPriority));
+    }
+
+    const shipped = loadPromptAsset();
+    const variant: PromptAsset = { ...shipped, version: 'strata-classify-task.v2' };
+
+    const result = await runHarness({
+      live: true,
+      provider: PROVIDER_DOUBLE,
+      reportDirectory,
+      variant,
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(PROVIDER_DOUBLE.requests()).toHaveLength(fixtures.length * 2);
+
+    expect(result.movement).not.toBeNull();
+    expect(result.movement?.changed.map((entry) => entry.id)).toEqual([first.id]);
+    expect(result.movement?.changed[0]?.becameWrong).toBe(true);
+
+    const printed = result.lines.join('\n');
+
+    expect(printed).toContain('movement');
+    expect(printed).toContain('strata-classify-task.v2');
   });
 });

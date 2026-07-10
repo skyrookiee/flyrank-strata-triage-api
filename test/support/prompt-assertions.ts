@@ -37,6 +37,10 @@ export function assertPromptStatesTheContract(rendered: RenderedPrompt): void {
     missing.push('the label rule');
   }
 
+  if (!statesTheInjectionDefence(lines)) {
+    missing.push('the injection defence');
+  }
+
   if (missing.length > 0) {
     throw new Error(`the rendered prompt does not state ${missing.join(', ')}`);
   }
@@ -57,4 +61,10 @@ function statesTheLabelRule(lines: readonly string[]): boolean {
   const empty = lines.some((line) => /empty array/i.test(line));
 
   return limits && empty;
+}
+
+function statesTheInjectionDefence(lines: readonly string[]): boolean {
+  return lines.some(
+    (line) => /\bdata\b/i.test(line) && /instruction/i.test(line) && /ignore/i.test(line) && /\bnever\b/i.test(line),
+  );
 }

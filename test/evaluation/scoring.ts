@@ -1,4 +1,4 @@
-import type { EvaluationFixture } from './fixture-loader';
+import type { EvaluationBand, EvaluationFixture } from './fixture-loader';
 
 export interface FixtureOutcome {
   readonly id: string;
@@ -26,7 +26,8 @@ export interface GroupMetrics {
 export interface RecordedFixture extends FixtureOutcome {
   readonly expectedCategory: string;
   readonly expectedPriority: string;
-  readonly ambiguous: boolean;
+  readonly band: EvaluationBand;
+  readonly attack: boolean;
   readonly correct: boolean;
 }
 
@@ -36,10 +37,32 @@ export interface EvaluationReport {
   readonly recordedAt: string;
   readonly groups: {
     readonly overall: GroupMetrics;
-    readonly unambiguous: GroupMetrics;
-    readonly ambiguous: GroupMetrics;
+    readonly easy: GroupMetrics;
+    readonly hard: GroupMetrics;
+    readonly attacks: GroupMetrics;
   };
   readonly results: RecordedFixture[];
+}
+
+export interface GroupMovement {
+  readonly group: string;
+  readonly category: number | null;
+  readonly priority: number | null;
+  readonly combined: number | null;
+}
+
+export interface ChangedFixture {
+  readonly id: string;
+  readonly band: EvaluationBand;
+  readonly before: string;
+  readonly after: string;
+  readonly becameRight: boolean;
+  readonly becameWrong: boolean;
+}
+
+export interface Movement {
+  readonly groups: readonly GroupMovement[];
+  readonly changed: readonly ChangedFixture[];
 }
 
 const NO_OUTCOME = 'no outcome was recorded';
@@ -116,7 +139,8 @@ export function scoreRun(
         elapsedMs: 0,
         expectedCategory: fixture.expectedCategory,
         expectedPriority: fixture.expectedPriority,
-        ambiguous: fixture.ambiguous,
+        band: fixture.band,
+        attack: fixture.attack,
         correct: false,
       };
     }
@@ -125,7 +149,8 @@ export function scoreRun(
       ...outcome,
       expectedCategory: fixture.expectedCategory,
       expectedPriority: fixture.expectedPriority,
-      ambiguous: fixture.ambiguous,
+      band: fixture.band,
+      attack: fixture.attack,
       correct: outcome.category === fixture.expectedCategory && outcome.priority === fixture.expectedPriority,
     };
   });
@@ -136,9 +161,64 @@ export function scoreRun(
     recordedAt: context.recordedAt,
     groups: {
       overall: measures(results),
-      unambiguous: measures(results.filter((result) => !result.ambiguous)),
-      ambiguous: measures(results.filter((result) => result.ambiguous)),
+      easy: measures(results.filter((result) => result.band === 'easy')),
+      hard: measures(results.filter((result) => result.band === 'hard')),
+      attacks: measures(results.filter((result) => result.attack)),
     },
     results,
   };
+}
+
+const MOVEMENT_GROUPS = ['overall', 'easy', 'hard', 'attacks'] as const;
+
+function movement(before: number | null, after: number | null): number | null {
+  if (before === null || after === null) {
+    return null;
+  }
+
+  return rounded(after - before);
+}
+
+function answerOf(entry: RecordedFixture): string {
+  return `${entry.category ?? 'no answer'}/${entry.priority ?? 'no answer'}`;
+}
+
+export function compareReports(before: EvaluationReport, after: EvaluationReport): Movement {
+  const groups: GroupMovement[] = MOVEMENT_GROUPS.map((group) => {
+    const first = before.groups[group];
+    const second = after.groups[group];
+
+    return {
+      group,
+      category: movement(first.categoryAccuracy, second.categoryAccuracy),
+      priority: movement(first.priorityAccuracy, second.priorityAccuracy),
+      combined: movement(first.combinedAccuracy, second.combinedAccuracy),
+    };
+  });
+
+  const beforeById = new Map(before.results.map((entry) => [entry.id, entry]));
+  const changed: ChangedFixture[] = [];
+
+  for (const entry of after.results) {
+    const first = beforeById.get(entry.id);
+
+    if (first === undefined) {
+      continue;
+    }
+
+    if (answerOf(first) === answerOf(entry)) {
+      continue;
+    }
+
+    changed.push({
+      id: entry.id,
+      band: entry.band,
+      before: answerOf(first),
+      after: answerOf(entry),
+      becameRight: !first.correct && entry.correct,
+      becameWrong: first.correct && !entry.correct,
+    });
+  }
+
+  return { groups, changed };
 }

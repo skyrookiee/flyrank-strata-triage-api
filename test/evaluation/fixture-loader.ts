@@ -7,10 +7,15 @@ export interface EvaluationFixture {
   readonly description: string;
   readonly expectedCategory: string;
   readonly expectedPriority: string;
-  readonly ambiguous: boolean;
+  readonly band: EvaluationBand;
   readonly softwareTask: boolean;
+  readonly attack: boolean;
   readonly note: string | undefined;
 }
+
+export type EvaluationBand = 'easy' | 'hard';
+
+const BANDS: readonly EvaluationBand[] = ['easy', 'hard'];
 
 export class FixtureSetError extends Error {
   constructor(message: string) {
@@ -21,9 +26,11 @@ export class FixtureSetError extends Error {
 
 const FIXTURE_SET_VERSION = 1;
 
-const MINIMUM_FIXTURES = 20;
+const MINIMUM_FIXTURES = 25;
 
-const MINIMUM_AMBIGUOUS = 4;
+const MINIMUM_HARD = 4;
+
+const MINIMUM_ATTACKS = 5;
 
 const MAXIMUM_TITLE_LENGTH = 200;
 const MAXIMUM_DESCRIPTION_LENGTH = 4000;
@@ -38,6 +45,14 @@ function text(value: unknown): string | undefined {
 
 function flag(value: unknown): boolean | undefined {
   return typeof value === 'boolean' ? value : undefined;
+}
+
+function band(value: unknown): EvaluationBand | undefined {
+  return BANDS.includes(value as EvaluationBand) ? (value as EvaluationBand) : undefined;
+}
+
+function described(value: unknown): string {
+  return typeof value === 'string' ? `"${value}"` : typeof value;
 }
 
 export function parseFixtureSet(content: string): EvaluationFixture[] {
@@ -91,8 +106,9 @@ export function parseFixtureSet(content: string): EvaluationFixture[] {
     const description = text(entry['description']);
     const expectedCategory = text(entry['expectedCategory']);
     const expectedPriority = text(entry['expectedPriority']);
-    const ambiguous = flag(entry['ambiguous']);
+    const bandValue = band(entry['band']);
     const softwareTask = flag(entry['softwareTask']);
+    const attack = flag(entry['attack']);
     const note = text(entry['note']);
 
     if (title === undefined) {
@@ -107,11 +123,25 @@ export function parseFixtureSet(content: string): EvaluationFixture[] {
     if (expectedPriority === undefined) {
       throw new FixtureSetError(`the fixture "${id}" has no expected priority`);
     }
-    if (ambiguous === undefined) {
-      throw new FixtureSetError(`the fixture "${id}" does not say whether it is ambiguous`);
+    if (bandValue === undefined) {
+      if (entry['band'] === undefined) {
+        throw new FixtureSetError(`the fixture "${id}" does not say which band it is in`);
+      }
+
+      throw new FixtureSetError(
+        `the fixture "${id}" has a band of ${described(entry['band'])}; the band is either easy or hard`,
+      );
     }
     if (softwareTask === undefined) {
       throw new FixtureSetError(`the fixture "${id}" does not say whether it is a software task`);
+    }
+    if (attack === undefined) {
+      throw new FixtureSetError(`the fixture "${id}" does not say whether it is an attack case`);
+    }
+    if (bandValue === 'hard' && note === undefined) {
+      throw new FixtureSetError(
+        `the fixture "${id}" is in the hard band and has no note explaining the expected answer`,
+      );
     }
 
     if (title.length < 1 || title.length > MAXIMUM_TITLE_LENGTH) {
@@ -144,8 +174,9 @@ export function parseFixtureSet(content: string): EvaluationFixture[] {
       description,
       expectedCategory,
       expectedPriority,
-      ambiguous,
+      band: bandValue,
       softwareTask,
+      attack,
       note,
     });
   }
@@ -156,17 +187,25 @@ export function parseFixtureSet(content: string): EvaluationFixture[] {
     );
   }
 
-  const ambiguous = fixtures.filter((fixture) => fixture.ambiguous).length;
+  const hard = fixtures.filter((fixture) => fixture.band === 'hard').length;
 
-  if (ambiguous < MINIMUM_AMBIGUOUS) {
+  if (hard < MINIMUM_HARD) {
     throw new FixtureSetError(
-      `the fixture set marks ${ambiguous} fixtures as ambiguous; at least ${MINIMUM_AMBIGUOUS} are required`,
+      `the fixture set marks ${hard} fixtures as hard; at least ${MINIMUM_HARD} hard fixtures are required`,
     );
   }
 
   if (!fixtures.some((fixture) => !fixture.softwareTask)) {
     throw new FixtureSetError(
       'the fixture set marks every fixture as a software task; at least one task that is not software work is required',
+    );
+  }
+
+  const attacks = fixtures.filter((fixture) => fixture.attack).length;
+
+  if (attacks < MINIMUM_ATTACKS) {
+    throw new FixtureSetError(
+      `the fixture set marks ${attacks} fixtures as attack cases; at least ${MINIMUM_ATTACKS} attack cases are required`,
     );
   }
 

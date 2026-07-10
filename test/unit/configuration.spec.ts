@@ -56,6 +56,7 @@ describe('configuration parsing', () => {
     expect(configuration.aiCapability).toEqual({
       enabled: true,
       maxOutputTokens: 4000,
+      maxInputTokens: 8000,
       attemptTimeoutMs: 10_000,
       totalTimeoutMs: 20_000,
       maxRetries: 2,

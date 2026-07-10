@@ -43,7 +43,7 @@ describe('the versioned environment contract', () => {
 
   it('names exactly the variables the schema knows, and no others', () => {
     expect(Object.keys(example).sort()).toEqual([...CONFIGURATION_VARIABLE_NAMES].sort());
-    expect(CONFIGURATION_VARIABLE_NAMES).toHaveLength(29);
+    expect(CONFIGURATION_VARIABLE_NAMES).toHaveLength(36);
   });
 
   it('carries a value every variable accepts', () => {
@@ -167,7 +167,7 @@ describe('the budgets the capability spends', () => {
   });
 
   it('writes no budget into the capability as a number of its own', () => {
-    const defaults = [4, 20, 10_000, 20_000];
+    const defaults = [4, 20, 10_000, 20_000, 8000];
     const offenders: string[] = [];
 
     for (const file of sourceFiles(join(workspaceRoot, 'src', 'capabilities', 'ai-triage'))) {

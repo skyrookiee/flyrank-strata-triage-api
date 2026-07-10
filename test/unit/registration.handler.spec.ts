@@ -4,7 +4,11 @@ import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/reg
 import { normaliseEmailAddress } from '../../src/capabilities/auth/accounts/email-address';
 import type { UserRepository } from '../../src/capabilities/auth/accounts/user.repository';
 import { PasswordService } from '../../src/capabilities/auth/password/password.service';
-import { EmailAlreadyRegisteredError } from '../../src/capabilities/service-runtime/errors/service-error';
+import {
+  EmailAlreadyRegisteredError,
+  RateLimitedError,
+} from '../../src/capabilities/service-runtime/errors/service-error';
+import { AttemptLimiter } from '../../src/capabilities/auth/limits/attempt-limiter';
 
 function aQueryFailure(driverError: Record<string, string>): QueryFailedError {
   return new QueryFailedError(
@@ -35,6 +39,7 @@ describe('the registration handler', () => {
     const handler = new RegisterAccountHandler(
       aRepositoryThatFails(aQueryFailure({ code: '23505', constraint: 'users_email_lower_key' })),
       passwords,
+      new AttemptLimiter(5, 900_000),
     );
 
     await expect(
@@ -44,7 +49,11 @@ describe('the registration handler', () => {
 
   it('propagates a violation on another constraint unchanged', async () => {
     const failure = aQueryFailure({ code: '23505', constraint: 'some_other_constraint' });
-    const handler = new RegisterAccountHandler(aRepositoryThatFails(failure), passwords);
+    const handler = new RegisterAccountHandler(
+      aRepositoryThatFails(failure),
+      passwords,
+      new AttemptLimiter(5, 900_000),
+    );
 
     await expect(handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password'))).rejects.toBe(
       failure,
@@ -53,7 +62,11 @@ describe('the registration handler', () => {
 
   it('propagates a fault that is not a unique violation unchanged', async () => {
     const failure = aQueryFailure({ code: '08006', constraint: '' });
-    const handler = new RegisterAccountHandler(aRepositoryThatFails(failure), passwords);
+    const handler = new RegisterAccountHandler(
+      aRepositoryThatFails(failure),
+      passwords,
+      new AttemptLimiter(5, 900_000),
+    );
 
     await expect(handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password'))).rejects.toBe(
       failure,
@@ -62,10 +75,49 @@ describe('the registration handler', () => {
 
   it('propagates a failure that is not a query failure unchanged', async () => {
     const failure = new Error('the database could not be reached');
-    const handler = new RegisterAccountHandler(aRepositoryThatFails(failure), passwords);
+    const handler = new RegisterAccountHandler(
+      aRepositoryThatFails(failure),
+      passwords,
+      new AttemptLimiter(5, 900_000),
+    );
 
     await expect(handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password'))).rejects.toBe(
       failure,
     );
+  });
+
+  it('counts a duplicate address as a failed attempt', async () => {
+    const limiter = new AttemptLimiter(5, 900_000);
+    const handler = new RegisterAccountHandler(
+      aRepositoryThatFails(aQueryFailure({ code: '23505', constraint: 'users_email_lower_key' })),
+      passwords,
+      limiter,
+    );
+
+    await expect(
+      handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password')),
+    ).rejects.toBeInstanceOf(EmailAlreadyRegisteredError);
+
+    expect(limiter.trackedAddresses()).toBe(1);
+  });
+
+  it('refuses the address once it has failed too many times', async () => {
+    const limiter = new AttemptLimiter(2, 900_000);
+    const handler = new RegisterAccountHandler(
+      aRepositoryThatFails(aQueryFailure({ code: '23505', constraint: 'users_email_lower_key' })),
+      passwords,
+      limiter,
+    );
+
+    await expect(
+      handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password')),
+    ).rejects.toBeInstanceOf(EmailAlreadyRegisteredError);
+    await expect(
+      handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password')),
+    ).rejects.toBeInstanceOf(EmailAlreadyRegisteredError);
+
+    await expect(
+      handler.execute(new RegisterAccountCommand('ada@example.com', 'a-long-enough-password')),
+    ).rejects.toBeInstanceOf(RateLimitedError);
   });
 });

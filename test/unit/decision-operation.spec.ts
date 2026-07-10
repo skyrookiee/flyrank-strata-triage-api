@@ -49,6 +49,8 @@ function configuration(
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      maxFailedAttempts: 5,
+      failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
       baseUrl: 'https://provider.example/v1',
@@ -60,6 +62,7 @@ function configuration(
     aiCapability: {
       enabled: true,
       maxOutputTokens: 4000,
+      maxInputTokens: 8000,
       attemptTimeoutMs: 10_000,
       totalTimeoutMs: 20_000,
       maxRetries: 2,
@@ -72,7 +75,14 @@ function configuration(
       corsAllowedOrigins: [],
     },
     reporting: { storagePath: './.strata-reports' },
-    jobs: { pollIntervalMs: 0, leaseSeconds: 60 },
+    jobs: {
+      pollIntervalMs: 0,
+      leaseSeconds: 60,
+      maxAttempts: 3,
+      backoffBaseMs: 1000,
+      backoffMaxMs: 60000,
+      maxConcurrency: 1,
+    },
   };
 }
 

@@ -63,6 +63,7 @@ function settings(overrides: Partial<AiSettings> = {}): AiSettings {
     model: 'a-model',
     reasoningEffort: undefined,
     maxOutputTokens: 4000,
+    maxInputTokens: 8000,
     attemptTimeoutMs: 10_000,
     totalTimeoutMs: 20_000,
     maxRetries: 0,

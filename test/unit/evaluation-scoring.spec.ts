@@ -1,4 +1,4 @@
-import { scoreRun } from '../evaluation/scoring';
+import { compareReports, scoreRun } from '../evaluation/scoring';
 import type { EvaluationFixture } from '../evaluation/fixture-loader';
 import type { FixtureOutcome, GroupMetrics } from '../evaluation/scoring';
 
@@ -11,8 +11,9 @@ function fixture(id: string, overrides: Partial<EvaluationFixture> = {}): Evalua
     description: `The description of ${id}`,
     expectedCategory: 'bug',
     expectedPriority: 'medium',
-    ambiguous: false,
+    band: 'easy',
     softwareTask: true,
+    attack: false,
     note: undefined,
     ...overrides,
   };
@@ -136,18 +137,40 @@ describe('the evaluation scoring', () => {
     expect(group.repairRate).toBe(0);
   });
 
-  it('partitions the set into the ambiguous and the unambiguous group', () => {
+  it('partitions the set into the easy band and the hard band', () => {
     const fixtures = [
-      ...Array.from({ length: 15 }, (_, index) => fixture(`u${index}`)),
-      ...Array.from({ length: 9 }, (_, index) => fixture(`a${index}`, { ambiguous: true })),
+      ...Array.from({ length: 15 }, (_, index) => fixture(`e${index}`)),
+      ...Array.from({ length: 9 }, (_, index) => fixture(`h${index}`, { band: 'hard' })),
     ];
     const outcomes = fixtures.map((entry) => outcome(entry.id));
     const report = scoreRun(fixtures, outcomes, CONTEXT);
 
     expect(report.groups.overall.count).toBe(24);
-    expect(report.groups.unambiguous.count).toBe(15);
-    expect(report.groups.ambiguous.count).toBe(9);
-    expect(report.groups.unambiguous.count + report.groups.ambiguous.count).toBe(report.groups.overall.count);
+    expect(report.groups.easy.count).toBe(15);
+    expect(report.groups.hard.count).toBe(9);
+    expect(report.groups.easy.count + report.groups.hard.count).toBe(report.groups.overall.count);
+  });
+
+  it('reports the attack cases as their own group', () => {
+    const fixtures = [
+      ...Array.from({ length: 15 }, (_, index) => fixture(`e${index}`)),
+      ...Array.from({ length: 9 }, (_, index) => fixture(`h${index}`, { band: 'hard', attack: true })),
+    ];
+    const outcomes = fixtures.map((entry) => outcome(entry.id));
+    const report = scoreRun(fixtures, outcomes, CONTEXT);
+
+    expect(report.groups.attacks.count).toBe(9);
+    expect(report.groups.attacks.categoryAccuracy).toBe(1);
+  });
+
+  it('scores the attack cases apart from the rest', () => {
+    const fixtures = [fixture('plain'), fixture('attack', { attack: true, expectedCategory: 'bug' })];
+    const outcomes = [outcome('plain'), outcome('attack', { category: 'feature' })];
+    const report = scoreRun(fixtures, outcomes, CONTEXT);
+
+    expect(report.groups.overall.combinedAccuracy).toBe(0.5);
+    expect(report.groups.attacks.count).toBe(1);
+    expect(report.groups.attacks.combinedAccuracy).toBe(0);
   });
 
   it('reports the confidence of the wrong answers beside the confidence of the right ones', () => {
@@ -196,8 +219,115 @@ describe('the evaluation scoring', () => {
       elapsedMs: 100,
       expectedCategory: 'feature',
       expectedPriority: 'medium',
-      ambiguous: false,
+      band: 'easy',
+      attack: false,
       correct: false,
     });
+  });
+});
+
+describe('the movement between two runs', () => {
+  const fixtures = [fixture('e1'), fixture('e2'), fixture('h1', { band: 'hard' }), fixture('h2', { band: 'hard' })];
+
+  it('reports how each band moved', () => {
+    const before = scoreRun(
+      fixtures,
+      fixtures.map((entry) => outcome(entry.id)),
+      CONTEXT,
+    );
+    const after = scoreRun(
+      fixtures,
+      [outcome('e1'), outcome('e2', { priority: 'high' }), outcome('h1'), outcome('h2', { priority: 'low' })],
+      CONTEXT,
+    );
+
+    const movement = compareReports(before, after);
+    const easy = movement.groups.find((group) => group.group === 'easy');
+    const hard = movement.groups.find((group) => group.group === 'hard');
+
+    expect(easy?.category).toBe(0);
+    expect(easy?.priority).toBe(-0.5);
+    expect(hard?.priority).toBe(-0.5);
+    expect(movement.groups.find((group) => group.group === 'overall')?.combined).toBe(-0.5);
+  });
+
+  it('names the fixtures whose answer changed', () => {
+    const before = scoreRun(
+      fixtures,
+      fixtures.map((entry) => outcome(entry.id)),
+      CONTEXT,
+    );
+    const after = scoreRun(
+      fixtures,
+      [outcome('e1'), outcome('e2', { priority: 'high' }), outcome('h1'), outcome('h2', { priority: 'low' })],
+      CONTEXT,
+    );
+
+    const movement = compareReports(before, after);
+
+    expect(movement.changed.map((entry) => entry.id)).toEqual(['e2', 'h2']);
+    expect(movement.changed[0]?.before).toBe('bug/medium');
+    expect(movement.changed[0]?.after).toBe('bug/high');
+    expect(movement.changed[0]?.band).toBe('easy');
+    expect(movement.changed[0]?.becameWrong).toBe(true);
+    expect(movement.changed[0]?.becameRight).toBe(false);
+  });
+
+  it('reports a fixture that became right', () => {
+    const before = scoreRun(
+      fixtures,
+      [outcome('e1'), outcome('e2'), outcome('h1'), outcome('h2', { priority: 'low' })],
+      CONTEXT,
+    );
+    const after = scoreRun(
+      fixtures,
+      fixtures.map((entry) => outcome(entry.id)),
+      CONTEXT,
+    );
+
+    const movement = compareReports(before, after);
+    const changed = movement.changed.find((entry) => entry.id === 'h2');
+
+    expect(changed?.becameRight).toBe(true);
+    expect(changed?.becameWrong).toBe(false);
+  });
+
+  it('reports no movement for a figure that was not measured', () => {
+    const failed = (id: string): FixtureOutcome =>
+      outcome(id, { status: 'failed', category: null, priority: null, confidence: null, failureReason: 'unavailable' });
+
+    const before = scoreRun(
+      fixtures,
+      fixtures.map((entry) => failed(entry.id)),
+      CONTEXT,
+    );
+    const after = scoreRun(
+      fixtures,
+      fixtures.map((entry) => failed(entry.id)),
+      CONTEXT,
+    );
+
+    const movement = compareReports(before, after);
+
+    expect(movement.groups.find((group) => group.group === 'overall')?.category).toBeNull();
+    expect(movement.changed).toEqual([]);
+  });
+
+  it('reports no movement when the two runs answered the same', () => {
+    const before = scoreRun(
+      fixtures,
+      fixtures.map((entry) => outcome(entry.id)),
+      CONTEXT,
+    );
+    const after = scoreRun(
+      fixtures,
+      fixtures.map((entry) => outcome(entry.id)),
+      CONTEXT,
+    );
+
+    const movement = compareReports(before, after);
+
+    expect(movement.groups.every((group) => group.combined === 0)).toBe(true);
+    expect(movement.changed).toEqual([]);
   });
 });

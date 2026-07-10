@@ -47,6 +47,7 @@ describe('the job answer', () => {
           name: 'draw',
           state: 'done',
           output: { reportId: 'a4c1e2d3-4444-5555-6666-777788889999' },
+          failureReason: null,
           startedAt: new Date('2026-10-28T08:00:01.000Z'),
           finishedAt: new Date('2026-10-28T08:00:01.500Z'),
         },
@@ -59,6 +60,7 @@ describe('the job answer', () => {
         position: 1,
         name: 'draw',
         state: 'done',
+        failureReason: null,
         finishedAt: '2026-10-28T08:00:01.500Z',
       },
     ]);
