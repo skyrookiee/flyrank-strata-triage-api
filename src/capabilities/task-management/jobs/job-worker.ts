@@ -5,6 +5,7 @@ import { CONFIGURATION } from '../../service-runtime/configuration/configuration
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
+import { fromStoredReport, toReportData } from '../reporting/report-data';
 import type { Job, JobResult } from './job';
 import { backoffMs } from './job-backoff';
 import { JobRepository } from './job.repository';
@@ -137,13 +138,15 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async runReportJob(job: Job): Promise<JobResult> {
-    const drawn = await this.step(job, 1, 'draw', toDrawnDocument, async () => {
-      const data = await this.maker.read(job.ownerId);
-
-      return this.maker.draw(data);
+    const stored = await this.step(job, 1, 'read', fromStoredReport, async () => {
+      return this.maker.readStored(job.ownerId);
     });
 
-    const reportId = await this.step(job, 2, 'record', toReportId, async () => {
+    const drawn = await this.step(job, 2, 'draw', toDrawnDocument, async () => {
+      return this.maker.draw(toReportData(stored));
+    });
+
+    const reportId = await this.step(job, 3, 'record', toReportId, async () => {
       const registration = await this.maker.record(job.ownerId, job.payload.kind, job.payload.force, drawn);
 
       return registration.report.id;

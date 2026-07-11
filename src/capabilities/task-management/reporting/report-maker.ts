@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { parseUsageWindow, resolveWindow } from '../../ai-triage/usage/usage-window';
-import type { ReportData } from './report-data';
-import { toReportData } from './report-data';
 import { ReportAggregateRepository } from './report-aggregate.repository';
 import { ReportFileStore } from './report-file-store';
 import { REPORT_RENDERER } from './report-renderer';
 import type { ReportRenderer } from './report-renderer';
 import type { ReportKind } from './report';
+import type { ReportData, StoredReport } from './report-data';
+import { toReportData } from './report-data';
 import { ReportRepository } from './report.repository';
 import type { ReportRegistration } from './report.repository';
 
@@ -21,11 +21,20 @@ export class ReportMaker {
   ) {}
 
   async read(ownerId: string): Promise<ReportData> {
+    return toReportData(await this.readStored(ownerId));
+  }
+
+  async readStored(ownerId: string): Promise<StoredReport> {
     const now = new Date();
     const window = resolveWindow(parseUsageWindow({}), now);
-    const aggregate = await this.aggregates.aggregate(ownerId, window.from, window.to);
+    const row = await this.aggregates.aggregate(ownerId, window.from, window.to);
 
-    return toReportData(aggregate, { generatedAt: now, periodFrom: window.from, periodTo: window.to });
+    return {
+      row,
+      generatedAt: now.toISOString(),
+      periodFrom: window.from.toISOString(),
+      periodTo: window.to.toISOString(),
+    };
   }
 
   async draw(data: ReportData): Promise<DrawnDocument> {

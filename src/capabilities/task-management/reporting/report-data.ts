@@ -45,6 +45,13 @@ export interface ReportData extends ReportPeriod {
   readonly aggregate: ReportAggregate;
 }
 
+export interface StoredReport {
+  readonly row: ReportAggregateRow;
+  readonly generatedAt: string;
+  readonly periodFrom: string;
+  readonly periodTo: string;
+}
+
 export type ReportTotalsRow = UsageRow;
 
 export interface ReportDayRow {
@@ -107,8 +114,70 @@ export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
   };
 }
 
-export function toReportData(aggregate: ReportAggregate, period: ReportPeriod): ReportData {
-  return { ...period, aggregate };
+export function toReportData(stored: StoredReport): ReportData {
+  return {
+    generatedAt: new Date(stored.generatedAt),
+    periodFrom: new Date(stored.periodFrom),
+    periodTo: new Date(stored.periodTo),
+    aggregate: toReportAggregate(stored.row),
+  };
+}
+
+export function fromStoredReport(value: unknown): StoredReport | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+
+  const stored = value as {
+    row?: unknown;
+    generatedAt?: unknown;
+    periodFrom?: unknown;
+    periodTo?: unknown;
+  };
+
+  if (typeof stored.row !== 'object' || stored.row === null || Array.isArray(stored.row)) {
+    return null;
+  }
+
+  const row = stored.row as {
+    totals?: unknown;
+    breakdown?: unknown;
+    top_categories?: unknown;
+    entries?: unknown;
+  };
+
+  if (
+    typeof row.totals !== 'object' ||
+    row.totals === null ||
+    !Array.isArray(row.breakdown) ||
+    !Array.isArray(row.top_categories) ||
+    !Array.isArray(row.entries)
+  ) {
+    return null;
+  }
+
+  const generatedAt = asMoment(stored.generatedAt);
+  const periodFrom = asMoment(stored.periodFrom);
+  const periodTo = asMoment(stored.periodTo);
+
+  if (generatedAt === null || periodFrom === null || periodTo === null) {
+    return null;
+  }
+
+  return {
+    row: stored.row as ReportAggregateRow,
+    generatedAt,
+    periodFrom,
+    periodTo,
+  };
+}
+
+function asMoment(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  return Number.isNaN(new Date(value).getTime()) ? null : value;
 }
 
 function toDate(value: string): Date {
