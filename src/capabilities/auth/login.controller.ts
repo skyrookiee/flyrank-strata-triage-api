@@ -7,10 +7,10 @@ import { bodyValidation } from '../service-runtime/errors/validation.pipe';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { LoginCommand } from './login/login.command';
 import { loginRequest } from './login/login-request';
-import { PUBLIC_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
-import { loginRequestSchema, tokenSchema } from './openapi/auth-schemas';
+import { CREDENTIAL_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import { loginRequestSchema, sessionSchema } from './openapi/auth-schemas';
 import type { LoginRequest } from './login/login-request';
-import type { IssuedToken } from './tokens/token.service';
+import type { IssuedSession } from './session';
 
 @Controller('auth')
 export class LoginController implements OnModuleInit {
@@ -24,14 +24,17 @@ export class LoginController implements OnModuleInit {
   }
 
   @PublicRoute()
-  @ApiOperation({ summary: 'Exchange a credential for a token.' })
+  @ApiOperation({ summary: 'Exchange a credential for a session.' })
   @ApiBody({ schema: loginRequestSchema })
   @ApiResponses(
-    responses({ status: 200, description: 'The token that was issued.', schema: tokenSchema }, PUBLIC_ERROR_CODES),
+    responses(
+      { status: 200, description: 'The session that was issued.', schema: sessionSchema },
+      CREDENTIAL_ERROR_CODES,
+    ),
   )
   @Post('login')
   @HttpCode(200)
-  async login(@Body(bodyValidation(loginRequest)) body: LoginRequest): Promise<IssuedToken> {
+  async login(@Body(bodyValidation(loginRequest)) body: LoginRequest): Promise<IssuedSession> {
     return this.commandBus.execute(new LoginCommand(body.email, body.password));
   }
 }

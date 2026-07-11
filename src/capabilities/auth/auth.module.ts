@@ -16,14 +16,18 @@ import { AttemptLimiter } from './limits/attempt-limiter';
 import { LoginHandler } from './login/login.handler';
 import { LoginController } from './login.controller';
 import { PasswordService } from './password/password.service';
+import { RefreshHandler } from './refresh/refresh.handler';
+import { RefreshController } from './refresh.controller';
 import { RegistrationController } from './registration.controller';
+import { RefreshTokenRepository } from './tokens/refresh-token.repository';
+import { RefreshTokenService } from './tokens/refresh-token.service';
 import { TokenModule } from './tokens/token.module';
 
 registerManagedEntity(Account);
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ConfigurationModule, ServiceRuntimeModule, TokenModule],
-  controllers: [RegistrationController, LoginController, CurrentAccountController],
+  controllers: [RegistrationController, LoginController, CurrentAccountController, RefreshController],
   providers: [
     UserRepository,
     PasswordService,
@@ -39,6 +43,9 @@ registerManagedEntity(Account);
     RegisterAccountHandler,
     LoginHandler,
     CurrentAccountHandler,
+    RefreshTokenRepository,
+    RefreshTokenService,
+    RefreshHandler,
     { provide: APP_GUARD, useClass: AuthenticationGuard },
   ],
   exports: [UserRepository, PasswordService],

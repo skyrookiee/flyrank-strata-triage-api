@@ -1,7 +1,7 @@
 import { Command } from '@nestjs/cqrs';
-import type { IssuedToken } from '../tokens/token.service';
+import type { IssuedSession } from '../session';
 
-export class LoginCommand extends Command<IssuedToken> {
+export class LoginCommand extends Command<IssuedSession> {
   constructor(
     public readonly email: string,
     public readonly password: string,

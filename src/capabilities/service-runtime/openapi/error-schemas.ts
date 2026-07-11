@@ -31,6 +31,13 @@ export const PROTECTED_ERROR_CODES = ['unauthorized', 'validation_failed', 'rate
 
 export const PUBLIC_ERROR_CODES = ['validation_failed', 'rate_limited', 'internal_error'] as const;
 
+export const CREDENTIAL_ERROR_CODES = [
+  'validation_failed',
+  'invalid_credentials',
+  'rate_limited',
+  'internal_error',
+] as const;
+
 export function errorResponses(codes: readonly ErrorCode[]): ApiResponseOptions[] {
   const seen = new Set<number>();
   const responses: ApiResponseOptions[] = [];

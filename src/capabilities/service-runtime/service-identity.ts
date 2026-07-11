@@ -9,7 +9,12 @@ export const API_PREFIX = 'api/v1';
 
 export const ROUTE_GROUPS: Record<string, readonly string[]> = {
   public: [`GET /${API_PREFIX}`, `GET /${API_PREFIX}/health`, `GET /${API_PREFIX}/health/ready`],
-  authentication: [`POST /${API_PREFIX}/auth/register`, `POST /${API_PREFIX}/auth/login`, `GET /${API_PREFIX}/auth/me`],
+  authentication: [
+    `POST /${API_PREFIX}/auth/register`,
+    `POST /${API_PREFIX}/auth/login`,
+    `GET /${API_PREFIX}/auth/me`,
+    `POST /${API_PREFIX}/auth/refresh`,
+  ],
   tasks: [
     `GET /${API_PREFIX}/tasks`,
     `POST /${API_PREFIX}/tasks`,

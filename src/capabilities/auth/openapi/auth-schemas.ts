@@ -37,3 +37,27 @@ export const tokenSchema: SchemaObject = {
     expiresIn: { type: 'integer', example: 3600, description: 'The lifetime of the token, in seconds.' },
   },
 };
+
+export const sessionSchema: SchemaObject = {
+  type: 'object',
+  required: ['accessToken', 'tokenType', 'expiresIn', 'refreshToken', 'refreshTokenExpiresIn'],
+  properties: {
+    accessToken: { type: 'string', description: 'The credential every protected route is called with.' },
+    tokenType: { type: 'string', example: 'Bearer' },
+    expiresIn: { type: 'integer', example: 900, description: 'The lifetime of the access token, in seconds.' },
+    refreshToken: { type: 'string', description: 'The credential that exchanges for a fresh access token.' },
+    refreshTokenExpiresIn: {
+      type: 'integer',
+      example: 604800,
+      description: 'The lifetime of the refresh token, in seconds.',
+    },
+  },
+};
+
+export const refreshRequestSchema: SchemaObject = {
+  type: 'object',
+  required: ['refreshToken'],
+  properties: {
+    refreshToken: { type: 'string', description: 'The refresh token the login endpoint issued.' },
+  },
+};
