@@ -62,6 +62,7 @@ function answerBody(content: string): string {
 
 function request(): ProviderRequest {
   return {
+    kind: 'classification',
     systemPrompt: 'the system instructions',
     userPrompt: 'the task text',
     model: 'a-model',

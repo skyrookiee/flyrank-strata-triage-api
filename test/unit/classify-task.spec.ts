@@ -1,4 +1,6 @@
 import type { EntityManager } from 'typeorm';
+import type { PinoLogger } from 'nestjs-pino';
+import { RecordingLogger } from '../support/recording-logger';
 import type { AttemptStore, ClassificationAttempt } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import type {
   ClassificationOperation,
@@ -141,6 +143,7 @@ function aHandler(found: boolean): {
       application,
       dataSource as never,
       new RateLimiter(20),
+      new RecordingLogger() as unknown as PinoLogger,
     ),
     dataSource,
     operation,

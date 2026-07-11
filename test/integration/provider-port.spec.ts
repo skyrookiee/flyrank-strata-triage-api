@@ -8,6 +8,7 @@ import { ProviderTestingModule } from '../support/provider-testing.module';
 
 function aRequest(overrides: Partial<ProviderRequest> = {}): ProviderRequest {
   return {
+    kind: 'classification',
     systemPrompt: 'the instructions',
     userPrompt: 'the task text',
     model: 'strata-model',

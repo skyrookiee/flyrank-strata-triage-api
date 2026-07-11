@@ -2,6 +2,8 @@ import { Logger } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { DataSource } from 'typeorm';
+import type { PinoLogger } from 'nestjs-pino';
+import { RecordingLogger } from '../support/recording-logger';
 import type { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import type { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
 import type { DecisionOperation } from '../../src/capabilities/ai-triage/decision/decision-operation';
@@ -103,6 +105,7 @@ function refusalFor(route: TaskRoute): (() => Promise<unknown>) | undefined {
         {} as unknown as ClassificationApplication,
         {} as unknown as DataSource,
         new RateLimiter(20),
+        new RecordingLogger() as unknown as PinoLogger,
       ).execute(new ClassifyTaskCommand(OWNER, TASK_ID)),
     'GET /api/v1/tasks/{id}/classifications': () =>
       new ListTaskClassificationsHandler(repository, {} as unknown as AttemptStore).execute(
@@ -192,6 +195,7 @@ describe('the task ownership isolation', () => {
         {} as unknown as ClassificationApplication,
         {} as unknown as DataSource,
         limiter,
+        new RecordingLogger() as unknown as PinoLogger,
       )
         .execute(new ClassifyTaskCommand(OWNER, TASK_ID))
         .then(

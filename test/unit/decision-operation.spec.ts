@@ -49,10 +49,12 @@ function configuration(
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      refreshTokenExpiresInSeconds: 900,
       maxFailedAttempts: 5,
       failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
+      mode: 'remote',
       baseUrl: 'https://provider.example/v1',
       apiKey: 'a-provider-credential',
       model: 'a-model',
@@ -183,6 +185,7 @@ describe('the decision operation', () => {
     expect(request?.userPrompt).not.toContain('{{question}}');
     expect(request?.userPrompt).not.toContain('{{title}}');
     expect(request?.userPrompt).not.toContain('{{description}}');
+    expect(request?.kind).toBe('decision');
   });
 
   it('records the version of the prompt asset it used', async () => {

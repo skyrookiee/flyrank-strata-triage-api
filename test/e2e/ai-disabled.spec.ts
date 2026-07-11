@@ -14,6 +14,21 @@ interface TaskBody {
   readonly id: string;
 }
 
+interface ClassificationBody {
+  readonly classification: {
+    readonly category: string;
+    readonly priority: string;
+    readonly confidence: number;
+    readonly reason: string;
+    readonly model: string;
+    readonly status: string;
+  };
+  readonly task: {
+    readonly category: string | null;
+    readonly priority: string | null;
+  };
+}
+
 interface ErrorBody {
   readonly statusCode: number;
   readonly code: string;
@@ -54,19 +69,42 @@ describe('the capability switched off', () => {
     return response.body as TaskBody;
   }
 
-  it('refuses a classification with the disabled code and asks the provider for nothing', async () => {
+  it('answers a classification with the deterministic fallback and asks the provider for nothing', async () => {
     const task = await createTask();
 
     const response = await request(application().app.getHttpServer())
       .post(`${TASKS}/${task.id}/classify`)
       .set('authorization', credentialOf(owner));
-    const body = response.body as ErrorBody;
+    const body = response.body as ClassificationBody;
 
-    expect(response.status).toBe(503);
-    expect(body.code).toBe('ai_disabled');
-    expect(body.message).toBe('The AI capability is disabled.');
-    expect(body.details).toBeNull();
+    expect(response.status).toBe(200);
+    expect(body.classification.category).toBe('other');
+    expect(body.classification.priority).toBe('medium');
+    expect(body.classification.confidence).toBe(0);
+    expect(body.classification.reason).toBe('The AI capability is disabled: no model was asked.');
+    expect(body.classification.model).toBe('');
+    expect(body.classification.status).toBe('success');
+    expect(body.task.category).toBe('other');
+    expect(body.task.priority).toBe('medium');
     expect(application().provider.requests()).toHaveLength(0);
+  });
+
+  it('records the fallback as an attempt in the history', async () => {
+    const task = await createTask();
+
+    await request(application().app.getHttpServer())
+      .post(`${TASKS}/${task.id}/classify`)
+      .set('authorization', credentialOf(owner));
+
+    const response = await request(application().app.getHttpServer())
+      .get(`${TASKS}/${task.id}/classifications`)
+      .set('authorization', credentialOf(owner));
+    const body = response.body as { items: { model: string; reason: string }[]; total: number };
+
+    expect(response.status).toBe(200);
+    expect(body.total).toBe(1);
+    expect(body.items[0]?.model).toBe('');
+    expect(body.items[0]?.reason).toBe('The AI capability is disabled: no model was asked.');
   });
 
   it('refuses a decision with the disabled code and asks the provider for nothing', async () => {
@@ -83,14 +121,14 @@ describe('the capability switched off', () => {
     expect(application().provider.requests()).toHaveLength(0);
   });
 
-  it('refuses a classification of an identifier that does not exist with the same code', async () => {
+  it('answers a classification of an identifier that does not exist with the not-found code', async () => {
     const response = await request(application().app.getHttpServer())
       .post(`${TASKS}/${UNKNOWN_ID}/classify`)
       .set('authorization', credentialOf(owner));
     const body = response.body as ErrorBody;
 
-    expect(response.status).toBe(503);
-    expect(body.code).toBe('ai_disabled');
+    expect(response.status).toBe(404);
+    expect(body.code).toBe('task_not_found');
     expect(application().provider.requests()).toHaveLength(0);
   });
 

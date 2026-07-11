@@ -58,6 +58,7 @@ class ScriptedTransport {
 function settings(overrides: Partial<AiSettings> = {}): AiSettings {
   return {
     enabled: true,
+    mode: 'remote',
     baseUrl: 'https://provider.example/v1',
     apiKey: CREDENTIAL,
     model: 'a-model',
@@ -75,6 +76,7 @@ function settings(overrides: Partial<AiSettings> = {}): AiSettings {
 
 function request(overrides: Partial<ProviderRequest> = {}): ProviderRequest {
   return {
+    kind: 'classification',
     systemPrompt: 'the system instructions',
     userPrompt: 'the task text',
     model: 'a-model',

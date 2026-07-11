@@ -8,6 +8,8 @@ const WRITE_ROUTES = PUBLISHED_ROUTES.filter(
   (route) => route.method === 'POST' || route.method === 'PUT' || route.method === 'PATCH',
 );
 
+const TASKS = PUBLISHED_ROUTES.find((route) => route.method === 'POST' && route.path === '/api/v1/tasks');
+
 interface ErrorBody {
   readonly code: string;
 }
@@ -19,8 +21,8 @@ function aBodyOf(bytes: number): string {
 describe('the bound on the size of a body', () => {
   const started = registerTaskApplication();
 
-  it('holds eleven write routes', () => {
-    expect(WRITE_ROUTES).toHaveLength(11);
+  it('holds thirteen write routes', () => {
+    expect(WRITE_ROUTES).toHaveLength(13);
   });
 
   it('refuses every oversized body for its size', async () => {
@@ -56,7 +58,11 @@ describe('the bound on the size of a body', () => {
   });
 
   it('refuses an oversized task for its size rather than for its content', async () => {
-    const created = await callRoute(started().server, WRITE_ROUTES[2] as (typeof WRITE_ROUTES)[number], {
+    if (TASKS === undefined) {
+      throw new Error('the inventory does not publish the route that creates a task');
+    }
+
+    const created = await callRoute(started().server, TASKS, {
       body: aBodyOf(LIMIT + 1),
     });
     const body = created.body as ErrorBody;

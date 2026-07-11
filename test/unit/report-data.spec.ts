@@ -1,4 +1,8 @@
-import { toReportAggregate, toReportData } from '../../src/capabilities/task-management/reporting/report-data';
+import {
+  fromStoredReport,
+  toReportAggregate,
+  toReportData,
+} from '../../src/capabilities/task-management/reporting/report-data';
 import type { ReportAggregateRow } from '../../src/capabilities/task-management/reporting/report-data';
 
 const ROW: ReportAggregateRow = {
@@ -139,15 +143,37 @@ describe('the report data', () => {
   });
 
   it('keeps the period with the aggregate the renderer draws', () => {
-    const data = toReportData(toReportAggregate(ROW), {
-      generatedAt: new Date('2026-10-20T12:00:00.000Z'),
-      periodFrom: new Date('2026-09-20T12:00:00.000Z'),
-      periodTo: new Date('2026-10-20T12:00:00.000Z'),
+    const data = toReportData({
+      row: ROW,
+      generatedAt: '2026-10-20T12:00:00.000Z',
+      periodFrom: '2026-09-20T12:00:00.000Z',
+      periodTo: '2026-10-20T12:00:00.000Z',
     });
 
     expect(data.generatedAt.toISOString()).toBe('2026-10-20T12:00:00.000Z');
     expect(data.periodFrom.toISOString()).toBe('2026-09-20T12:00:00.000Z');
     expect(data.periodTo.toISOString()).toBe('2026-10-20T12:00:00.000Z');
     expect(data.aggregate.totals.attempts).toBe(6);
+  });
+
+  it('reads the stored data back, and refuses what it cannot read', () => {
+    const stored = {
+      row: ROW,
+      generatedAt: '2026-10-20T12:00:00.000Z',
+      periodFrom: '2026-09-20T12:00:00.000Z',
+      periodTo: '2026-10-20T12:00:00.000Z',
+    };
+
+    const read = fromStoredReport(JSON.parse(JSON.stringify(stored)) as unknown);
+
+    expect(read?.row).toEqual(ROW);
+    expect(read?.generatedAt).toBe('2026-10-20T12:00:00.000Z');
+
+    expect(fromStoredReport(null)).toBeNull();
+    expect(fromStoredReport('a moment')).toBeNull();
+    expect(fromStoredReport({ ...stored, row: null })).toBeNull();
+    expect(fromStoredReport({ ...stored, row: { totals: {} } })).toBeNull();
+    expect(fromStoredReport({ ...stored, generatedAt: 'not a moment' })).toBeNull();
+    expect(fromStoredReport({ ...stored, periodFrom: 42 })).toBeNull();
   });
 });

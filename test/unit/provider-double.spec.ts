@@ -4,6 +4,7 @@ import { DeterministicProviderDouble, UnstubbedProviderError } from '../support/
 
 function aRequest(overrides: Partial<ProviderRequest> = {}): ProviderRequest {
   return {
+    kind: 'classification',
     systemPrompt: 'the instructions',
     userPrompt: 'the task text',
     model: 'strata-model',
@@ -62,13 +63,14 @@ describe('the deterministic provider double', () => {
     expect(recorded?.timeoutMs).toBe(1234);
   });
 
-  it('holds no credential, no base URL and no member beyond the six the request defines', async () => {
+  it('holds no credential, no base URL and no member beyond the seven the request defines', async () => {
     provider.scriptResult({ text: 'the answer', usage: {} });
 
     await provider.complete(aRequest());
 
     const [recorded] = provider.requests();
     expect(Object.keys(recorded ?? {}).sort()).toEqual([
+      'kind',
       'maxOutputTokens',
       'model',
       'reasoningEffort',

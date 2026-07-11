@@ -25,6 +25,7 @@ function providerSettings(): AiSettings {
 
   return {
     enabled: true,
+    mode: 'remote',
     baseUrl,
     apiKey,
     model,
@@ -56,6 +57,7 @@ function messageOf(error: unknown): string {
 async function askTheProvider(adapter: ProviderAdapter, brief: string): Promise<ProviderAnswer> {
   const effort = effortOf();
   const answer = await adapter.complete({
+    kind: 'code',
     systemPrompt: REMATCH_SYSTEM_PROMPT,
     userPrompt: brief,
     model: process.env['OPENAI_MODEL'] as string,

@@ -115,7 +115,7 @@ describe('the retry of a failing job', () => {
     expect(await worker.runOnce()).toBe(true);
 
     const failed = await fixture.jobs.findById(owner, id);
-    const failedStep = failed?.steps.find((candidate) => candidate.position === 1);
+    const failedStep = failed?.steps.find((candidate) => candidate.name === 'draw');
 
     expect(failedStep?.state).toBe('failed');
     expect(failedStep?.failureReason).toBe('the document could not be drawn the first time');
@@ -125,7 +125,7 @@ describe('the retry of a failing job', () => {
     expect(await worker.runOnce()).toBe(true);
 
     const finished = await fixture.jobs.findById(owner, id);
-    const step = finished?.steps.find((candidate) => candidate.position === 1);
+    const step = finished?.steps.find((candidate) => candidate.name === 'draw');
 
     expect(finished?.state).toBe('done');
     expect(finished?.attempts).toBe(2);

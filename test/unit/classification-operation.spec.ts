@@ -8,7 +8,7 @@ import type {
 } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { toAiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
-import { AiDisabledError, AiRequestTooLargeError } from '../../src/capabilities/service-runtime/errors/service-error';
+import { AiRequestTooLargeError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../src/capabilities/task-management/domain/task-values';
 import { DeterministicProviderDouble, UnstubbedProviderError } from '../support/deterministic-provider-double';
 
@@ -79,10 +79,12 @@ function configuration(
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      refreshTokenExpiresInSeconds: 900,
       maxFailedAttempts: 5,
       failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
+      mode: 'remote',
       baseUrl: 'https://provider.example/v1',
       apiKey: 'a-provider-credential',
       model: 'a-model',
@@ -255,7 +257,9 @@ describe('the classification operation', () => {
     expect(request.model).toBe('a-model');
     expect(request.reasoningEffort).toBe('medium');
     expect(request.maxOutputTokens).toBe(4000);
+    expect(request.kind).toBe('classification');
     expect(Object.keys(request).sort()).toEqual([
+      'kind',
       'maxOutputTokens',
       'model',
       'reasoningEffort',
@@ -566,10 +570,47 @@ describe('the confidence', () => {
 });
 
 describe('the kill switch', () => {
-  it('refuses the work before any provider request', async () => {
+  it('answers with the deterministic fallback before any provider request', async () => {
     const { operation, double } = aHarness({ enabled: false });
 
-    await expect(operation.classify(aRequest())).rejects.toThrow(AiDisabledError);
+    const outcome = await operation.classify(aRequest());
+
     expect(double.requests()).toHaveLength(0);
+    expect(outcome.status).toBe('success');
+    expect(outcome.repairCount).toBe(0);
+  });
+
+  it('names no model, because no model was asked', async () => {
+    const { operation } = aHarness({ enabled: false });
+
+    const outcome = await operation.classify(aRequest());
+
+    expect(outcome.model).toBe('');
+    expect(outcome.durationMs).toBe(0);
+  });
+
+  it('gives the same answer every time', async () => {
+    const first = await aHarness({ enabled: false }).operation.classify(aRequest());
+    const second = await aHarness({ enabled: false }).operation.classify(aRequest());
+
+    expect(first).toEqual(second);
+  });
+
+  it('carries the five result members of the fallback', async () => {
+    const { operation } = aHarness({ enabled: false });
+
+    const outcome = await operation.classify(aRequest());
+
+    if (outcome.status === 'failed') {
+      throw new Error('the work failed');
+    }
+
+    expect(outcome.result).toEqual({
+      category: 'other',
+      priority: 'medium',
+      confidence: 0,
+      reason: 'The AI capability is disabled: no model was asked.',
+      suggestedLabels: [],
+    });
   });
 });

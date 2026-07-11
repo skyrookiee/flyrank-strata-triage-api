@@ -31,6 +31,7 @@ const INVALID_ANSWER = JSON.stringify({
 
 function aRequest(): ProviderRequest {
   return {
+    kind: 'classification',
     systemPrompt: 'the instructions',
     userPrompt: 'the task text',
     model: 'strata-model',

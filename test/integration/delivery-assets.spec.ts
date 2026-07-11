@@ -87,6 +87,7 @@ describe('the deployment definition', () => {
 
     expect(environment).toContain('- DATABASE_PASSWORD');
     expect(environment).toContain('- JWT_SECRET');
+    expect(environment).toContain('- AI_PROVIDER');
     expect(environment).not.toContain('- TEST_DATABASE_NAME');
     expect(environment).not.toContain('- LIVE_PROVIDER_TESTS');
   });

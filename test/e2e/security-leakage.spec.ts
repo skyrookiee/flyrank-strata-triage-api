@@ -12,6 +12,8 @@ import type { AiResponse } from '../support/ai-suite';
                
    
 
+process.env['LOG_LEVEL'] = 'info';
+
 const SENTINEL = 'SENTINEL-PROVIDER-PAYLOAD-9f3a';
 
 const TASKS = '/api/v1/tasks';
@@ -172,7 +174,12 @@ describe('the leakage sweep', () => {
     suite().switchCapability(false);
 
     failed.push(
-      record(await suite().call('post', `${TASKS}/${taskId}/classify`, { authorization: caller.authorization })),
+      record(
+        await suite().call('post', `${TASKS}/${taskId}/decisions`, {
+          authorization: caller.authorization,
+          body: { question: 'Is this a defect rather than a feature request?' },
+        }),
+      ),
     );
 
     suite().switchCapability(true);

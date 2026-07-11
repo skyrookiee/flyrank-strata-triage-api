@@ -3,6 +3,7 @@ import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-
 import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
 import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
+import { toReportAggregate } from '../../src/capabilities/task-management/reporting/report-data';
 import { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';
 import { buildTestDataSource } from '../support/database';
 
@@ -99,7 +100,7 @@ describe('the report aggregate', () => {
     await anAttempt(task, { status: 'failed', durationMs: 300, createdAt: '2026-10-11T12:00:00.000Z' });
 
     const totals = await usage.execute(new UsageQuery(owner, { from: FROM, to: TO }));
-    const aggregate = await report.aggregate(owner, FROM, TO);
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
 
     expect(aggregate.totals).toEqual(totals.totals);
   });
@@ -112,7 +113,7 @@ describe('the report aggregate', () => {
     await anAttempt(task, { status: 'success', createdAt: '2026-10-10T23:59:59.000Z' });
     await anAttempt(task, { status: 'success', createdAt: '2026-10-11T00:00:00.000Z' });
 
-    const breakdown = (await report.aggregate(owner, FROM, TO)).breakdown;
+    const breakdown = toReportAggregate(await report.aggregate(owner, FROM, TO)).breakdown;
 
     expect(breakdown).toHaveLength(2);
     expect(breakdown[0]?.day).toBe('2026-10-10');
@@ -129,7 +130,7 @@ describe('the report aggregate', () => {
     await anAttempt(task, { status: 'success', category: 'bug', createdAt: '2026-10-10T11:00:00.000Z' });
     await anAttempt(task, { status: 'success', category: 'chore', createdAt: '2026-10-10T12:00:00.000Z' });
 
-    const categories = (await report.aggregate(owner, FROM, TO)).topCategories;
+    const categories = toReportAggregate(await report.aggregate(owner, FROM, TO)).topCategories;
 
     expect(categories[0]?.category).toBe('bug');
     expect(categories[0]?.attempts).toBe(2);
@@ -143,7 +144,7 @@ describe('the report aggregate', () => {
     await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
     await anAttempt(task, { status: 'success', createdAt: '2026-10-12T10:00:00.000Z' });
 
-    const rows = (await report.aggregate(owner, FROM, TO)).entries;
+    const rows = toReportAggregate(await report.aggregate(owner, FROM, TO)).entries;
 
     expect(rows).toHaveLength(2);
     expect(rows[0]?.createdAt.toISOString()).toBe('2026-10-12T10:00:00.000Z');
@@ -160,7 +161,7 @@ describe('the report aggregate', () => {
     await anAttempt(ownerTask, { status: 'success', createdAt: '2026-10-14T10:00:00.000Z' });
     await anAttempt(otherTask, { status: 'success', createdAt: '2026-10-14T11:00:00.000Z' });
 
-    const aggregate = await report.aggregate(owner, FROM, TO);
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
 
     expect(aggregate.totals.attempts).toBe(1);
     expect(aggregate.entries).toHaveLength(1);
@@ -174,7 +175,7 @@ describe('the report aggregate', () => {
     await anAttempt(task, { status: 'success', createdAt: '2026-10-26T10:00:00.000Z' });
     await anAttempt(task, { status: 'success', createdAt: '2026-10-15T10:00:00.000Z' });
 
-    const aggregate = await report.aggregate(owner, FROM, TO);
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
 
     expect(aggregate.totals.attempts).toBe(1);
     expect(aggregate.entries).toHaveLength(1);
@@ -183,7 +184,7 @@ describe('the report aggregate', () => {
   it('reports an account with no attempt as zeroed totals and empty lists', async () => {
     const owner = await anAccount('report-empty@example.com');
 
-    const aggregate = await report.aggregate(owner, FROM, TO);
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
 
     expect(aggregate.totals.attempts).toBe(0);
     expect(aggregate.totals.inputTokens).toBe(0);

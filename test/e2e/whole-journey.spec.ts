@@ -142,15 +142,24 @@ describe('the whole journey over HTTP', () => {
 
     at('step 2', 'the login answers 200', loggedIn.status, 200);
 
-    const issued = loggedIn.body as { accessToken: string; tokenType: string; expiresIn: number };
+    const issued = loggedIn.body as {
+      accessToken: string;
+      tokenType: string;
+      expiresIn: number;
+      refreshToken: string;
+      refreshTokenExpiresIn: number;
+    };
 
-    at('step 2', 'the login body carries the three members', Object.keys(issued).sort(), [
+    at('step 2', 'the login body carries the five members', Object.keys(issued).sort(), [
       'accessToken',
       'expiresIn',
+      'refreshToken',
+      'refreshTokenExpiresIn',
       'tokenType',
     ]);
     at('step 2', 'the token type is Bearer', issued.tokenType, 'Bearer');
     at('step 2', 'the token expires', issued.expiresIn > 0, true);
+    at('step 2', 'the refresh token is not the access token', issued.refreshToken !== issued.accessToken, true);
 
     const authorization = `Bearer ${issued.accessToken}`;
 

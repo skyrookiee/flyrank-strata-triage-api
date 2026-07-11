@@ -37,6 +37,7 @@ describe('the settings of the AI capability', () => {
 
     expect(settings).toEqual({
       enabled: true,
+      mode: 'remote',
       baseUrl: PROVIDER_ENDPOINT,
       apiKey: PROVIDER_CREDENTIAL,
       model: PROVIDER_MODEL,
@@ -78,5 +79,11 @@ describe('the settings of the AI capability', () => {
     const settings = toAiSettings(parseConfiguration(environment({ AI_ENABLED: 'false' })));
 
     expect(settings.enabled).toBe(false);
+  });
+
+  it('carries the selected provider', () => {
+    const settings = toAiSettings(parseConfiguration(environment({ AI_PROVIDER: 'stub' })));
+
+    expect(settings.mode).toBe('stub');
   });
 });

@@ -23,7 +23,13 @@ describe('the service over HTTP', () => {
       documentation: 'docs/openapi.json',
       routeGroups: {
         public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready'],
-        authentication: ['POST /api/v1/auth/register', 'POST /api/v1/auth/login', 'GET /api/v1/auth/me'],
+        authentication: [
+          'POST /api/v1/auth/register',
+          'POST /api/v1/auth/login',
+          'GET /api/v1/auth/me',
+          'POST /api/v1/auth/refresh',
+          'POST /api/v1/auth/logout',
+        ],
         tasks: [
           'GET /api/v1/tasks',
           'POST /api/v1/tasks',

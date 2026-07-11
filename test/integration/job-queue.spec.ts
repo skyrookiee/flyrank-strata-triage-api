@@ -76,7 +76,7 @@ describe('the job queue', () => {
 
     expect(finished?.state).toBe('done');
     expect(finished?.attempts).toBe(1);
-    expect(finished?.steps.map((step) => step.name)).toEqual(['draw', 'record']);
+    expect(finished?.steps.map((step) => step.name)).toEqual(['read', 'draw', 'record']);
     expect(finished?.steps.every((step) => step.state === 'done')).toBe(true);
     expect(finished?.result).not.toBeNull();
 
@@ -148,8 +148,9 @@ describe('the job queue', () => {
 
     expect(failed?.state).toBe('failed');
     expect(failed?.failureReason).toBe('the document could not be drawn');
-    expect(failed?.steps.map((step) => step.state)).toEqual(['failed']);
-    expect(failed?.steps.map((step) => step.failureReason)).toEqual(['the document could not be drawn']);
+    expect(failed?.steps.map((step) => step.name)).toEqual(['read', 'draw']);
+    expect(failed?.steps.map((step) => step.state)).toEqual(['done', 'failed']);
+    expect(failed?.steps.map((step) => step.failureReason)).toEqual([null, 'the document could not be drawn']);
   });
 
   it('continues a job whose step was already done', async () => {
@@ -164,8 +165,8 @@ describe('the job queue', () => {
       generatedAt: '2026-02-02T10:00:00.000Z',
     };
 
-    await jobs.beginStep(job.id, 1, 'draw');
-    await jobs.completeStep(job.id, 1, drawn);
+    await jobs.beginStep(job.id, 2, 'draw');
+    await jobs.completeStep(job.id, 2, drawn);
 
     const before = fixture.renderer.drawn;
 
@@ -174,7 +175,7 @@ describe('the job queue', () => {
     const finished = await jobs.findById(owner, job.id);
 
     expect(finished?.state).toBe('done');
-    expect(finished?.steps.map((step) => step.name)).toEqual(['draw', 'record']);
+    expect(finished?.steps.map((step) => step.name)).toEqual(['read', 'draw', 'record']);
     expect(fixture.renderer.drawn).toBe(before);
   });
 

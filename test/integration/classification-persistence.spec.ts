@@ -1,4 +1,6 @@
 import type { DataSource } from 'typeorm';
+import type { PinoLogger } from 'nestjs-pino';
+import { RecordingLogger } from '../support/recording-logger';
 import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
 import type { ClassificationOutcome } from '../../src/capabilities/ai-triage/classification/classification-outcome';
@@ -83,10 +85,12 @@ function configuration(): ServiceConfiguration {
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      refreshTokenExpiresInSeconds: 900,
       maxFailedAttempts: 5,
       failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
+      mode: 'remote',
       baseUrl: 'https://provider.example/v1',
       apiKey: 'a-provider-credential',
       model: 'a-model',
@@ -545,7 +549,14 @@ describe('the classification persistence', () => {
         usage: { inputTokens: 120, outputTokens: 40 },
       });
       const operation = new ClassificationOperation(double, loadPromptAsset(), toAiSettings(configuration()));
-      const handler = new ClassifyTaskHandler(tasks, operation, application, dataSource, new RateLimiter(20));
+      const handler = new ClassifyTaskHandler(
+        tasks,
+        operation,
+        application,
+        dataSource,
+        new RateLimiter(20),
+        new RecordingLogger() as unknown as PinoLogger,
+      );
 
       const result = await handler.execute(new ClassifyTaskCommand(owner, task.id));
       const row = await aStoredTask(task.id);
@@ -569,7 +580,14 @@ describe('the classification persistence', () => {
       const double = new DeterministicProviderDouble();
       double.scriptUnavailable();
       const operation = new ClassificationOperation(double, loadPromptAsset(), toAiSettings(configuration()));
-      const handler = new ClassifyTaskHandler(tasks, operation, application, dataSource, new RateLimiter(20));
+      const handler = new ClassifyTaskHandler(
+        tasks,
+        operation,
+        application,
+        dataSource,
+        new RateLimiter(20),
+        new RecordingLogger() as unknown as PinoLogger,
+      );
 
       await expect(handler.execute(new ClassifyTaskCommand(owner, task.id))).rejects.toBeInstanceOf(
         AiProviderUnavailableError,

@@ -4,6 +4,7 @@ import { ScheduleRepository } from '../../src/capabilities/task-management/jobs/
 import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
 import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
+import type { ReportAggregateRow } from '../../src/capabilities/task-management/reporting/report-data';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
 import { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
 import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
@@ -66,6 +67,21 @@ export class GatedRenderer implements ReportRenderer {
   }
 }
 
+class CountingAggregateRepository extends ReportAggregateRepository {
+  constructor(
+    dataSource: DataSource,
+    private readonly counts: { reads: number },
+  ) {
+    super(dataSource);
+  }
+
+  override async aggregate(ownerId: string, from: Date, to: Date): Promise<ReportAggregateRow> {
+    this.counts.reads += 1;
+
+    return super.aggregate(ownerId, from, to);
+  }
+}
+
 export function deferred(): { promise: Promise<void>; release: () => void } {
   let release: () => void = () => undefined;
   const promise = new Promise<void>((resolve) => {
@@ -97,6 +113,7 @@ export interface JobFixture {
   workerWith(bounds: Partial<ServiceConfiguration['jobs']>, reportRenderer?: ReportRenderer): JobWorker;
   drain(): Promise<void>;
   admit(ownerId: string, budget: number): Promise<string>;
+  reads(): number;
   schedule(ownerId: string, intervalMinutes: number, nextFireAt: Date): Promise<string>;
   makeDue(jobId: string): Promise<void>;
   account(email: string): Promise<string>;
@@ -112,10 +129,11 @@ export async function buildJobFixture(): Promise<JobFixture> {
   const reports = new ReportRepository(dataSource);
   const renderer = new CountingRenderer();
   const configuration = loadConfiguration();
+  const counts = { reads: 0 };
 
   const makerWith = (reportRenderer: ReportRenderer): ReportMaker =>
     new ReportMaker(
-      new ReportAggregateRepository(dataSource),
+      new CountingAggregateRepository(dataSource, counts),
       new ReportFileStore(configuration),
       reports,
       reportRenderer,
@@ -136,6 +154,8 @@ export async function buildJobFixture(): Promise<JobFixture> {
           SET state = 'failed', failure_reason = 'the queue was emptied by the suite', completed_at = now()
         WHERE state IN ('pending', 'running')`,
     );
+
+    counts.reads = 0;
   };
 
   const admit = async (ownerId: string, budget: number): Promise<string> => {
@@ -182,6 +202,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
     workerWith,
     drain,
     admit,
+    reads: () => counts.reads,
     schedule,
     makeDue,
     account,

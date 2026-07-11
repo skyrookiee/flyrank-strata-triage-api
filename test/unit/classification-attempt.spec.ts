@@ -54,10 +54,12 @@ function configuration(): ServiceConfiguration {
     authentication: {
       jwtSecret: 'a-signing-secret-that-is-long-enough',
       jwtExpiresInSeconds: 900,
+      refreshTokenExpiresInSeconds: 900,
       maxFailedAttempts: 5,
       failedAttemptWindowSeconds: 900,
     },
     aiProvider: {
+      mode: 'remote',
       baseUrl: 'https://provider.example/v1',
       apiKey: 'a-provider-credential',
       model: 'a-model',

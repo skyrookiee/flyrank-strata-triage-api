@@ -398,16 +398,21 @@ describe('the AI triage capability over HTTP', () => {
   });
 
   describe('the controls', () => {
-    it('refuses every classification while the capability is off and leaves the task capability working', async () => {
+    it('answers every classification with the fallback while the capability is off and leaves the task capability working', async () => {
       const caller = await suite().register('disabled@example.com');
       const task = await aTask(caller);
 
       suite().switchCapability(false);
 
       const classified = await classify(caller, task.id);
+      const body = classified.body as unknown as Envelope;
 
-      expect(classified.status).toBe(503);
-      expect((classified.body as unknown as ErrorBody).code).toBe('ai_disabled');
+      expect(classified.status).toBe(200);
+      expect(body.classification.category).toBe('other');
+      expect(body.classification.priority).toBe('medium');
+      expect(body.classification.model).toBe('');
+      expect(body.task.category).toBe('other');
+      expect(body.task.priority).toBe('medium');
       expect(suite().provider.requests()).toHaveLength(0);
 
       const created = await suite().call('post', TASKS, {

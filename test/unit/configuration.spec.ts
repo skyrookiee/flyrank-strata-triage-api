@@ -53,6 +53,7 @@ describe('configuration parsing', () => {
       password: DATABASE_PASSWORD,
     });
     expect(configuration.authentication.jwtExpiresInSeconds).toBe(900);
+    expect(configuration.authentication.refreshTokenExpiresInSeconds).toBe(604_800);
     expect(configuration.aiCapability).toEqual({
       enabled: true,
       maxOutputTokens: 4000,
@@ -210,6 +211,29 @@ describe('configuration parsing', () => {
 
     expect(configuration.aiProvider.baseUrl).toBeUndefined();
     expect(configuration.aiProvider.model).toBeUndefined();
+  });
+
+  it('accepts a missing provider credential while the local provider is selected', () => {
+    const configuration = parseConfiguration({
+      JWT_SECRET: SIGNING_SECRET,
+      DATABASE_PASSWORD,
+      AI_PROVIDER: 'stub',
+    });
+
+    expect(configuration.aiProvider.mode).toBe('stub');
+    expect(configuration.aiProvider.apiKey).toBeUndefined();
+  });
+
+  it('selects the remote provider when the variable is absent', () => {
+    const configuration = parseConfiguration(environment());
+
+    expect(configuration.aiProvider.mode).toBe('remote');
+  });
+
+  it('rejects a provider the port does not have, by name', () => {
+    const failures = failuresOf(environment({ AI_PROVIDER: 'another' }));
+
+    expect(failures.map((failure) => failure.variable)).toEqual(['AI_PROVIDER']);
   });
 
   it('rejects a total classification budget below the per-attempt timeout and names both variables', () => {

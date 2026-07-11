@@ -113,6 +113,7 @@ function providerSettings(): AiSettings {
 
   return Object.freeze({
     enabled: true,
+    mode: 'remote',
     baseUrl,
     apiKey,
     model,

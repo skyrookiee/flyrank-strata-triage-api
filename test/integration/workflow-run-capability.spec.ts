@@ -43,6 +43,7 @@ const CYCLIC_GRAPH = {
 
 const SETTINGS: AiSettings = {
   enabled: true,
+  mode: 'remote',
   baseUrl: 'http://provider.invalid',
   apiKey: 'not-a-real-key',
   model: 'strata-model',

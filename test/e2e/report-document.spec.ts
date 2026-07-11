@@ -91,8 +91,15 @@ describe('the report document', () => {
 
     const to = new Date(Date.now() + 60_000);
     const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const aggregate = await reports.aggregate(accountId, from, to);
-    const bytes = await renderer.render(toReportData(aggregate, { generatedAt: to, periodFrom: from, periodTo: to }));
+    const row = await reports.aggregate(accountId, from, to);
+    const bytes = await renderer.render(
+      toReportData({
+        row,
+        generatedAt: to.toISOString(),
+        periodFrom: from.toISOString(),
+        periodTo: to.toISOString(),
+      }),
+    );
 
     expect(bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
@@ -113,8 +120,15 @@ describe('the report document', () => {
 
     const to = new Date(Date.now() + 60_000);
     const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const aggregate = await reports.aggregate(accountId, from, to);
-    const bytes = await renderer.render(toReportData(aggregate, { generatedAt: to, periodFrom: from, periodTo: to }));
+    const row = await reports.aggregate(accountId, from, to);
+    const bytes = await renderer.render(
+      toReportData({
+        row,
+        generatedAt: to.toISOString(),
+        periodFrom: from.toISOString(),
+        periodTo: to.toISOString(),
+      }),
+    );
 
     const usage = await request(app.getHttpServer())
       .get(USAGE)
@@ -136,13 +150,18 @@ describe('the report document', () => {
 
     const to = new Date(Date.now() + 60_000);
     const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const aggregate = await reports.aggregate(accountId, from, to);
-    const bytes = await renderer.render(toReportData(aggregate, { generatedAt: to, periodFrom: from, periodTo: to }));
+    const row = await reports.aggregate(accountId, from, to);
+    const bytes = await renderer.render(
+      toReportData({
+        row,
+        generatedAt: to.toISOString(),
+        periodFrom: from.toISOString(),
+        periodTo: to.toISOString(),
+      }),
+    );
 
     const pages = readPdfPages(bytes);
-    const holders = aggregate.entries.map(
-      (entry) => pages.filter((page) => page.includes(entry.id.slice(0, 8))).length,
-    );
+    const holders = row.entries.map((entry) => pages.filter((page) => page.includes(entry.id.slice(0, 8))).length);
 
     expect(holders).toHaveLength(ATTEMPTS);
     expect(holders.every((count) => count === 1)).toBe(true);

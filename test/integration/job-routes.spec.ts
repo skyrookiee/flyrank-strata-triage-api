@@ -130,7 +130,7 @@ describe('the job route against the database', () => {
     expect(body.failureReason).toBeNull();
     expect(body.startedAt).not.toBeNull();
     expect(body.completedAt).not.toBeNull();
-    expect(body.steps.map((step) => step.name)).toEqual(['draw', 'record']);
+    expect(body.steps.map((step) => step.name)).toEqual(['read', 'draw', 'record']);
     expect(body.steps.every((step) => step.state === 'done')).toBe(true);
     expect(body.steps.every((step) => step.finishedAt !== null)).toBe(true);
   });

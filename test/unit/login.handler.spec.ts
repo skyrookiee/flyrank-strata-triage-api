@@ -4,6 +4,7 @@ import type { Account } from '../../src/capabilities/auth/accounts/account.entit
 import type { UserRepository } from '../../src/capabilities/auth/accounts/user.repository';
 import type { PasswordService } from '../../src/capabilities/auth/password/password.service';
 import type { TokenService } from '../../src/capabilities/auth/tokens/token.service';
+import type { RefreshTokenService } from '../../src/capabilities/auth/tokens/refresh-token.service';
 import { InvalidCredentialsError, RateLimitedError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { AttemptLimiter } from '../../src/capabilities/auth/limits/attempt-limiter';
 
@@ -16,36 +17,47 @@ const ACCOUNT: Account = {
 };
 
 const ISSUED = { accessToken: 'a.signed.token', tokenType: 'Bearer' as const, expiresIn: 900 };
+const REFRESHED = { token: 'a.refresh.token', expiresIn: 604_800 };
+const SESSION = {
+  ...ISSUED,
+  refreshToken: REFRESHED.token,
+  refreshTokenExpiresIn: REFRESHED.expiresIn,
+};
 
 interface Stubs {
   accounts: UserRepository;
   passwords: PasswordService;
   tokens: TokenService;
+  refreshTokens: RefreshTokenService;
   limiter: AttemptLimiter;
   verify: jest.Mock;
   dummyVerify: jest.Mock;
   issue: jest.Mock;
+  issueRefresh: jest.Mock;
 }
 
 function stubsFor(account: Account | null, verified: boolean): Stubs {
   const verify = jest.fn().mockResolvedValue(verified);
   const dummyVerify = jest.fn().mockResolvedValue(undefined);
   const issue = jest.fn().mockReturnValue(ISSUED);
+  const issueRefresh = jest.fn().mockResolvedValue(REFRESHED);
 
   return {
     accounts: { findByEmailAddress: jest.fn().mockResolvedValue(account) } as unknown as UserRepository,
     passwords: { verify, dummyVerify } as unknown as PasswordService,
     tokens: { issue } as unknown as TokenService,
+    refreshTokens: { issue: issueRefresh } as unknown as RefreshTokenService,
     limiter: new AttemptLimiter(5, 900_000),
     verify,
     dummyVerify,
     issue,
+    issueRefresh,
   };
 }
 
 async function failureOf(stubs: Stubs): Promise<Error> {
   try {
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.refreshTokens, stubs.limiter).execute(
       new LoginCommand('ada@example.com', 'a-long-enough-password'),
     );
   } catch (error) {
@@ -58,19 +70,41 @@ describe('the login handler', () => {
   it('issues the token when the credential is correct', async () => {
     const stubs = stubsFor(ACCOUNT, true);
 
-    const issued = await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
-      new LoginCommand('ada@example.com', 'a-long-enough-password'),
-    );
+    const issued = await new LoginHandler(
+      stubs.accounts,
+      stubs.passwords,
+      stubs.tokens,
+      stubs.refreshTokens,
+      stubs.limiter,
+    ).execute(new LoginCommand('ada@example.com', 'a-long-enough-password'));
 
-    expect(issued).toEqual(ISSUED);
+    expect(issued).toEqual(SESSION);
     expect(stubs.issue).toHaveBeenCalledTimes(1);
     expect(stubs.issue).toHaveBeenCalledWith({ id: ACCOUNT.id, email: ACCOUNT.email });
+  });
+
+  it('answers with a refresh token beside the access token', async () => {
+    const stubs = stubsFor(ACCOUNT, true);
+
+    const issued = await new LoginHandler(
+      stubs.accounts,
+      stubs.passwords,
+      stubs.tokens,
+      stubs.refreshTokens,
+      stubs.limiter,
+    ).execute(new LoginCommand('ada@example.com', 'a-long-enough-password'));
+
+    expect(stubs.issueRefresh).toHaveBeenCalledTimes(1);
+    expect(stubs.issueRefresh).toHaveBeenCalledWith(ACCOUNT.id);
+    expect(issued.refreshToken).toBe(REFRESHED.token);
+    expect(issued.refreshToken).not.toBe(issued.accessToken);
+    expect(issued.refreshTokenExpiresIn).toBe(REFRESHED.expiresIn);
   });
 
   it('verifies the credential exactly once when the credential is correct', async () => {
     const stubs = stubsFor(ACCOUNT, true);
 
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.refreshTokens, stubs.limiter).execute(
       new LoginCommand('ada@example.com', 'a-long-enough-password'),
     );
 
@@ -82,7 +116,7 @@ describe('the login handler', () => {
     const stubs = stubsFor(ACCOUNT, true);
     const accounts = stubs.accounts as unknown as { findByEmailAddress: jest.Mock };
 
-    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
+    await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.refreshTokens, stubs.limiter).execute(
       new LoginCommand('  ADA@Example.COM  ', 'a-long-enough-password'),
     );
 
@@ -169,11 +203,15 @@ describe('the login handler', () => {
       stubs.limiter.recordFailure('ada@example.com', Date.now());
     }
 
-    const issued = await new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.limiter).execute(
-      new LoginCommand('ada@example.com', 'a-long-enough-password'),
-    );
+    const issued = await new LoginHandler(
+      stubs.accounts,
+      stubs.passwords,
+      stubs.tokens,
+      stubs.refreshTokens,
+      stubs.limiter,
+    ).execute(new LoginCommand('ada@example.com', 'a-long-enough-password'));
 
-    expect(issued).toEqual(ISSUED);
+    expect(issued).toEqual(SESSION);
     expect(stubs.limiter.trackedAddresses()).toBe(0);
   });
 

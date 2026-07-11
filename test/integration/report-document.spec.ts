@@ -50,9 +50,14 @@ describe('the report document', () => {
   });
 
   async function theDocument(): Promise<{ readonly bytes: Buffer; readonly pages: readonly string[] }> {
-    const aggregate = await reports.aggregate(owner, FROM, TO);
+    const row = await reports.aggregate(owner, FROM, TO);
     const bytes = await new DeterministicReportRenderer().render(
-      toReportData(aggregate, { generatedAt: TO, periodFrom: FROM, periodTo: TO }),
+      toReportData({
+        row,
+        generatedAt: TO.toISOString(),
+        periodFrom: FROM.toISOString(),
+        periodTo: TO.toISOString(),
+      }),
     );
 
     return { bytes, pages: readPdfPages(bytes) };
@@ -115,16 +120,21 @@ describe('the report document', () => {
       );
     }
 
-    const aggregate = await reports.aggregate(other, from, to);
+    const row = await reports.aggregate(other, from, to);
     const bytes = await new DeterministicReportRenderer().render(
-      toReportData(aggregate, { generatedAt: to, periodFrom: from, periodTo: to }),
+      toReportData({
+        row,
+        generatedAt: to.toISOString(),
+        periodFrom: from.toISOString(),
+        periodTo: to.toISOString(),
+      }),
     );
     const pages = readPdfPages(bytes);
 
-    expect(aggregate.breakdown.length).toBeGreaterThan(40);
+    expect(row.breakdown.length).toBeGreaterThan(40);
     expect(pages.length).toBeGreaterThan(1);
 
-    for (const day of aggregate.breakdown) {
+    for (const day of row.breakdown) {
       expect(pages.join('\n')).toContain(day.day);
     }
   });
@@ -138,9 +148,14 @@ describe('the report document', () => {
       [task.id, '2026-10-10T10:00:00.000Z'],
     );
 
-    const aggregate = await reports.aggregate(other, FROM, TO);
+    const row = await reports.aggregate(other, FROM, TO);
     const bytes = await new DeterministicReportRenderer().render(
-      toReportData(aggregate, { generatedAt: TO, periodFrom: FROM, periodTo: TO }),
+      toReportData({
+        row,
+        generatedAt: TO.toISOString(),
+        periodFrom: FROM.toISOString(),
+        periodTo: TO.toISOString(),
+      }),
     );
     const page = readPdfPages(bytes)[0] ?? '';
 

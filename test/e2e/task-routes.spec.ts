@@ -788,7 +788,7 @@ describe('the task routes over HTTP', () => {
       }
     });
 
-    it('refuses a provider request about another account the same way it refuses an unknown one', async () => {
+    it('answers a provider request about another account the same way it answers an unknown one', async () => {
       const created = await createTask({ title: 'A task' });
       const asked = routes.filter((candidate) => isTheProviderRoute(candidate));
 
@@ -810,9 +810,13 @@ describe('the task routes over HTTP', () => {
         const foreignBody = await asError(foreign);
         const unknownBody = await asError(unknown);
 
-        expect(foreign.status).toBe(503);
-        expect(unknown.status).toBe(503);
-        expect(foreignBody.code).toBe('ai_disabled');
+        const decides = route.path.endsWith('/decisions');
+        const status = decides ? 503 : 404;
+        const code = decides ? 'ai_disabled' : 'task_not_found';
+
+        expect(foreign.status).toBe(status);
+        expect(unknown.status).toBe(status);
+        expect(foreignBody.code).toBe(code);
         expect(foreignBody.code).toBe(unknownBody.code);
         expect(foreignBody.message).toBe(unknownBody.message);
         expect(foreignBody.details).toEqual(unknownBody.details);
@@ -926,21 +930,20 @@ describe('the task routes over HTTP', () => {
   });
 
   describe('the capability switched off', () => {
-    it('answers a classification with the disabled code and reads the history anyway', async () => {
+    it('answers a classification with the fallback and records it in the history', async () => {
       const created = await createTask({ title: 'A task to classify' });
       const classified = await call('POST', `${TASKS}/${created.id}/classify`, undefined, `Bearer ${token}`);
-      const body = await asError(classified);
+      const body = (await classified.json()) as { classification: { category: string; model: string } };
 
-      expect(classified.status).toBe(503);
-      expect(body.code).toBe('ai_disabled');
-      expect(body.details).toBeNull();
+      expect(classified.status).toBe(200);
+      expect(body.classification.category).toBe('other');
+      expect(body.classification.model).toBe('');
 
       const history = await call('GET', `${TASKS}/${created.id}/classifications`, undefined, `Bearer ${token}`);
       const historyBody = (await history.json()) as { items: unknown[]; total: number };
 
       expect(history.status).toBe(200);
-      expect(historyBody.items).toEqual([]);
-      expect(historyBody.total).toBe(0);
+      expect(historyBody.total).toBe(1);
     });
   });
 });
