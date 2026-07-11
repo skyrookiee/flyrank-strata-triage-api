@@ -15,6 +15,8 @@ import { CurrentAccountController } from './current-account.controller';
 import { AttemptLimiter } from './limits/attempt-limiter';
 import { LoginHandler } from './login/login.handler';
 import { LoginController } from './login.controller';
+import { LogoutController } from './logout.controller';
+import { LogoutHandler } from './logout/logout.handler';
 import { PasswordService } from './password/password.service';
 import { RefreshHandler } from './refresh/refresh.handler';
 import { RefreshController } from './refresh.controller';
@@ -27,7 +29,7 @@ registerManagedEntity(Account);
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ConfigurationModule, ServiceRuntimeModule, TokenModule],
-  controllers: [RegistrationController, LoginController, CurrentAccountController, RefreshController],
+  controllers: [RegistrationController, LoginController, CurrentAccountController, RefreshController, LogoutController],
   providers: [
     UserRepository,
     PasswordService,
@@ -46,6 +48,7 @@ registerManagedEntity(Account);
     RefreshTokenRepository,
     RefreshTokenService,
     RefreshHandler,
+    LogoutHandler,
     { provide: APP_GUARD, useClass: AuthenticationGuard },
   ],
   exports: [UserRepository, PasswordService],

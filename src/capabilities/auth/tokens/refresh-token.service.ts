@@ -31,4 +31,8 @@ export class RefreshTokenService {
   async findLive(token: string): Promise<RefreshTokenRow | null> {
     return this.store.findLiveByHash(hashRefreshToken(token), new Date());
   }
+
+  async withdraw(token: string): Promise<void> {
+    await this.store.withdrawByHash(hashRefreshToken(token), new Date());
+  }
 }

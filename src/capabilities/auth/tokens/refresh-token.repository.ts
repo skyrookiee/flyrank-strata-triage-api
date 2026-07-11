@@ -54,4 +54,11 @@ export class RefreshTokenRepository {
 
     return row === undefined ? null : toRow(row);
   }
+
+  async withdrawByHash(tokenHash: string, now: Date): Promise<void> {
+    await this.dataSource.query(
+      'UPDATE refresh_tokens SET revoked_at = $2 WHERE token_hash = $1 AND revoked_at IS NULL',
+      [tokenHash, now],
+    );
+  }
 }

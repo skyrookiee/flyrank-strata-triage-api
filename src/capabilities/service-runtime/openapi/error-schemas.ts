@@ -29,10 +29,11 @@ export const errorEnvelopeSchema: SchemaObject = {
 
 export const PROTECTED_ERROR_CODES = ['unauthorized', 'validation_failed', 'rate_limited', 'internal_error'] as const;
 
-export const PUBLIC_ERROR_CODES = ['validation_failed', 'rate_limited', 'internal_error'] as const;
+export const PUBLIC_ERROR_CODES = ['validation_failed', 'payload_too_large', 'rate_limited', 'internal_error'] as const;
 
 export const CREDENTIAL_ERROR_CODES = [
   'validation_failed',
+  'payload_too_large',
   'invalid_credentials',
   'rate_limited',
   'internal_error',
