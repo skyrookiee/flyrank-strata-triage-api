@@ -22,6 +22,12 @@ tmp/
 __pycache__/
 *.pyc
 
+# A compiled file beside its source is build output, not source. The one
+# hand-written `.js` under `test/` is already tracked, and a new one is added
+# with `--force`.
+src/**/*.js
+test/**/*.js
+
 # The evaluation harness writes its reports beside the fixture set.
 test/evaluation/reports/
 

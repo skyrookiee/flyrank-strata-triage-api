@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { API_PREFIX, SERVICE_NAME, SERVICE_VERSION } from '../service-identity';
+import { SERVICE_NAME, SERVICE_VERSION } from '../service-identity';
 
 export const DOCUMENTATION_PATH = 'docs';
 
@@ -34,5 +34,3 @@ export function serveOpenApiDocument(app: INestApplication): void {
     swaggerOptions: { persistAuthorization: true, displayRequestDuration: true },
   });
 }
-
-export const DOCUMENTED_PREFIX = API_PREFIX;
