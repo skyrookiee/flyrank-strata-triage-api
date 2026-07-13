@@ -123,18 +123,37 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+     
+                                                                    
+    
+                                                                            
+                                                                           
+                                                                            
+                                                                             
+          
+    
+                                                                         
+                                                                          
+                                                                          
+                                                                             
+                                             
+     
   private async afterFailure(job: Job, error: unknown): Promise<void> {
     const reason = describe(error);
 
-    if (job.attempts < job.maxAttempts) {
-      const { backoffBaseMs, backoffMaxMs } = this.configuration.jobs;
+    try {
+      if (job.attempts < job.maxAttempts) {
+        const { backoffBaseMs, backoffMaxMs } = this.configuration.jobs;
 
-      await this.jobs.retry(job.id, backoffMs(job.attempts, backoffBaseMs, backoffMaxMs));
+        await this.jobs.retry(job.id, backoffMs(job.attempts, backoffBaseMs, backoffMaxMs));
 
-      return;
+        return;
+      }
+
+      await this.jobs.fail(job.id, reason);
+    } catch (recordingError) {
+      this.logger.error(`the failure of a job could not be recorded: ${describe(recordingError)}`);
     }
-
-    await this.jobs.fail(job.id, reason);
   }
 
   private async runReportJob(job: Job): Promise<JobResult> {
