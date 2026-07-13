@@ -75,6 +75,10 @@ function decodeBase64(value: string): Buffer | undefined {
   return decoded.toString('base64') === value ? decoded : undefined;
 }
 
+function isDerivableCost(cost: number): boolean {
+  return cost > 1 && (cost & (cost - 1)) === 0;
+}
+
 function parametersFit(parameters: DerivationParameters): boolean {
   if (128 * parameters.cost * parameters.blockSize > MAX_MEMORY) {
     return false;
@@ -82,7 +86,11 @@ function parametersFit(parameters: DerivationParameters): boolean {
 
   const work = parameters.cost * parameters.blockSize * parameters.parallelisation;
 
-  return work <= DEFAULT_WORK * MAX_WORK_FACTOR;
+  if (work > DEFAULT_WORK * MAX_WORK_FACTOR) {
+    return false;
+  }
+
+  return isDerivableCost(parameters.cost);
 }
 
 function parseStoredValue(stored: string): StoredValue | undefined {
@@ -155,7 +163,7 @@ export class PasswordService {
       return false;
     }
 
-    if (derived.length !== KEY_BYTES || parsed.key.length !== KEY_BYTES) {
+    if (derived.length !== KEY_BYTES) {
       return false;
     }
 
