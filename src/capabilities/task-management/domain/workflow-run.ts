@@ -8,14 +8,17 @@ export type RunState = 'running' | 'completed' | 'failed';
 
 export type StepOutcome = 'completed' | 'failed';
 
-export const STEP_FAILURES = [
+const CATALOGUE_FAILURES = [
   'ai_provider_timeout',
   'ai_provider_unavailable',
   'ai_invalid_output',
   'ai_disabled',
   'rate_limited',
-  'step_limit_reached',
-] as const;
+] as const satisfies readonly ErrorCode[];
+
+const STEP_LIMIT_FAILURE = 'step_limit_reached';
+
+export const STEP_FAILURES = [...CATALOGUE_FAILURES, STEP_LIMIT_FAILURE] as const;
 
 export type StepFailure = (typeof STEP_FAILURES)[number];
 
@@ -33,16 +36,7 @@ export function stepFailureOfClass(failureClass: FailureClass): StepFailure {
 }
 
 export function stepFailureOfCode(code: ErrorCode): StepFailure | null {
-  switch (code) {
-    case 'ai_provider_timeout':
-    case 'ai_provider_unavailable':
-    case 'ai_invalid_output':
-    case 'ai_disabled':
-    case 'rate_limited':
-      return code;
-    default:
-      return null;
-  }
+  return CATALOGUE_FAILURES.find((failure) => failure === code) ?? null;
 }
 
 export interface RunStep {
