@@ -94,10 +94,6 @@ function readVariables(source: NodeJS.ProcessEnv): Record<string, string | undef
   return values;
 }
 
-function describeIssue(issue: z.ZodIssue): string {
-  return issue.message === 'Required' ? 'is required' : issue.message;
-}
-
 function freeze<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
     for (const nested of Object.values(value as Record<string, unknown>)) {
@@ -128,7 +124,7 @@ function readEnvironment<TParsed>(
       const variable = String(issue.path[0] ?? 'environment');
       return {
         variable,
-        reason: describeIssue(issue),
+        reason: issue.message,
         received: isConfigurationSecret(variable) ? undefined : values[variable],
       } satisfies ConfigurationFailure;
     });
