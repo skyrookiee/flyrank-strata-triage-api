@@ -22,17 +22,28 @@ export const STEP_FAILURES = [...CATALOGUE_FAILURES, STEP_LIMIT_FAILURE] as cons
 
 export type StepFailure = (typeof STEP_FAILURES)[number];
 
+type CatalogueFailure = (typeof CATALOGUE_FAILURES)[number];
+
+   
+                                       
+  
+                                                                           
+                                                                             
+                                                                            
+                                                                              
+                                                                             
+                 
+   
+export const CODE_OF_FAILURE_CLASS = {
+  credential_rejected: 'ai_provider_unavailable',
+  throttled: 'ai_provider_unavailable',
+  unavailable: 'ai_provider_unavailable',
+  timeout: 'ai_provider_timeout',
+  invalid_output: 'ai_invalid_output',
+} as const satisfies Record<FailureClass, CatalogueFailure>;
+
 export function stepFailureOfClass(failureClass: FailureClass): StepFailure {
-  switch (failureClass) {
-    case 'timeout':
-      return 'ai_provider_timeout';
-    case 'throttled':
-    case 'unavailable':
-    case 'credential_rejected':
-      return 'ai_provider_unavailable';
-    case 'invalid_output':
-      return 'ai_invalid_output';
-  }
+  return CODE_OF_FAILURE_CLASS[failureClass];
 }
 
 export function stepFailureOfCode(code: ErrorCode): StepFailure | null {

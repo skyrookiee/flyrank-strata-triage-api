@@ -6,17 +6,17 @@ import {
 } from '../service-runtime/errors/service-error';
 import type { ServiceError } from '../service-runtime/errors/service-error';
 import { retryAfterSeconds } from '../service-runtime/limits/retry-after';
+import { CODE_OF_FAILURE_CLASS } from './domain/workflow-run';
 
 export function classificationFailure(failureClass: FailureClass, retryAfterMs?: number): ServiceError {
-  switch (failureClass) {
-    case 'timeout':
+  switch (CODE_OF_FAILURE_CLASS[failureClass]) {
+    case 'ai_provider_timeout':
       return new AiProviderTimeoutError();
-    case 'throttled':
-      return new AiProviderUnavailableError(retryAfterSeconds(retryAfterMs));
-    case 'unavailable':
-    case 'credential_rejected':
-      return new AiProviderUnavailableError();
-    case 'invalid_output':
+    case 'ai_provider_unavailable':
+      return failureClass === 'throttled'
+        ? new AiProviderUnavailableError(retryAfterSeconds(retryAfterMs))
+        : new AiProviderUnavailableError();
+    case 'ai_invalid_output':
       return new AiInvalidOutputError();
   }
 }
