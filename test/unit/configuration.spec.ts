@@ -5,6 +5,7 @@ import {
   parseConfiguration,
 } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { ConfigurationFailure } from '../../src/capabilities/service-runtime/configuration/configuration';
+import { CONFIGURATION_VARIABLE_NAMES } from '../../src/capabilities/service-runtime/configuration/configuration-defaults';
 
 const SIGNING_SECRET = 'a-signing-secret-that-is-long-enough';
 const DATABASE_PASSWORD = 'a-database-password';
@@ -33,6 +34,18 @@ function failuresOf(source: NodeJS.ProcessEnv): readonly ConfigurationFailure[] 
     throw error;
   }
   throw new Error('the configuration was accepted but a rejection was expected');
+}
+
+function failuresOrNone(source: NodeJS.ProcessEnv): readonly ConfigurationFailure[] {
+  try {
+    parseConfiguration(source);
+  } catch (error) {
+    if (error instanceof ConfigurationError) {
+      return error.failures;
+    }
+    throw error;
+  }
+  return [];
 }
 
 describe('configuration parsing', () => {
@@ -124,6 +137,30 @@ describe('configuration parsing', () => {
     expect(configuration.aiCapability.rateLimitPerMinute).toBe(5);
     expect(configuration.transport.maxRequestBodyBytes).toBe(2048);
     expect(configuration.transport.corsAllowedOrigins).toEqual(['https://one.example', 'https://two.example']);
+  });
+
+  it("refuses every variable the schema may not be missing, by name and in the schema's words", () => {
+    const missing = CONFIGURATION_VARIABLE_NAMES.filter((name) =>
+      failuresOrNone(environment({ AI_ENABLED: 'false', [name]: undefined })).some(
+        (failure) => failure.variable === name,
+      ),
+    );
+
+    expect(missing).toEqual(['DATABASE_PASSWORD', 'JWT_SECRET']);
+
+    for (const name of missing) {
+      const failure = failuresOrNone(environment({ AI_ENABLED: 'false', [name]: undefined })).find(
+        (candidate) => candidate.variable === name,
+      );
+
+      expect({ name, reason: failure?.reason }).toEqual({ name, reason: 'is required' });
+    }
+  });
+
+  it('carries no credential when the environment gives a blank one', () => {
+    const configuration = parseConfiguration(environment({ OPENAI_API_KEY: '', AI_ENABLED: 'false' }));
+
+    expect(configuration.aiProvider.apiKey).toBeUndefined();
   });
 
   it('rejects a malformed port by name', () => {

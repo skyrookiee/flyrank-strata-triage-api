@@ -299,6 +299,21 @@ describe('the failure the adapter reports', () => {
     expect(transport.requests).toHaveLength(1);
   });
 
+  it('answers with a timeout when the budget is gone after the last attempt', async () => {
+    const transport: ProviderTransport = async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 60));
+      return { status: 503, headers: {}, body: '' };
+    };
+
+    const adapter = new ProviderAdapter(
+      settings({ maxRetries: 0, attemptTimeoutMs: 30, totalTimeoutMs: 30 }),
+      transport,
+    );
+    const error = await rejection(adapter.complete(request({ timeoutMs: 30 })));
+
+    expect(error.failure.class).toBe('timeout');
+  });
+
   it('reports a missing endpoint as an unavailability', async () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));

@@ -26,6 +26,7 @@ const arguments_ = [
   '--coverageDirectory',
   join('coverage', name),
   '--passWithNoTests',
+  ...process.argv.slice(3),
 ];
 
 if (name !== 'unit') {

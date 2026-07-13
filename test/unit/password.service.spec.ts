@@ -164,6 +164,18 @@ describe('the password service', () => {
     await expect(service.verify('any-password', stored)).resolves.toBe(false);
   });
 
+  it('refuses a stored value the platform cannot derive from, without asking the platform', async () => {
+    const before = derivationCount();
+
+    for (const cost of ['1', '32769']) {
+      const stored = `scrypt$${cost}$8$3$${Buffer.alloc(SALT_BYTES).toString('base64')}$${Buffer.alloc(KEY_BYTES).toString('base64')}`;
+
+      await expect(service.verify('any-password', stored)).resolves.toBe(false);
+    }
+
+    expect(derivationCount() - before).toBe(0);
+  });
+
   it('verifies a hash made under different parameters, because the parameters travel with the value', async () => {
     const salt = crypto.randomBytes(SALT_BYTES);
     const key = await new Promise<Buffer>((resolve, reject) => {
