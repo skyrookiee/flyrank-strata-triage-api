@@ -108,9 +108,20 @@ function freeze<T>(value: T): T {
   return value;
 }
 
-export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfiguration {
+   
+                                      
+  
+                                                                               
+                                                                            
+                                                                            
+                                                      
+   
+function readEnvironment<TParsed>(
+  source: NodeJS.ProcessEnv,
+  schema: z.ZodType<TParsed, z.ZodTypeDef, unknown>,
+): TParsed {
   const values = readVariables(source);
-  const result = environmentSchema.safeParse(values);
+  const result = schema.safeParse(values);
 
   if (!result.success) {
     const failures = result.error.issues.map((issue) => {
@@ -124,7 +135,11 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     throw new ConfigurationError(failures);
   }
 
-  const parsed = result.data;
+  return result.data;
+}
+
+export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfiguration {
+  const parsed = readEnvironment(source, environmentSchema);
   const failures: ConfigurationFailure[] = [];
 
   if (parsed.AI_TOTAL_TIMEOUT_MS < parsed.AI_ATTEMPT_TIMEOUT_MS) {
@@ -241,25 +256,8 @@ export interface OperatorEnvironment {
   readonly model: string | undefined;
 }
 
-export function readOperatorEnvironment(): OperatorEnvironment {
-  const values = readVariables(process.env);
-  const result = operatorEnvironmentSchema.safeParse(values);
-
-  if (!result.success) {
-    const failures = result.error.issues.map((issue) => {
-      const variable = String(issue.path[0] ?? 'environment');
-
-      return {
-        variable,
-        reason: describeIssue(issue),
-        received: isConfigurationSecret(variable) ? undefined : values[variable],
-      } satisfies ConfigurationFailure;
-    });
-
-    throw new ConfigurationError(failures);
-  }
-
-  const parsed = result.data;
+export function readOperatorEnvironment(source: NodeJS.ProcessEnv = process.env): OperatorEnvironment {
+  const parsed = readEnvironment(source, operatorEnvironmentSchema);
 
   return {
     nodeEnv: parsed.NODE_ENV,
