@@ -87,7 +87,7 @@ async function waitForExit(timeoutMs = 60_000) {
 function containerEnvironment() {
   return [
     '-e',
-    'NODE_ENV=production',
+    'NODE_ENV=development',
     '-e',
     'LOG_LEVEL=info',
     '-e',
