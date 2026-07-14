@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { EntityManager } from 'typeorm';
-import type { TaskChange } from '../domain/amend-task';
+import type { TaskChange } from '../domain/task-rules';
 import type { TaskCreation } from '../domain/create-task';
 import { createTask } from '../domain/create-task';
 import type { Task } from '../domain/task';

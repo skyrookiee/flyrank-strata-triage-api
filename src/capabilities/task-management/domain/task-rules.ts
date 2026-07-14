@@ -8,6 +8,11 @@ export const MAXIMUM_DESCRIPTION_LENGTH = 4000;
 export const TASK_FIELDS = ['title', 'description', 'status', 'priority', 'category'] as const;
 export type TaskField = (typeof TASK_FIELDS)[number];
 
+export interface TaskChange {
+  readonly field: string;
+  readonly value: string | null | undefined;
+}
+
 export interface FieldCheck<T> {
   readonly value: T;
   readonly problem: ErrorDetail | null;

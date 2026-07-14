@@ -1,6 +1,6 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
-import type { TaskChange } from './domain/amend-task';
+import type { TaskChange } from './domain/task-rules';
 import type { FieldCheck, TaskField } from './domain/task-rules';
 import {
   TASK_FIELDS,
