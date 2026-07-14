@@ -4,7 +4,7 @@ import { DeleteTaskCommand } from '../../src/capabilities/task-management/comman
 import { DeleteTaskHandler } from '../../src/capabilities/task-management/commands/delete-task.handler';
 import { UpdateTaskCommand } from '../../src/capabilities/task-management/commands/update-task.command';
 import { UpdateTaskHandler } from '../../src/capabilities/task-management/commands/update-task.handler';
-import type { TaskChange } from '../../src/capabilities/task-management/domain/amend-task';
+import type { TaskChange } from '../../src/capabilities/task-management/domain/task-rules';
 import type { TaskCreation } from '../../src/capabilities/task-management/domain/create-task';
 import type { Task } from '../../src/capabilities/task-management/domain/task';
 import type { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';

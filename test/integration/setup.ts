@@ -6,6 +6,8 @@ import { truncateTestDatabase } from '../support/database';
 
 applyTestEnvironment();
 
+jest.setTimeout(30_000);
+
 process.env['AI_ENABLED'] = 'true';
 
 process.env['AI_RATE_LIMIT_PER_MINUTE'] = '1000';

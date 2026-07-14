@@ -4,9 +4,24 @@ import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/reg
 import { TokenService } from '../../src/capabilities/auth/tokens/token.service';
 import { registerTaskApplication } from '../support/task-application';
 
+   
+                                
+  
+                                                                          
+                                                                               
+                                                                               
+                                  
+  
+                                                                             
+                                                                          
+                                                     
+   
+process.env['AI_RATE_LIMIT_PER_MINUTE'] = '20';
+
 const PASSWORD = 'a-long-enough-password';
 const TASKS = '/api/v1/tasks';
 const QUESTION = 'Is this a defect rather than a feature request?';
+const LIMIT = 20;
 
 interface TaskBody {
   readonly id: string;
@@ -83,6 +98,12 @@ describe('the decision route over HTTP', () => {
       .post(`${TASKS}/${taskId}/decisions`)
       .set('authorization', credentialOf(account))
       .send(body);
+  }
+
+  function scriptAnswers(count: number): void {
+    for (let index = 0; index < count; index += 1) {
+      application().provider.scriptResult({ text: 'YES', usage: {} });
+    }
   }
 
   it('answers the question with the two words a decision may be', async () => {
@@ -188,5 +209,53 @@ describe('the decision route over HTTP', () => {
     expect(response.status).toBe(404);
     expect((response.body as ErrorBody).code).toBe('task_not_found');
     expect(application().provider.requests()).toHaveLength(0);
+  });
+
+  it('refuses the twenty-first decision from one account inside the window', async () => {
+    const account = await anAccount('decision-limited@example.com');
+    const task = await createTask(account, {
+      title: 'Checkout returns 500 on empty cart',
+      description: 'Reproduced on staging',
+    });
+    scriptAnswers(LIMIT);
+
+    for (let index = 0; index < LIMIT; index += 1) {
+      const served = await ask(account, task.id, { question: QUESTION });
+
+      expect(served.status).toBe(200);
+    }
+
+    const refused = await ask(account, task.id, { question: QUESTION });
+    const body = refused.body as ErrorBody;
+
+    expect(refused.status).toBe(429);
+    expect(body.code).toBe('rate_limited');
+    expect(Number(refused.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+    expect(application().provider.requests()).toHaveLength(LIMIT);
+  });
+
+  it('serves a second account while the first is over its limit', async () => {
+    const exhausted = await anAccount('decision-exhausted@example.com');
+    const otherAccount = await anAccount('decision-other-account@example.com');
+    const task = await createTask(exhausted, {
+      title: 'Checkout returns 500 on empty cart',
+      description: 'Reproduced on staging',
+    });
+    const otherTask = await createTask(otherAccount, {
+      title: 'Rename the logo in the footer',
+      description: 'A visual asset rename',
+    });
+    scriptAnswers(LIMIT + 1);
+
+    for (let index = 0; index < LIMIT; index += 1) {
+      await ask(exhausted, task.id, { question: QUESTION });
+    }
+
+    const refused = await ask(exhausted, task.id, { question: QUESTION });
+    const served = await ask(otherAccount, otherTask.id, { question: QUESTION });
+
+    expect(refused.status).toBe(429);
+    expect(served.status).toBe(200);
+    expect(application().provider.requests()).toHaveLength(LIMIT + 1);
   });
 });

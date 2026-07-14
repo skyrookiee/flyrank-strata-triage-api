@@ -1,6 +1,6 @@
 import type { ErrorDetail } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
-import type { TaskChange } from '../../src/capabilities/task-management/domain/amend-task';
+import type { TaskChange } from '../../src/capabilities/task-management/domain/task-rules';
 import {
   parseTaskListing,
   validateTaskAmendment,

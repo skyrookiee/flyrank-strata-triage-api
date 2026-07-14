@@ -1,25 +1,7 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { anApplicationCopy, remove } from '../support/application-copy';
 import { ensureBuilt, runServiceUntilExit } from '../support/compiled-service';
-
-const workspaceRoot = join(__dirname, '..', '..');
-
-function anApplicationCopy(name: string): string {
-  const root = join(workspaceRoot, 'tmp', name);
-  mkdirSync(root, { recursive: true });
-  cpSync(join(workspaceRoot, 'dist'), join(root, 'dist'), { recursive: true });
-  writeFileSync(
-    join(root, 'package.json'),
-    JSON.stringify({ name: 'strata-asset-probe', version: '0.0.0', private: true }),
-    'utf8',
-  );
-
-  return root;
-}
-
-function remove(root: string): void {
-  rmSync(root, { recursive: true, force: true });
-}
 
 describe('the service refuses to start without a usable prompt asset', () => {
   beforeAll(() => {

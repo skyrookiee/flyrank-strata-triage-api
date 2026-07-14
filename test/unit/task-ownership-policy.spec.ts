@@ -40,16 +40,24 @@ const OWNER = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const OTHER_OWNER = '0b6a1f3e-2c8b-4a71-9d55-6f0c2b6f9a11';
 const TASK_ID = '1f0c9d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
 
-class ForeignTaskRepository {
+class RecordingTaskRepository {
+  readonly asked: string[] = [];
+
   findById(): Promise<null> {
+    this.asked.push('findById');
+
     return Promise.resolve(null);
   }
 
   update(): Promise<null> {
+    this.asked.push('update');
+
     return Promise.resolve(null);
   }
 
   delete(): Promise<number> {
+    this.asked.push('delete');
+
     return Promise.resolve(0);
   }
 }
@@ -88,16 +96,30 @@ function theTaskCatalogue(): RouteCatalog {
   return catalog;
 }
 
-function refusalFor(route: TaskRoute): (() => Promise<unknown>) | undefined {
-  const repository = new ForeignTaskRepository() as unknown as TaskRepository;
-
+   
+                                                               
+  
+                                                                               
+                                                                                
+                                        
+  
+                                                                                
+                                                                         
+                                                                         
+                                          
+   
+function refusalFor(
+  route: TaskRoute,
+  repository: TaskRepository,
+  taskId: string,
+): (() => Promise<unknown>) | undefined {
   const refusals: Record<string, () => Promise<unknown>> = {
-    'GET /api/v1/tasks/{id}': () => new ReadTaskHandler(repository).execute(new ReadTaskQuery(OWNER, TASK_ID)),
+    'GET /api/v1/tasks/{id}': () => new ReadTaskHandler(repository).execute(new ReadTaskQuery(OWNER, taskId)),
     'PATCH /api/v1/tasks/{id}': () =>
       new UpdateTaskHandler(repository).execute(
-        new UpdateTaskCommand(OWNER, TASK_ID, [{ field: 'status', value: 'done' }]),
+        new UpdateTaskCommand(OWNER, taskId, [{ field: 'status', value: 'done' }]),
       ),
-    'DELETE /api/v1/tasks/{id}': () => new DeleteTaskHandler(repository).execute(new DeleteTaskCommand(OWNER, TASK_ID)),
+    'DELETE /api/v1/tasks/{id}': () => new DeleteTaskHandler(repository).execute(new DeleteTaskCommand(OWNER, taskId)),
     'POST /api/v1/tasks/{id}/classify': () =>
       new ClassifyTaskHandler(
         repository,
@@ -106,14 +128,14 @@ function refusalFor(route: TaskRoute): (() => Promise<unknown>) | undefined {
         {} as unknown as DataSource,
         new RateLimiter(20),
         new RecordingLogger() as unknown as PinoLogger,
-      ).execute(new ClassifyTaskCommand(OWNER, TASK_ID)),
+      ).execute(new ClassifyTaskCommand(OWNER, taskId)),
     'GET /api/v1/tasks/{id}/classifications': () =>
       new ListTaskClassificationsHandler(repository, {} as unknown as AttemptStore).execute(
-        new ListTaskClassificationsQuery(OWNER, TASK_ID),
+        new ListTaskClassificationsQuery(OWNER, taskId),
       ),
     'POST /api/v1/tasks/{id}/decisions': () =>
       new DecideTaskHandler(repository, {} as unknown as DecisionOperation, new RateLimiter(20)).execute(
-        new DecideTaskCommand(OWNER, TASK_ID, 'Is this a defect rather than a feature request?'),
+        new DecideTaskCommand(OWNER, taskId, 'Is this a defect rather than a feature request?'),
       ),
   };
 
@@ -167,7 +189,8 @@ describe('the task ownership isolation', () => {
       expect(routes.length).toBeGreaterThan(0);
 
       for (const route of routes) {
-        const refusal = refusalFor(route);
+        const repository = new RecordingTaskRepository();
+        const refusal = refusalFor(route, repository as unknown as TaskRepository, TASK_ID);
 
         if (refusal === undefined) {
           throw new Error(`no refusal is defined for the route ${routeName(route)}`);
@@ -182,10 +205,14 @@ describe('the task ownership isolation', () => {
         expect((failure as TaskNotFoundError).code).toBe('task_not_found');
         expect((failure as TaskNotFoundError).status).toBe(404);
         expect((failure as TaskNotFoundError).details).toBeNull();
+        expect({ route: routeName(route), statements: repository.asked.length }).toEqual({
+          route: routeName(route),
+          statements: 1,
+        });
       }
     });
     it("refuses a classification of another account's task before the provider is asked and before the limit is spent", async () => {
-      const repository = new ForeignTaskRepository() as unknown as TaskRepository;
+      const repository = new RecordingTaskRepository() as unknown as TaskRepository;
       const operation = new RecordingClassificationOperation();
       const limiter = new RecordingRateLimiter(20);
 
@@ -206,6 +233,37 @@ describe('the task ownership isolation', () => {
       expect(failure).toBeInstanceOf(TaskNotFoundError);
       expect(operation.calls).toHaveLength(0);
       expect(limiter.consulted).toHaveLength(0);
+    });
+  });
+
+  describe('the refusal for an identifier that is not an identifier', () => {
+    it('raises the same domain condition for every route that addresses a task, and asks the database nothing', async () => {
+      const routes = taskRoutes(theTaskCatalogue()).filter(addressesOneTask);
+
+      expect(routes.length).toBeGreaterThan(0);
+
+      for (const route of routes) {
+        const repository = new RecordingTaskRepository();
+        const refusal = refusalFor(route, repository as unknown as TaskRepository, 'not-an-identifier');
+
+        if (refusal === undefined) {
+          throw new Error(`no refusal is defined for the route ${routeName(route)}`);
+        }
+
+        const failure = await refusal().then(
+          () => null,
+          (error: unknown) => error,
+        );
+
+        expect(failure).toBeInstanceOf(TaskNotFoundError);
+        expect((failure as TaskNotFoundError).code).toBe('task_not_found');
+        expect((failure as TaskNotFoundError).status).toBe(404);
+        expect((failure as TaskNotFoundError).details).toBeNull();
+        expect({ route: routeName(route), statements: repository.asked.length }).toEqual({
+          route: routeName(route),
+          statements: 0,
+        });
+      }
     });
   });
 

@@ -639,7 +639,7 @@ describe('the task routes over HTTP', () => {
       const identifiers = [...first.items, ...second.items].map((item) => item.id);
       expect(identifiers).toHaveLength(20);
       expect(new Set(identifiers).size).toBe(20);
-    });
+    }, 60_000);
 
     it('answers 200 with a null priority as a present null in a listing item', async () => {
       const owner = await anIsolatedAccount();

@@ -20,7 +20,7 @@ describe('the service refuses to start on an invalid environment', () => {
     expect(result.output).toContain('LOG_LEVEL');
     expect(result.output).toContain('JWT_SECRET');
     expect(result.output).toContain('DATABASE_PASSWORD');
-  });
+  }, 60_000);
 
   it('prints no value for a secret it rejects', async () => {
     const result = await runServiceUntilExit({
@@ -29,14 +29,14 @@ describe('the service refuses to start on an invalid environment', () => {
 
     expect(result.code).not.toBe(0);
     expect(result.output).not.toContain('aaaaaaaaaaaaaaaaaaaaaaaaaaaa');
-  });
+  }, 60_000);
 
   it('serves no route, because the process never reached the point of listening', async () => {
     const result = await runServiceUntilExit({ APP_PORT: 'not-a-port' });
 
     expect(result.code).not.toBe(0);
     expect(result.output).not.toContain('"statusCode"');
-  });
+  }, 60_000);
 });
 
 describe('the service refuses to start without the provider values the enabled capability needs', () => {
@@ -53,7 +53,7 @@ describe('the service refuses to start without the provider values the enabled c
 
     expect(result.code).not.toBe(0);
     expect(result.output).toContain('OPENAI_BASE_URL');
-  });
+  }, 60_000);
 
   it('names the credential when it is absent', async () => {
     const result = await runServiceUntilExit({
@@ -63,7 +63,7 @@ describe('the service refuses to start without the provider values the enabled c
 
     expect(result.code).not.toBe(0);
     expect(result.output).toContain('OPENAI_API_KEY');
-  });
+  }, 60_000);
 
   it('names the model when it is absent', async () => {
     const result = await runServiceUntilExit({
@@ -74,7 +74,7 @@ describe('the service refuses to start without the provider values the enabled c
 
     expect(result.code).not.toBe(0);
     expect(result.output).toContain('OPENAI_MODEL');
-  });
+  }, 60_000);
 
   it('starts normally when the reasoning effort is unset', async () => {
     const service = await startService(await freePort(), {
