@@ -6,11 +6,10 @@ import { UserRepository } from '../accounts/user.repository';
 import { PUBLIC_ROUTE_METADATA } from '../../service-runtime/errors/public-route.decorator';
 import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { TokenService } from '../tokens/token.service';
+import { isAccountIdentifier } from '../accounts/account-identifier';
 import { CALLER_IDENTITY } from '../../service-runtime/caller/caller-identity';
 
 const BEARER_CREDENTIAL = /^Bearer (\S+)$/i;
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
    
                                         
@@ -43,7 +42,7 @@ export class AuthenticationGuard implements CanActivate {
     const token = this.readCredential(request);
     const claims = this.tokens.verify(token);
 
-    if (claims === null || !UUID.test(claims.sub)) {
+    if (claims === null || !isAccountIdentifier(claims.sub)) {
       throw new UnauthorizedError();
     }
 

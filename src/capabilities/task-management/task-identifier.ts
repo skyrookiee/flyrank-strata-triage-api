@@ -1,5 +1,5 @@
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from '../service-runtime/identifiers';
 
 export function isTaskIdentifier(value: string): boolean {
-  return UUID.test(value);
+  return isUuid(value);
 }
