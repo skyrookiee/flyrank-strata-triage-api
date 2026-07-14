@@ -1,15 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, parse, resolve } from 'node:path';
+import { DESCRIPTION_PLACEHOLDER, QUESTION_PLACEHOLDER, TITLE_PLACEHOLDER } from './placeholders';
 
 const ASSET_DIRECTORY = 'prompts';
 
 const DECISION_ASSET_DIRECTORY = 'decision';
 
 const INPUT_SECTION_HEADING = '# Input';
-
-const TITLE_PLACEHOLDER = '{{title}}';
-const DESCRIPTION_PLACEHOLDER = '{{description}}';
-const QUESTION_PLACEHOLDER = '{{question}}';
 
 export interface AssetPlaceholders {
   readonly system: readonly string[];

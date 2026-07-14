@@ -1,7 +1,5 @@
 import type { PromptAsset } from './prompt-asset';
-
-const TITLE_PLACEHOLDER = '{{title}}';
-const DESCRIPTION_PLACEHOLDER = '{{description}}';
+import { DESCRIPTION_PLACEHOLDER, TITLE_PLACEHOLDER } from './placeholders';
 
 export interface PromptTask {
   readonly title: string;

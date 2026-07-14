@@ -3,6 +3,7 @@ import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } f
 import { TokenTotal } from '../provider/token-total';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderAsset } from '../prompt/prompt-builder';
+import { DESCRIPTION_PLACEHOLDER, QUESTION_PLACEHOLDER, TITLE_PLACEHOLDER } from '../prompt/placeholders';
 import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import type { FailureClass } from '../classification/classification-outcome';
 import { readDecision } from './decision-validator';
@@ -17,10 +18,6 @@ export interface DecisionRequest {
   readonly title: string;
   readonly description: string;
 }
-
-const QUESTION_PLACEHOLDER = '{{question}}';
-const TITLE_PLACEHOLDER = '{{title}}';
-const DESCRIPTION_PLACEHOLDER = '{{description}}';
 
 export class DecisionOperation {
   constructor(
