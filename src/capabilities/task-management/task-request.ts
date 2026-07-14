@@ -1,17 +1,8 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import type { TaskChange } from './domain/task-rules';
-import type { FieldCheck, TaskField } from './domain/task-rules';
-import {
-  TASK_FIELDS,
-  checkCategory,
-  checkDescription,
-  checkPriority,
-  checkStatus,
-  checkTitle,
-  collectProblems,
-  unknownFieldProblem,
-} from './domain/task-rules';
+import type { FieldCheck } from './domain/task-rules';
+import { FIELD_RULES, collectProblems, isTaskField, unknownFieldProblem } from './domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from './domain/task-values';
 import type { TaskListing } from './persistence/task-statements';
 
@@ -26,18 +17,6 @@ export interface TaskCreationRequest {
 const DEFAULT_STATUS: TaskStatus = 'open';
 
 const SERVICE_OWNED_MEMBERS = ['id', 'createdAt', 'updatedAt'] as const;
-
-const FIELD_RULES: Record<TaskField, (value: string | null | undefined) => FieldCheck<unknown>> = {
-  title: checkTitle,
-  description: checkDescription,
-  status: checkStatus,
-  priority: checkPriority,
-  category: checkCategory,
-};
-
-function isTaskField(member: string): member is TaskField {
-  return (TASK_FIELDS as readonly string[]).includes(member);
-}
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -230,9 +209,9 @@ export function parseTaskListing(query: unknown): TaskListing {
     }
   }
 
-  const status = aFilter(query, 'status', checkStatus, problems);
-  const category = aFilter(query, 'category', checkCategory, problems);
-  const priority = aFilter(query, 'priority', checkPriority, problems);
+  const status = aFilter(query, 'status', FIELD_RULES.status, problems);
+  const category = aFilter(query, 'category', FIELD_RULES.category, problems);
+  const priority = aFilter(query, 'priority', FIELD_RULES.priority, problems);
 
   const searchValue = aSingleValue(query, 'search', problems);
   const search = searchValue === undefined ? null : searchValue;

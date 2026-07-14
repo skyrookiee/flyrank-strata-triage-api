@@ -1,14 +1,7 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
-import type { TaskChange } from '../domain/task-rules';
-import {
-  checkCategory,
-  checkDescription,
-  checkPriority,
-  checkStatus,
-  checkTitle,
-  unknownFieldProblem,
-} from '../domain/task-rules';
+import type { TaskChange, TaskField } from '../domain/task-rules';
+import { FIELD_RULES, isTaskField, unknownFieldProblem } from '../domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from '../domain/task-values';
 import { TASK_COLUMNS } from './task-mapping';
 
@@ -37,38 +30,13 @@ function escapeWildcards(term: string): string {
   return term.replace(/([\\%_])/g, '\\$1');
 }
 
-interface CheckedChange {
-  readonly column: string;
-  readonly value: unknown;
-  readonly problem: ErrorDetail | null;
-}
-
-function checkChange(change: TaskChange): CheckedChange {
-  switch (change.field) {
-    case 'title': {
-      const checked = checkTitle(change.value);
-      return { column: 'title', value: checked.value, problem: checked.problem };
-    }
-    case 'description': {
-      const checked = checkDescription(change.value);
-      return { column: 'description', value: checked.value, problem: checked.problem };
-    }
-    case 'status': {
-      const checked = checkStatus(change.value);
-      return { column: 'status', value: checked.value, problem: checked.problem };
-    }
-    case 'priority': {
-      const checked = checkPriority(change.value);
-      return { column: 'priority', value: checked.value, problem: checked.problem };
-    }
-    case 'category': {
-      const checked = checkCategory(change.value);
-      return { column: 'category', value: checked.value, problem: checked.problem };
-    }
-    default:
-      return { column: '', value: null, problem: unknownFieldProblem(change.field) };
-  }
-}
+const COLUMN_OF: Record<TaskField, string> = {
+  title: 'title',
+  description: 'description',
+  status: 'status',
+  priority: 'priority',
+  category: 'category',
+};
 
 export function buildUpdateStatement(id: string, ownerId: string, changes: readonly TaskChange[]): TaskStatement {
   const problems: ErrorDetail[] = [];
@@ -76,7 +44,12 @@ export function buildUpdateStatement(id: string, ownerId: string, changes: reado
   const values: unknown[] = [];
 
   for (const change of changes) {
-    const checked = checkChange(change);
+    if (!isTaskField(change.field)) {
+      problems.push(unknownFieldProblem(change.field));
+      continue;
+    }
+
+    const checked = FIELD_RULES[change.field](change.value);
 
     if (checked.problem !== null) {
       problems.push(checked.problem);
@@ -84,7 +57,7 @@ export function buildUpdateStatement(id: string, ownerId: string, changes: reado
     }
 
     values.push(checked.value);
-    assignments.push(`${checked.column} = $${values.length + 2}`);
+    assignments.push(`${COLUMN_OF[change.field]} = $${values.length + 2}`);
   }
 
   if (problems.length > 0) {

@@ -1,6 +1,6 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
-import { checkDescription, checkTitle } from './domain/task-rules';
+import { FIELD_RULES } from './domain/task-rules';
 
 export interface ClassificationOverride {
   readonly title?: string;
@@ -38,7 +38,7 @@ export function validateClassificationOverride(body: unknown): ClassificationOve
     if (typeof title !== 'string') {
       problems.push({ field: 'title', message: 'must be a string' });
     } else {
-      const checked = checkTitle(title);
+      const checked = FIELD_RULES.title(title);
       if (checked.problem !== null) {
         problems.push(checked.problem);
       }
@@ -51,7 +51,7 @@ export function validateClassificationOverride(body: unknown): ClassificationOve
     if (typeof description !== 'string') {
       problems.push({ field: 'description', message: 'must be a string' });
     } else {
-      const checked = checkDescription(description);
+      const checked = FIELD_RULES.description(description);
       if (checked.problem !== null) {
         problems.push(checked.problem);
       }
