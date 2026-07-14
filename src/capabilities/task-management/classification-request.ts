@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
+import { isPlainObject } from '../service-runtime/plain-object';
 import { FIELD_RULES } from './domain/task-rules';
 
 export interface ClassificationOverride {
@@ -8,10 +9,6 @@ export interface ClassificationOverride {
 }
 
 const OVERRIDE_MEMBERS = ['title', 'description'] as const;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function validateClassificationOverride(body: unknown): ClassificationOverride {
   if (body === undefined || body === null) {

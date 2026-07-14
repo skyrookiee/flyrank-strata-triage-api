@@ -1,5 +1,6 @@
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
+import { isPlainObject } from '../../service-runtime/plain-object';
 
 export interface UsageWindow {
   readonly from: Date;
@@ -18,10 +19,6 @@ const DEFAULT_WINDOW_DAYS = 30;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const RFC_3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function parseUsageWindow(query: unknown): UsageBounds {
   if (!isPlainObject(query)) {

@@ -1,15 +1,12 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
+import { isPlainObject } from '../service-runtime/plain-object';
 
 export interface WorkflowRunRequest {
   readonly taskId: string;
 }
 
 const REQUEST_MEMBERS = ['taskId'] as const;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function validateWorkflowRunRequest(body: unknown): WorkflowRunRequest {
   if (!isPlainObject(body)) {

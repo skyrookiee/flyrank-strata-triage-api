@@ -1,3 +1,4 @@
+import { isPlainObject } from '../../service-runtime/plain-object';
 import { describeType, describeValue } from './answer-failure';
 import type { Failure } from './answer-failure';
 import { parseAnswer } from './answer-parser';
@@ -161,10 +162,6 @@ export function readClassification(answer: unknown, permitted: PermittedValues):
   }
 
   return { ok: true, classification: expressUncertainty(normaliseClassification(parsed.value), permitted) };
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isArray(value: unknown): value is unknown[] {

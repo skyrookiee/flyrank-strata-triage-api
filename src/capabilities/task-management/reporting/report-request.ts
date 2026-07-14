@@ -1,15 +1,12 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
+import { isPlainObject } from '../../service-runtime/plain-object';
 
 export interface ReportRequest {
   readonly force: boolean;
 }
 
 const REQUEST_MEMBERS = ['force'] as const;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function validateReportRequest(body: unknown): ReportRequest {
   if (body === undefined || body === null) {

@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
+import { isPlainObject } from '../../service-runtime/plain-object';
 
 export interface WorkflowNode {
   readonly id: string;
@@ -21,10 +22,6 @@ export const MAXIMUM_PROMPT_LENGTH = 500;
 const NODE_MEMBERS = ['id', 'prompt', 'yes', 'no'] as const;
 
 const GRAPH_MEMBERS = ['nodes'] as const;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function readIdentifier(value: unknown, field: string, problems: ErrorDetail[]): string | null {
   if (typeof value !== 'string') {

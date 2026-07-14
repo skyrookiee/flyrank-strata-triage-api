@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
+import { isPlainObject } from '../../service-runtime/plain-object';
 import type { ReportKind } from '../reporting/report';
 
 export interface JobRequest {
@@ -10,10 +11,6 @@ export interface JobRequest {
 const REQUEST_MEMBERS = ['kind', 'force'] as const;
 
 const KINDS: readonly ReportKind[] = ['usage'];
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function validateJobRequest(body: unknown): JobRequest {
   if (!isPlainObject(body)) {

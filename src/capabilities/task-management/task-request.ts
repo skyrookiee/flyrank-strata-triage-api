@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
+import { isPlainObject } from '../service-runtime/plain-object';
 import type { TaskChange } from './domain/task-rules';
 import type { FieldCheck } from './domain/task-rules';
 import { FIELD_RULES, collectProblems, isTaskField, unknownFieldProblem } from './domain/task-rules';
@@ -17,10 +18,6 @@ export interface TaskCreationRequest {
 const DEFAULT_STATUS: TaskStatus = 'open';
 
 const SERVICE_OWNED_MEMBERS = ['id', 'createdAt', 'updatedAt'] as const;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function refusedMember(member: string, message: string): ErrorDetail {
   if ((SERVICE_OWNED_MEMBERS as readonly string[]).includes(member)) {

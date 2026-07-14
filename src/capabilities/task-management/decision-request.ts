@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
+import { isPlainObject } from '../service-runtime/plain-object';
 
 export interface DecisionQuestion {
   readonly question: string;
@@ -8,10 +9,6 @@ export interface DecisionQuestion {
 const REQUEST_MEMBERS = ['question'] as const;
 
 const MAX_QUESTION_LENGTH = 500;
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function validateDecisionRequest(body: unknown): DecisionQuestion {
   if (!isPlainObject(body)) {
