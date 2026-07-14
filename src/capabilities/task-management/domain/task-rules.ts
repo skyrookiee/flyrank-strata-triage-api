@@ -1,4 +1,5 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
+import { isOneOf } from '../../service-runtime/names';
 import type { TaskCategory, TaskPriority, TaskStatus } from './task-values';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from './task-values';
 
@@ -9,7 +10,7 @@ export const TASK_FIELDS = ['title', 'description', 'status', 'priority', 'categ
 export type TaskField = (typeof TASK_FIELDS)[number];
 
 export function isTaskField(member: string): member is TaskField {
-  return (TASK_FIELDS as readonly string[]).includes(member);
+  return isOneOf(member, TASK_FIELDS);
 }
 
 export interface TaskChange {
@@ -20,10 +21,6 @@ export interface TaskChange {
 export interface FieldCheck<T> {
   readonly value: T;
   readonly problem: ErrorDetail | null;
-}
-
-function isMember<T extends string>(value: string, permitted: readonly T[]): value is T {
-  return (permitted as readonly string[]).includes(value);
 }
 
 export function checkTitle(value: string | null | undefined): FieldCheck<string> {
@@ -67,7 +64,7 @@ export function checkDescription(value: string | null | undefined): FieldCheck<s
 }
 
 export function checkStatus(value: string | null | undefined): FieldCheck<TaskStatus> {
-  if (typeof value === 'string' && isMember(value, TASK_STATUSES)) {
+  if (typeof value === 'string' && isOneOf(value, TASK_STATUSES)) {
     return { value, problem: null };
   }
 
@@ -82,7 +79,7 @@ export function checkPriority(value: string | null | undefined): FieldCheck<Task
     return { value: null, problem: null };
   }
 
-  if (typeof value !== 'string' || !isMember(value, TASK_PRIORITIES)) {
+  if (typeof value !== 'string' || !isOneOf(value, TASK_PRIORITIES)) {
     return {
       value: null,
       problem: { field: 'priority', message: `must be one of: ${TASK_PRIORITIES.join(', ')}` },
@@ -97,7 +94,7 @@ export function checkCategory(value: string | null | undefined): FieldCheck<Task
     return { value: null, problem: null };
   }
 
-  if (typeof value !== 'string' || !isMember(value, TASK_CATEGORIES)) {
+  if (typeof value !== 'string' || !isOneOf(value, TASK_CATEGORIES)) {
     return {
       value: null,
       problem: { field: 'category', message: `must be one of: ${TASK_CATEGORIES.join(', ')}` },

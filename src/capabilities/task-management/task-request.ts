@@ -2,6 +2,7 @@ import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import { isPlainObject } from '../service-runtime/plain-object';
 import { refusedServiceOwnedMember } from '../service-runtime/members';
+import { isOneOf } from '../service-runtime/names';
 import {
   DEFAULT_PAGE,
   DEFAULT_PAGE_SIZE,
@@ -103,10 +104,6 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
 
 export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'search', 'page', 'pageSize'] as const;
 
-function isListingParameter(name: string): boolean {
-  return (LISTING_PARAMETERS as readonly string[]).includes(name);
-}
-
 function aFilter<T>(
   query: Record<string, unknown>,
   name: string,
@@ -137,7 +134,7 @@ export function parseTaskListing(query: unknown): TaskListing {
   const problems: ErrorDetail[] = [];
 
   for (const name of Object.keys(query)) {
-    if (!isListingParameter(name)) {
+    if (!isOneOf(name, LISTING_PARAMETERS)) {
       problems.push({ field: name, message: 'is not a supported parameter' });
     }
   }

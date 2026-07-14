@@ -2,6 +2,7 @@ import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import { isPlainObject } from '../service-runtime/plain-object';
 import { refusedServiceOwnedMember } from '../service-runtime/members';
+import { isOneOf } from '../service-runtime/names';
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE, aNumber } from '../service-runtime/parameters';
 import { checkWorkflowName, unknownWorkflowMemberProblem } from './domain/workflow-rules';
 import type { WorkflowGraph } from './domain/workflow-graph';
@@ -26,7 +27,7 @@ export function validateWorkflowRequest(body: unknown): WorkflowRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!(SETTABLE_MEMBERS as readonly string[]).includes(member)) {
+    if (!isOneOf(member, SETTABLE_MEMBERS)) {
       problems.push(refusedMember(member, 'cannot be set'));
     }
   }
@@ -58,10 +59,6 @@ export function validateWorkflowRequest(body: unknown): WorkflowRequest {
 
 export const WORKFLOW_LISTING_PARAMETERS = ['page', 'pageSize'] as const;
 
-function isListingParameter(name: string): boolean {
-  return (WORKFLOW_LISTING_PARAMETERS as readonly string[]).includes(name);
-}
-
 export interface WorkflowListing {
   readonly page: number;
   readonly pageSize: number;
@@ -75,7 +72,7 @@ export function parseWorkflowListing(query: unknown): WorkflowListing {
   const problems: ErrorDetail[] = [];
 
   for (const name of Object.keys(query)) {
-    if (!isListingParameter(name)) {
+    if (!isOneOf(name, WORKFLOW_LISTING_PARAMETERS)) {
       problems.push({ field: name, message: 'is not a supported parameter' });
     }
   }

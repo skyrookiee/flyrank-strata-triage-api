@@ -1,6 +1,7 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import { isPlainObject } from '../service-runtime/plain-object';
+import { isOneOf } from '../service-runtime/names';
 import { FIELD_RULES } from './domain/task-rules';
 
 export interface ClassificationOverride {
@@ -22,7 +23,7 @@ export function validateClassificationOverride(body: unknown): ClassificationOve
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!(OVERRIDE_MEMBERS as readonly string[]).includes(member)) {
+    if (!isOneOf(member, OVERRIDE_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a classification override' });
     }
   }

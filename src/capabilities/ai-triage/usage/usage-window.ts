@@ -1,6 +1,7 @@
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { isPlainObject } from '../../service-runtime/plain-object';
+import { isOneOf } from '../../service-runtime/names';
 
 export interface UsageWindow {
   readonly from: Date;
@@ -28,7 +29,7 @@ export function parseUsageWindow(query: unknown): UsageBounds {
   const problems: ErrorDetail[] = [];
 
   for (const name of Object.keys(query)) {
-    if (!(WINDOW_PARAMETERS as readonly string[]).includes(name)) {
+    if (!isOneOf(name, WINDOW_PARAMETERS)) {
       problems.push({ field: name, message: 'is not a supported parameter' });
     }
   }

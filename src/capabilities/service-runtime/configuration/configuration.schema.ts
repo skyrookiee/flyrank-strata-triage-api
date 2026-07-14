@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isOneOf } from '../names';
 
 export const NODE_ENVIRONMENTS = ['development', 'test', 'production'] as const;
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -29,7 +30,7 @@ function flag(fallback: 'true' | 'false') {
   return z
     .enum(BOOLEAN_TOKENS, oneOf(BOOLEAN_TOKENS))
     .default(fallback)
-    .transform((value) => (TRUTHY_TOKENS as readonly string[]).includes(value));
+    .transform((value) => isOneOf(value, TRUTHY_TOKENS));
 }
 
 function switchFlag(fallback: 'true' | 'false') {

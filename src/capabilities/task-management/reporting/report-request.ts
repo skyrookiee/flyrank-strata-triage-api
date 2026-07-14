@@ -1,6 +1,7 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import { isPlainObject } from '../../service-runtime/plain-object';
+import { isOneOf } from '../../service-runtime/names';
 
 export interface ReportRequest {
   readonly force: boolean;
@@ -20,7 +21,7 @@ export function validateReportRequest(body: unknown): ReportRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!(REQUEST_MEMBERS as readonly string[]).includes(member)) {
+    if (!isOneOf(member, REQUEST_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a report request' });
     }
   }

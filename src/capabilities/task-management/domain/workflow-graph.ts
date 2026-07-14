@@ -1,5 +1,6 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
+import { isOneOf } from '../../service-runtime/names';
 import { isPlainObject } from '../../service-runtime/plain-object';
 
 export interface WorkflowNode {
@@ -94,7 +95,7 @@ function readNode(entry: unknown, index: number, problems: ErrorDetail[]): Workf
   }
 
   for (const member of Object.keys(entry)) {
-    if (!(NODE_MEMBERS as readonly string[]).includes(member)) {
+    if (!isOneOf(member, NODE_MEMBERS)) {
       problems.push({ field: `${field}.${member}`, message: 'is not a member of a workflow node' });
     }
   }
@@ -138,7 +139,7 @@ export function readWorkflowGraph(value: unknown): WorkflowGraph {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(value)) {
-    if (!(GRAPH_MEMBERS as readonly string[]).includes(member)) {
+    if (!isOneOf(member, GRAPH_MEMBERS)) {
       problems.push({ field: member, message: 'is not a member of a workflow graph' });
     }
   }

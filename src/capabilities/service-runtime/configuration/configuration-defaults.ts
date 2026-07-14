@@ -1,3 +1,5 @@
+import { isOneOf } from '../names';
+
 export const CONFIGURATION_DEFAULTS = {
   NODE_ENV: 'production',
   APP_PORT: '3000',
@@ -50,5 +52,5 @@ export const CONFIGURATION_SECRETS: readonly ConfigurationVariableName[] = [
 ];
 
 export function isConfigurationSecret(name: string): boolean {
-  return (CONFIGURATION_SECRETS as readonly string[]).includes(name);
+  return isOneOf(name, CONFIGURATION_SECRETS);
 }
