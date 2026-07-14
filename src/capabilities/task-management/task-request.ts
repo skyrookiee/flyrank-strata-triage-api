@@ -1,6 +1,13 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import { isPlainObject } from '../service-runtime/plain-object';
+import {
+  DEFAULT_PAGE,
+  DEFAULT_PAGE_SIZE,
+  MAXIMUM_PAGE_SIZE,
+  aNumber,
+  aSingleValue,
+} from '../service-runtime/parameters';
 import type { TaskChange } from './domain/task-rules';
 import type { FieldCheck } from './domain/task-rules';
 import { FIELD_RULES, collectProblems, isTaskField, unknownFieldProblem } from './domain/task-rules';
@@ -101,41 +108,8 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
 
 export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'search', 'page', 'pageSize'] as const;
 
-const DEFAULT_PAGE = 1;
-
-const DEFAULT_PAGE_SIZE = 20;
-
-const MAXIMUM_PAGE_SIZE = 100;
-
-const WHOLE_NUMBER = /^[+-]?\d+$/;
-
 function isListingParameter(name: string): boolean {
   return (LISTING_PARAMETERS as readonly string[]).includes(name);
-}
-
-function aSingleValue(query: Record<string, unknown>, name: string, problems: ErrorDetail[]): string | undefined {
-  const raw = query[name];
-
-  if (raw === undefined) {
-    return undefined;
-  }
-
-  if (typeof raw !== 'string') {
-    problems.push({ field: name, message: 'must be a single value' });
-    return undefined;
-  }
-
-  return raw;
-}
-
-function aWholeNumber(raw: string): number | null {
-  if (!WHOLE_NUMBER.test(raw)) {
-    return null;
-  }
-
-  const value = Number(raw);
-
-  return Number.isSafeInteger(value) ? value : null;
 }
 
 function aFilter<T>(
@@ -158,39 +132,6 @@ function aFilter<T>(
   }
 
   return checked.value;
-}
-
-function aNumber(
-  query: Record<string, unknown>,
-  name: string,
-  minimum: number,
-  maximum: number | null,
-  problems: ErrorDetail[],
-): number | null {
-  const raw = aSingleValue(query, name, problems);
-
-  if (raw === undefined) {
-    return null;
-  }
-
-  const number = aWholeNumber(raw);
-
-  if (number === null) {
-    problems.push({ field: name, message: 'must be a whole number' });
-    return null;
-  }
-
-  if (number < minimum) {
-    problems.push({ field: name, message: `must be at least ${minimum}` });
-    return null;
-  }
-
-  if (maximum !== null && number > maximum) {
-    problems.push({ field: name, message: `must be at most ${maximum}` });
-    return null;
-  }
-
-  return number;
 }
 
 export function parseTaskListing(query: unknown): TaskListing {

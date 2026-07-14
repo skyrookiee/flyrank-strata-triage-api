@@ -1,6 +1,7 @@
 import type { ErrorDetail } from '../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../service-runtime/errors/service-error';
 import { isPlainObject } from '../service-runtime/plain-object';
+import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAXIMUM_PAGE_SIZE, aNumber } from '../service-runtime/parameters';
 import { checkWorkflowName, unknownWorkflowMemberProblem } from './domain/workflow-rules';
 import type { WorkflowGraph } from './domain/workflow-graph';
 import { readWorkflowGraph } from './domain/workflow-graph';
@@ -62,64 +63,8 @@ export function validateWorkflowRequest(body: unknown): WorkflowRequest {
 
 export const WORKFLOW_LISTING_PARAMETERS = ['page', 'pageSize'] as const;
 
-const DEFAULT_PAGE = 1;
-
-const DEFAULT_PAGE_SIZE = 20;
-
-const MAXIMUM_PAGE_SIZE = 100;
-
-const WHOLE_NUMBER = /^[+-]?\d+$/;
-
 function isListingParameter(name: string): boolean {
   return (WORKFLOW_LISTING_PARAMETERS as readonly string[]).includes(name);
-}
-
-function aWholeNumber(raw: string): number | null {
-  if (!WHOLE_NUMBER.test(raw)) {
-    return null;
-  }
-
-  const value = Number(raw);
-
-  return Number.isSafeInteger(value) ? value : null;
-}
-
-function aNumber(
-  query: Record<string, unknown>,
-  name: string,
-  minimum: number,
-  maximum: number | null,
-  problems: ErrorDetail[],
-): number | null {
-  const raw = query[name];
-
-  if (raw === undefined) {
-    return null;
-  }
-
-  if (typeof raw !== 'string') {
-    problems.push({ field: name, message: 'must be a single value' });
-    return null;
-  }
-
-  const number = aWholeNumber(raw);
-
-  if (number === null) {
-    problems.push({ field: name, message: 'must be a whole number' });
-    return null;
-  }
-
-  if (number < minimum) {
-    problems.push({ field: name, message: `must be at least ${minimum}` });
-    return null;
-  }
-
-  if (maximum !== null && number > maximum) {
-    problems.push({ field: name, message: `must be at most ${maximum}` });
-    return null;
-  }
-
-  return number;
 }
 
 export interface WorkflowListing {
