@@ -1,5 +1,5 @@
-import { ProviderFailureError } from '../provider/provider-failure.error';
-import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } from '../provider/provider-port';
+import type { ProviderPort, ProviderResult } from '../provider/provider-port';
+import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderPrompt } from '../prompt/prompt-builder';
 import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
@@ -52,7 +52,7 @@ export class ClassificationOperation {
     const usage = new TokenTotal();
     let requestId: string | undefined;
 
-    const firstCeiling = this.ceiling(deadline);
+    const firstCeiling = requestCeiling(this.settings.attemptTimeoutMs, deadline, this.clock());
     if (firstCeiling <= 0) {
       return this.failed('timeout', this.metrics(usage, startedAt, 0, requestId));
     }
@@ -61,7 +61,7 @@ export class ClassificationOperation {
     try {
       first = await this.ask(rendered.systemPrompt, rendered.userPrompt, firstCeiling);
     } catch (error) {
-      const failure = this.providerFailureOf(error);
+      const failure = providerFailureOf(error);
       return this.failed(failure.class, this.metrics(usage, startedAt, 0, requestId), failure.retryAfterMs);
     }
 
@@ -78,7 +78,7 @@ export class ClassificationOperation {
       };
     }
 
-    const repairCeiling = this.ceiling(deadline);
+    const repairCeiling = requestCeiling(this.settings.attemptTimeoutMs, deadline, this.clock());
     if (repairCeiling <= 0) {
       return this.failed('timeout', this.metrics(usage, startedAt, 0, requestId));
     }
@@ -95,7 +95,7 @@ export class ClassificationOperation {
       repairIssued = true;
       repair = await this.ask(rendered.systemPrompt, repairPrompt, repairCeiling);
     } catch (error) {
-      const failure = this.providerFailureOf(error);
+      const failure = providerFailureOf(error);
       return this.failed(
         failure.class,
         this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId),
@@ -135,44 +135,10 @@ export class ClassificationOperation {
     };
   }
 
-  private ceiling(deadline: number): number {
-    return Math.min(this.settings.attemptTimeoutMs, deadline - this.clock());
-  }
-
-     
-                            
-    
-                                                                       
-                                                                      
-                                                          
-    
-                                                                         
-                                                                              
-                                                                          
-               
-     
   private async ask(systemPrompt: string, userPrompt: string, timeoutMs: number): Promise<ProviderResult> {
-    return this.provider.complete(this.request(systemPrompt, userPrompt, timeoutMs));
-  }
-
-  private request(systemPrompt: string, userPrompt: string, timeoutMs: number): ProviderRequest {
-    return {
-      kind: 'classification',
-      systemPrompt,
-      userPrompt,
-      model: this.settings.model ?? '',
-      reasoningEffort: this.settings.reasoningEffort ?? '',
-      maxOutputTokens: this.settings.maxOutputTokens,
-      timeoutMs,
-    };
-  }
-
-  private providerFailureOf(error: unknown): ProviderFailure {
-    if (error instanceof ProviderFailureError) {
-      return error.failure;
-    }
-
-    throw error;
+    return this.provider.complete(
+      providerRequest('classification', systemPrompt, userPrompt, this.settings, timeoutMs),
+    );
   }
 
   private failed(
@@ -197,13 +163,8 @@ export class ClassificationOperation {
     requestId: string | undefined,
   ): ClassificationMetrics {
     return {
-      model: this.settings.model ?? '',
-      promptVersion: this.asset.version,
-      ...(usage.inputTokens === undefined ? {} : { inputTokens: usage.inputTokens }),
-      ...(usage.outputTokens === undefined ? {} : { outputTokens: usage.outputTokens }),
-      durationMs: this.clock() - startedAt,
+      ...measuredCall(this.settings.model ?? '', this.asset.version, usage, this.clock() - startedAt, requestId),
       repairCount,
-      ...(requestId === undefined ? {} : { providerRequestId: requestId }),
     };
   }
 }

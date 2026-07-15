@@ -1,5 +1,5 @@
-import { ProviderFailureError } from '../provider/provider-failure.error';
-import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult } from '../provider/provider-port';
+import type { ProviderPort, ProviderResult } from '../provider/provider-port';
+import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import { TokenTotal } from '../provider/token-total';
 import type { PromptAsset } from '../prompt/prompt-asset';
 import { renderAsset } from '../prompt/prompt-builder';
@@ -44,16 +44,18 @@ export class DecisionOperation {
     const deadline = startedAt + this.settings.totalTimeoutMs;
     const usage = new TokenTotal();
 
-    const ceiling = Math.min(this.settings.attemptTimeoutMs, deadline - this.clock());
+    const ceiling = requestCeiling(this.settings.attemptTimeoutMs, deadline, this.clock());
     if (ceiling <= 0) {
       return this.failed('timeout', this.metrics(usage, startedAt, undefined));
     }
 
     let result: ProviderResult;
     try {
-      result = await this.provider.complete(this.request(rendered, ceiling));
+      result = await this.provider.complete(
+        providerRequest('decision', rendered.systemPrompt, rendered.userPrompt, this.settings, ceiling),
+      );
     } catch (error) {
-      const failure = this.providerFailureOf(error);
+      const failure = providerFailureOf(error);
 
       return this.failed(failure.class, this.metrics(usage, startedAt, undefined), failure.retryAfterMs);
     }
@@ -72,26 +74,6 @@ export class DecisionOperation {
     };
   }
 
-  private request(rendered: { systemPrompt: string; userPrompt: string }, timeoutMs: number): ProviderRequest {
-    return {
-      kind: 'decision',
-      systemPrompt: rendered.systemPrompt,
-      userPrompt: rendered.userPrompt,
-      model: this.settings.model ?? '',
-      reasoningEffort: this.settings.reasoningEffort ?? '',
-      maxOutputTokens: this.settings.maxOutputTokens,
-      timeoutMs,
-    };
-  }
-
-  private providerFailureOf(error: unknown): ProviderFailure {
-    if (error instanceof ProviderFailureError) {
-      return error.failure;
-    }
-
-    throw error;
-  }
-
   private failed(failureClass: FailureClass, metrics: DecisionMetrics, retryAfterMs?: number): DecisionOutcome {
     return {
       status: 'failed',
@@ -102,13 +84,6 @@ export class DecisionOperation {
   }
 
   private metrics(usage: TokenTotal, startedAt: number, requestId: string | undefined): DecisionMetrics {
-    return {
-      model: this.settings.model ?? '',
-      promptVersion: this.asset.version,
-      ...(usage.inputTokens === undefined ? {} : { inputTokens: usage.inputTokens }),
-      ...(usage.outputTokens === undefined ? {} : { outputTokens: usage.outputTokens }),
-      durationMs: this.clock() - startedAt,
-      ...(requestId === undefined ? {} : { providerRequestId: requestId }),
-    };
+    return measuredCall(this.settings.model ?? '', this.asset.version, usage, this.clock() - startedAt, requestId);
   }
 }

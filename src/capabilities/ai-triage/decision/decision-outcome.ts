@@ -1,14 +1,8 @@
 import type { FailureClass } from '../classification/classification-outcome';
+import type { ProviderMetrics } from '../provider/provider-call';
 import type { Decision } from './decision-validator';
 
-export interface DecisionMetrics {
-  readonly model: string;
-  readonly promptVersion: string;
-  readonly inputTokens?: number;
-  readonly outputTokens?: number;
-  readonly durationMs: number;
-  readonly providerRequestId?: string;
-}
+export type DecisionMetrics = ProviderMetrics;
 
 export type DecisionOutcome =
   | (DecisionMetrics & { readonly status: 'success'; readonly decision: Decision })

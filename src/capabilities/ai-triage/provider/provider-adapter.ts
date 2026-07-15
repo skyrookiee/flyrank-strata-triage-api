@@ -1,4 +1,5 @@
 import { ProviderFailureError } from './provider-failure.error';
+import { requestCeiling } from './provider-call';
 import type { ProviderFailure, ProviderPort, ProviderRequest, ProviderResult, ProviderUsage } from './provider-port';
 import { defaultProviderTransport, ProviderRequestTimeoutError } from './provider-transport';
 import type { ProviderTransport, ProviderTransportResponse } from './provider-transport';
@@ -174,7 +175,7 @@ export class ProviderAdapter implements ProviderPort {
   }
 
   private ceilingFor(request: ProviderRequest, deadline: number): number {
-    return Math.min(request.timeoutMs, this.settings.attemptTimeoutMs, deadline - Date.now());
+    return Math.min(request.timeoutMs, requestCeiling(this.settings.attemptTimeoutMs, deadline, Date.now()));
   }
 
   private async attempt(request: ProviderRequest, ceiling: number): Promise<ProviderResult> {

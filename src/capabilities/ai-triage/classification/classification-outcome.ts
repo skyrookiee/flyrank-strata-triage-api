@@ -1,4 +1,5 @@
 import type { Classification } from '../response/classification-validator';
+import type { ProviderMetrics } from '../provider/provider-call';
 
    
                                                   
@@ -21,14 +22,8 @@ export const FAILURE_CLASSES = [
 
 export type FailureClass = (typeof FAILURE_CLASSES)[number];
 
-export interface ClassificationMetrics {
-  readonly model: string;
-  readonly promptVersion: string;
-  readonly inputTokens?: number;
-  readonly outputTokens?: number;
-  readonly durationMs: number;
+export interface ClassificationMetrics extends ProviderMetrics {
   readonly repairCount: 0 | 1;
-  readonly providerRequestId?: string;
 }
 
 export type ClassificationOutcome =
