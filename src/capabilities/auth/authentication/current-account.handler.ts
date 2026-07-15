@@ -1,5 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { UserRepository } from '../accounts/user.repository';
+import { identityOf } from '../accounts/account-identity';
 import type { AccountIdentity } from '../accounts/account-identity';
 import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { CurrentAccountQuery } from './current-account.query';
@@ -15,6 +16,6 @@ export class CurrentAccountHandler implements IQueryHandler<CurrentAccountQuery,
       throw new UnauthorizedError();
     }
 
-    return { id: account.id, email: account.email, createdAt: account.createdAt };
+    return identityOf(account);
   }
 }

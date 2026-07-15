@@ -8,6 +8,7 @@ import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { TokenService } from '../tokens/token.service';
 import { isAccountIdentifier } from '../accounts/account-identifier';
 import { CALLER_IDENTITY } from '../../service-runtime/caller/caller-identity';
+import { identityOf } from '../accounts/account-identity';
 
 const BEARER_CREDENTIAL = /^Bearer (\S+)$/i;
 
@@ -52,7 +53,7 @@ export class AuthenticationGuard implements CanActivate {
       throw new UnauthorizedError();
     }
 
-    request[CALLER_IDENTITY] = { id: account.id, email: account.email, createdAt: account.createdAt };
+    request[CALLER_IDENTITY] = identityOf(account);
 
     return true;
   }
