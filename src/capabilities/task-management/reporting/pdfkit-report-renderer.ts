@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import PDFDocument from 'pdfkit';
 import type { ReportData } from './report-data';
-import { PAGE, planReport, tableCellX, tableRowBaseline, truncateToWidth } from './report-layout';
+import { PAGE, planReport, placedCells } from './report-layout';
 import type { LayoutPlan, LayoutTable } from './report-layout';
 import type { ReportRenderer } from './report-renderer';
 
@@ -65,16 +65,7 @@ function drawRow(
   row: number,
   bold: boolean,
 ): void {
-  for (const [column, cell] of cells.entries()) {
-    const width = table.columns[column]?.width ?? 0;
-
-    drawText(
-      document,
-      truncateToWidth(cell, width, table.size),
-      tableCellX(table, column),
-      tableRowBaseline(table, row),
-      table.size,
-      bold,
-    );
+  for (const cell of placedCells(table, cells, row)) {
+    drawText(document, cell.text, cell.x, cell.baseline, table.size, bold);
   }
 }

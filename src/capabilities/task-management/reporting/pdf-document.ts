@@ -1,5 +1,5 @@
 import type { LayoutPage, LayoutPlan, LayoutTable } from './report-layout';
-import { PAGE, tableCellX, tableRowBaseline, truncateToWidth } from './report-layout';
+import { PAGE, placedCells } from './report-layout';
 
 export function writePdfDocument(plan: LayoutPlan): Buffer {
   const pages = plan.pages;
@@ -65,12 +65,10 @@ function pageContent(page: LayoutPage): string {
 
 function drawRow(lines: string[], table: LayoutTable, cells: readonly string[], row: number, bold: boolean): void {
   lines.push(`${bold ? '/F2' : '/F1'} ${table.size} Tf`);
-  const baseline = tableRowBaseline(table, row).toFixed(2);
 
-  for (const [column, cell] of cells.entries()) {
-    const width = table.columns[column]?.width ?? 0;
-    lines.push(`1 0 0 1 ${tableCellX(table, column).toFixed(2)} ${baseline} Tm`);
-    lines.push(`(${escapeText(truncateToWidth(cell, width, table.size))}) Tj`);
+  for (const cell of placedCells(table, cells, row)) {
+    lines.push(`1 0 0 1 ${cell.x.toFixed(2)} ${cell.baseline.toFixed(2)} Tm`);
+    lines.push(`(${escapeText(cell.text)}) Tj`);
   }
 }
 

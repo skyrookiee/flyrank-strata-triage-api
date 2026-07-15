@@ -189,6 +189,20 @@ export function truncateToWidth(text: string, width: number, size: number): stri
   return `${text.slice(0, maximum - 1)}.`;
 }
 
+export interface PlacedCell {
+  readonly text: string;
+  readonly x: number;
+  readonly baseline: number;
+}
+
+export function placedCells(table: LayoutTable, cells: readonly string[], row: number): PlacedCell[] {
+  return cells.map((cell, column) => ({
+    text: truncateToWidth(cell, table.columns[column]?.width ?? 0, table.size),
+    x: tableCellX(table, column),
+    baseline: tableRowBaseline(table, row),
+  }));
+}
+
 export function formatMoment(value: Date): string {
   return `${value.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
