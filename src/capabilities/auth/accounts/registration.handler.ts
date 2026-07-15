@@ -6,7 +6,6 @@ import { retryAfterSeconds } from '../../service-runtime/limits/retry-after';
 import { AttemptLimiter } from '../limits/attempt-limiter';
 import { PasswordService } from '../password/password.service';
 import { normaliseEmailAddress } from './email-address';
-import { identityOf } from './account-identity';
 import type { AccountIdentity } from './account-identity';
 import { RegisterAccountCommand } from './registration.command';
 import { UserRepository } from './user.repository';
@@ -48,10 +47,10 @@ export class RegisterAccountHandler implements ICommandHandler<RegisterAccountCo
     const passwordHash = await this.passwords.hash(command.password);
 
     try {
-      const account = await this.accounts.insert(email, passwordHash);
+      const identity = await this.accounts.insert(email, passwordHash);
       this.limiter.clear(email);
 
-      return identityOf(account);
+      return identity;
     } catch (error) {
       if (isDuplicateAddress(error)) {
         this.limiter.recordFailure(email, now);

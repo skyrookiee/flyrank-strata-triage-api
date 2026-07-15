@@ -1,6 +1,5 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { UserRepository } from '../accounts/user.repository';
-import { identityOf } from '../accounts/account-identity';
 import type { AccountIdentity } from '../accounts/account-identity';
 import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { CurrentAccountQuery } from './current-account.query';
@@ -10,12 +9,12 @@ export class CurrentAccountHandler implements IQueryHandler<CurrentAccountQuery,
   constructor(private readonly accounts: UserRepository) {}
 
   async execute(query: CurrentAccountQuery): Promise<AccountIdentity> {
-    const account = await this.accounts.findById(query.accountId);
+    const identity = await this.accounts.findIdentityById(query.accountId);
 
-    if (account === null) {
+    if (identity === null) {
       throw new UnauthorizedError();
     }
 
-    return identityOf(account);
+    return identity;
   }
 }

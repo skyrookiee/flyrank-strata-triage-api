@@ -21,12 +21,12 @@ export class RefreshHandler implements ICommandHandler<RefreshCommand, IssuedTok
       throw new InvalidCredentialsError();
     }
 
-    const account = await this.accounts.findById(stored.ownerId);
+    const identity = await this.accounts.findIdentityById(stored.ownerId);
 
-    if (account === null) {
+    if (identity === null) {
       throw new InvalidCredentialsError();
     }
 
-    return this.tokens.issue({ id: account.id, email: account.email });
+    return this.tokens.issue({ id: identity.id, email: identity.email });
   }
 }
