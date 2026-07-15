@@ -1,14 +1,6 @@
 import type { UsageCounts } from '../attempts/attempt-mapping';
 
-export interface UsageTotals {
-  readonly attempts: number;
-  readonly succeeded: number;
-  readonly repaired: number;
-  readonly failed: number;
-  readonly inputTokens: number;
-  readonly outputTokens: number;
-  readonly avgDurationMs: number;
-  readonly p95DurationMs: number;
+export interface UsageTotals extends UsageCounts {
   readonly repairRate: number;
   readonly inputTokensPerThousand: number;
   readonly outputTokensPerThousand: number;
@@ -35,14 +27,7 @@ export function repairRate(succeeded: number, repaired: number): number {
 
 export function toUsageTotals(counts: UsageCounts): UsageTotals {
   return {
-    attempts: counts.attempts,
-    succeeded: counts.succeeded,
-    repaired: counts.repaired,
-    failed: counts.failed,
-    inputTokens: counts.inputTokens,
-    outputTokens: counts.outputTokens,
-    avgDurationMs: counts.avgDurationMs,
-    p95DurationMs: counts.p95DurationMs,
+    ...counts,
     repairRate: repairRate(counts.succeeded, counts.repaired),
     inputTokensPerThousand: tokensPerThousand(counts.inputTokens, counts.attempts),
     outputTokensPerThousand: tokensPerThousand(counts.outputTokens, counts.attempts),
