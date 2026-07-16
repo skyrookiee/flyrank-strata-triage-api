@@ -1,11 +1,13 @@
 import type { SchemaObject } from '@nestjs/swagger';
+import { MAXIMUM_EMAIL_LENGTH } from '../accounts/email-address';
+import { MINIMUM_PASSWORD_LENGTH } from '../accounts/registration-request';
 
 export const registrationRequestSchema: SchemaObject = {
   type: 'object',
   required: ['email', 'password'],
   properties: {
-    email: { type: 'string', format: 'email', example: 'someone@example.com' },
-    password: { type: 'string', format: 'password', minLength: 12 },
+    email: { type: 'string', format: 'email', maxLength: MAXIMUM_EMAIL_LENGTH, example: 'someone@example.com' },
+    password: { type: 'string', format: 'password', minLength: MINIMUM_PASSWORD_LENGTH },
   },
 };
 
@@ -13,8 +15,8 @@ export const loginRequestSchema: SchemaObject = {
   type: 'object',
   required: ['email', 'password'],
   properties: {
-    email: { type: 'string', format: 'email', example: 'someone@example.com' },
-    password: { type: 'string', format: 'password' },
+    email: { type: 'string', format: 'email', maxLength: MAXIMUM_EMAIL_LENGTH, example: 'someone@example.com' },
+    password: { type: 'string', format: 'password', minLength: 1 },
   },
 };
 

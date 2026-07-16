@@ -9,7 +9,7 @@ export interface DecisionQuestion {
 
 export const DECISION_MEMBERS = ['question'] as const;
 
-const MAX_QUESTION_LENGTH = 500;
+export const MAXIMUM_QUESTION_LENGTH = 500;
 
 export function validateDecisionRequest(body: unknown): DecisionQuestion {
   if (!isPlainObject(body)) {
@@ -36,10 +36,10 @@ export function validateDecisionRequest(body: unknown): DecisionQuestion {
 
     if (trimmed.length === 0) {
       problems.push({ field: 'question', message: 'must not be empty' });
-    } else if (trimmed.length > MAX_QUESTION_LENGTH) {
+    } else if (trimmed.length > MAXIMUM_QUESTION_LENGTH) {
       problems.push({
         field: 'question',
-        message: `must be at most ${MAX_QUESTION_LENGTH} characters`,
+        message: `must be at most ${MAXIMUM_QUESTION_LENGTH} characters`,
       });
     } else {
       questionValue = trimmed;

@@ -1,5 +1,9 @@
 import type { SchemaObject } from '@nestjs/swagger';
+import { MAXIMUM_QUESTION_LENGTH } from '../decision-request';
+import { MAXIMUM_DESCRIPTION_LENGTH, MAXIMUM_TITLE_LENGTH } from '../domain/task-rules';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '../domain/task-values';
+import { MAXIMUM_NODES, MAXIMUM_NODE_ID_LENGTH, MAXIMUM_PROMPT_LENGTH } from '../domain/workflow-graph';
+import { MAXIMUM_WORKFLOW_NAME_LENGTH } from '../domain/workflow-rules';
 
 const aNullableString = (example: string): SchemaObject => ({ type: 'string', nullable: true, example });
 
@@ -34,8 +38,13 @@ export const taskCreationSchema: SchemaObject = {
   type: 'object',
   required: ['title'],
   properties: {
-    title: { type: 'string', minLength: 1, maxLength: 200, example: 'Checkout returns 500 on empty cart' },
-    description: { type: 'string', nullable: true, maxLength: 4000 },
+    title: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAXIMUM_TITLE_LENGTH,
+      example: 'Checkout returns 500 on empty cart',
+    },
+    description: { type: 'string', nullable: true, maxLength: MAXIMUM_DESCRIPTION_LENGTH },
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
@@ -46,8 +55,8 @@ export const taskAmendmentSchema: SchemaObject = {
   type: 'object',
   minProperties: 1,
   properties: {
-    title: { type: 'string', minLength: 1, maxLength: 200 },
-    description: { type: 'string', nullable: true, maxLength: 4000 },
+    title: { type: 'string', minLength: 1, maxLength: MAXIMUM_TITLE_LENGTH },
+    description: { type: 'string', nullable: true, maxLength: MAXIMUM_DESCRIPTION_LENGTH },
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
@@ -113,8 +122,8 @@ export const classificationHistorySchema: SchemaObject = {
 export const classificationOverrideSchema: SchemaObject = {
   type: 'object',
   properties: {
-    title: { type: 'string', maxLength: 200 },
-    description: { type: 'string', maxLength: 4000 },
+    title: { type: 'string', minLength: 1, maxLength: MAXIMUM_TITLE_LENGTH },
+    description: { type: 'string', maxLength: MAXIMUM_DESCRIPTION_LENGTH },
   },
 };
 
@@ -135,7 +144,12 @@ export const decisionRequestSchema: SchemaObject = {
   type: 'object',
   required: ['question'],
   properties: {
-    question: { type: 'string', minLength: 1, maxLength: 500, example: 'Should the queue be introduced?' },
+    question: {
+      type: 'string',
+      minLength: 1,
+      maxLength: MAXIMUM_QUESTION_LENGTH,
+      example: 'Should the queue be introduced?',
+    },
   },
 };
 
@@ -143,8 +157,8 @@ export const workflowNodeSchema: SchemaObject = {
   type: 'object',
   required: ['id', 'prompt', 'yes', 'no'],
   properties: {
-    id: { type: 'string', maxLength: 64 },
-    prompt: { type: 'string', maxLength: 500 },
+    id: { type: 'string', minLength: 1, maxLength: MAXIMUM_NODE_ID_LENGTH },
+    prompt: { type: 'string', minLength: 1, maxLength: MAXIMUM_PROMPT_LENGTH },
     yes: { type: 'string', nullable: true },
     no: { type: 'string', nullable: true },
   },
@@ -154,7 +168,7 @@ export const workflowGraphSchema: SchemaObject = {
   type: 'object',
   required: ['nodes'],
   properties: {
-    nodes: { type: 'array', maxItems: 50, items: workflowNodeSchema },
+    nodes: { type: 'array', minItems: 1, maxItems: MAXIMUM_NODES, items: workflowNodeSchema },
   },
 };
 
@@ -162,7 +176,7 @@ export const workflowRequestSchema: SchemaObject = {
   type: 'object',
   required: ['name', 'graph'],
   properties: {
-    name: { type: 'string', minLength: 1, maxLength: 200, example: 'The billing question' },
+    name: { type: 'string', minLength: 1, maxLength: MAXIMUM_WORKFLOW_NAME_LENGTH, example: 'The billing question' },
     graph: workflowGraphSchema,
   },
 };
