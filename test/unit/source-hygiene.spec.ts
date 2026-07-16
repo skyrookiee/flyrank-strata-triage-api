@@ -41,7 +41,7 @@ describe('the source tree', () => {
     for (const path of source) {
       const body = bodies.get(path) ?? '';
 
-      for (const match of body.matchAll(/^export (?:async )?(?:function|const|class|enum) (\w+)/gm)) {
+      for (const match of body.matchAll(/^export (?:async )?(?:function|const|class|enum|interface|type) (\w+)/gm)) {
         const name = match[1] ?? '';
         const mentions = [...bodies.values()].filter((other) => new RegExp(`\\b${name}\\b`).test(other)).length;
         const uses = (bodies.get(path) ?? '').match(new RegExp(`\\b${name}\\b`, 'g'))?.length ?? 0;

@@ -1,24 +1,22 @@
 import { RefreshHandler } from '../../src/capabilities/auth/refresh/refresh.handler';
 import { RefreshCommand } from '../../src/capabilities/auth/refresh/refresh.command';
-import type { Account } from '../../src/capabilities/auth/accounts/account.entity';
+import type { AccountIdentity } from '../../src/capabilities/auth/accounts/account-identity';
 import type { UserRepository } from '../../src/capabilities/auth/accounts/user.repository';
 import type { TokenService } from '../../src/capabilities/auth/tokens/token.service';
 import type { RefreshTokenRow, RefreshTokenService } from '../../src/capabilities/auth/tokens/refresh-token.service';
 import { InvalidCredentialsError } from '../../src/capabilities/service-runtime/errors/service-error';
 
-const ACCOUNT: Account = {
+const IDENTITY: AccountIdentity = {
   id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
   email: 'ada@example.com',
-  passwordHash: 'scrypt$32768$8$3$c2FsdA==$a2V5',
   createdAt: new Date('2026-10-25T09:12:03.118Z'),
-  updatedAt: new Date('2026-10-25T09:12:03.118Z'),
 };
 
 const ISSUED = { accessToken: 'a.signed.token', tokenType: 'Bearer' as const, expiresIn: 900 };
 
 const LIVE: RefreshTokenRow = {
   id: '1f8a5c2e-0d3b-4a7f-9c11-6e2b8d4f0a55',
-  ownerId: ACCOUNT.id,
+  ownerId: IDENTITY.id,
   tokenHash: 'a-hash',
   expiresAt: new Date('2026-11-06T09:12:03.118Z'),
   revokedAt: null,
@@ -30,21 +28,21 @@ interface Stubs {
   accounts: UserRepository;
   tokens: TokenService;
   findLive: jest.Mock;
-  findById: jest.Mock;
+  findIdentityById: jest.Mock;
   issue: jest.Mock;
 }
 
-function stubsFor(row: RefreshTokenRow | null, account: Account | null): Stubs {
+function stubsFor(row: RefreshTokenRow | null, identity: AccountIdentity | null): Stubs {
   const findLive = jest.fn().mockResolvedValue(row);
-  const findById = jest.fn().mockResolvedValue(account);
+  const findIdentityById = jest.fn().mockResolvedValue(identity);
   const issue = jest.fn().mockReturnValue(ISSUED);
 
   return {
     refreshTokens: { findLive } as unknown as RefreshTokenService,
-    accounts: { findById } as unknown as UserRepository,
+    accounts: { findIdentityById } as unknown as UserRepository,
     tokens: { issue } as unknown as TokenService,
     findLive,
-    findById,
+    findIdentityById,
     issue,
   };
 }
@@ -62,7 +60,7 @@ async function failureOf(stubs: Stubs): Promise<Error> {
 
 describe('the refresh handler', () => {
   it('exchanges a live refresh token for a fresh access token', async () => {
-    const stubs = stubsFor(LIVE, ACCOUNT);
+    const stubs = stubsFor(LIVE, IDENTITY);
 
     const issued = await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
       new RefreshCommand('a-refresh-token'),
@@ -70,11 +68,11 @@ describe('the refresh handler', () => {
 
     expect(issued).toEqual(ISSUED);
     expect(stubs.issue).toHaveBeenCalledTimes(1);
-    expect(stubs.issue).toHaveBeenCalledWith({ id: ACCOUNT.id, email: ACCOUNT.email });
+    expect(stubs.issue).toHaveBeenCalledWith({ id: IDENTITY.id, email: IDENTITY.email });
   });
 
   it('asks for the live token by the token the caller presented', async () => {
-    const stubs = stubsFor(LIVE, ACCOUNT);
+    const stubs = stubsFor(LIVE, IDENTITY);
 
     await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
       new RefreshCommand('a-refresh-token'),
@@ -85,17 +83,17 @@ describe('the refresh handler', () => {
   });
 
   it('reads the account back so that the fresh token carries its address', async () => {
-    const stubs = stubsFor(LIVE, ACCOUNT);
+    const stubs = stubsFor(LIVE, IDENTITY);
 
     await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
       new RefreshCommand('a-refresh-token'),
     );
 
-    expect(stubs.findById).toHaveBeenCalledWith(ACCOUNT.id);
+    expect(stubs.findIdentityById).toHaveBeenCalledWith(IDENTITY.id);
   });
 
   it('refuses a refresh token that was never issued', async () => {
-    const stubs = stubsFor(null, ACCOUNT);
+    const stubs = stubsFor(null, IDENTITY);
 
     const failure = await failureOf(stubs);
 
@@ -114,7 +112,7 @@ describe('the refresh handler', () => {
   });
 
   it('raises the same error for every way of failing', async () => {
-    const unknown = await failureOf(stubsFor(null, ACCOUNT));
+    const unknown = await failureOf(stubsFor(null, IDENTITY));
     const noAccount = await failureOf(stubsFor(LIVE, null));
 
     expect(unknown.constructor).toBe(noAccount.constructor);

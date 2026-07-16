@@ -135,11 +135,12 @@ describe('the registration command', () => {
     );
 
     const byAddress = await accounts.findByEmailAddress('barbara@example.com');
-    const byId = await accounts.findById(registered.id);
+    const byId = await accounts.findIdentityById(registered.id);
 
     expect(byAddress).not.toBeNull();
     expect(byId?.id).toBe(byAddress?.id);
-    expect(byId?.passwordHash).toBe(byAddress?.passwordHash);
+    expect(byId?.email).toBe(byAddress?.email);
+    expect(byId).not.toHaveProperty('passwordHash');
   });
 
   it('returns nothing for an address that does not exist', async () => {
@@ -147,7 +148,7 @@ describe('the registration command', () => {
   });
 
   it('fails the statement rather than returning nothing for an identifier that is not a uuid', async () => {
-    await expect(accounts.findById('not-a-uuid')).rejects.toBeDefined();
+    await expect(accounts.findIdentityById('not-a-uuid')).rejects.toBeDefined();
   });
 
   it('propagates the failure unchanged when the database is unreachable', async () => {
