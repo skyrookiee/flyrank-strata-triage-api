@@ -1,11 +1,18 @@
-# Strata — the deployment definition.
+# The deployment definition.
 #
-# One service, one named volume, no companion database. The database runs
-# inside the same container as the application.
+# One service, one named volume, one container: the database runs inside the
+# same container as the application, so the whole system is one command.
 #
-# Every variable is listed by name and passed through from the environment the
-# command is run in, or from the `.env` file beside this definition. No value,
-# and in particular no secret, is written into this file.
+# The only port that leaves the container is the port of the API. The
+# database is reached over the loopback interface of the container, on a port
+# of its own that cannot clash with a database the operator runs on the host.
+#
+# The configuration is the .env file of the project: the file the service
+# reads on the host is the file the container reads, so a setting is set in
+# one place. Every variable is passed by name, and no value - and in
+# particular no secret - is written into this file.
+
+name: strata
 
 services:
   app:
