@@ -1,19 +1,26 @@
 import type { SchemaObject } from '@nestjs/swagger';
+import {
+  MAXIMUM_LABEL_LENGTH,
+  MAXIMUM_LABELS,
+  MAXIMUM_REASON_LENGTH,
+} from '../../ai-triage/response/classification-validator';
 import { MAXIMUM_QUESTION_LENGTH } from '../decision-request';
 import { MAXIMUM_DESCRIPTION_LENGTH, MAXIMUM_TITLE_LENGTH } from '../domain/task-rules';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '../domain/task-values';
 import { MAXIMUM_NODES, MAXIMUM_NODE_ID_LENGTH, MAXIMUM_PROMPT_LENGTH } from '../domain/workflow-graph';
 import { MAXIMUM_WORKFLOW_NAME_LENGTH } from '../domain/workflow-rules';
 
-const aNullableString = (example: string): SchemaObject => ({ type: 'string', nullable: true, example });
-
 export const taskSchema: SchemaObject = {
   type: 'object',
   required: ['id', 'title', 'description', 'status', 'priority', 'category', 'createdAt', 'updatedAt'],
   properties: {
     id: { type: 'string', example: '8a2f4c71-1d3e-4a6b-9c05-7e1f2b3c4d59' },
-    title: { type: 'string', example: 'Checkout returns 500 on empty cart' },
-    description: { type: 'string', example: 'A customer with an empty cart sees a 500 from the checkout endpoint.' },
+    title: { type: 'string', maxLength: MAXIMUM_TITLE_LENGTH, example: 'Checkout returns 500 on empty cart' },
+    description: {
+      type: 'string',
+      maxLength: MAXIMUM_DESCRIPTION_LENGTH,
+      example: 'A customer with an empty cart sees a 500 from the checkout endpoint.',
+    },
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
@@ -87,10 +94,20 @@ export const classificationSchema: SchemaObject = {
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     confidence: { type: 'number', nullable: true, minimum: 0, maximum: 1 },
-    reason: aNullableString('The cart totals endpoint returns null for a zero-item cart.'),
-    suggestedLabels: { type: 'array', items: { type: 'string' } },
+    reason: {
+      type: 'string',
+      nullable: true,
+      minLength: 1,
+      maxLength: MAXIMUM_REASON_LENGTH,
+      example: 'The cart totals endpoint returns null for a zero-item cart.',
+    },
+    suggestedLabels: {
+      type: 'array',
+      maxItems: MAXIMUM_LABELS,
+      items: { type: 'string', maxLength: MAXIMUM_LABEL_LENGTH },
+    },
     status: { type: 'string', enum: ['success', 'repaired', 'failed'] },
-    failureReason: aNullableString('unavailable'),
+    failureReason: { type: 'string', nullable: true, example: 'unavailable' },
     model: { type: 'string', example: 'MiniMax-M3.1-Flash' },
     promptVersion: { type: 'string', description: 'The version of the prompt asset the answer came from.' },
     inputTokens: { type: 'integer', nullable: true },
@@ -186,7 +203,7 @@ export const workflowSchema: SchemaObject = {
   required: ['id', 'name', 'graph', 'createdAt', 'updatedAt'],
   properties: {
     id: { type: 'string' },
-    name: { type: 'string' },
+    name: { type: 'string', maxLength: MAXIMUM_WORKFLOW_NAME_LENGTH },
     graph: workflowGraphSchema,
     createdAt: { type: 'string', format: 'date-time' },
     updatedAt: { type: 'string', format: 'date-time' },

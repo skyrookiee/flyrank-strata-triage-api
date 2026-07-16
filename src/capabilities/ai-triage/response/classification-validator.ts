@@ -38,11 +38,11 @@ const REASON_RULE = 'must be a string of 1 to 500 characters';
 
 const LABELS_RULE = 'must be an array of at most 5 strings of at most 40 characters';
 
-const MAX_REASON_LENGTH = 500;
+export const MAXIMUM_REASON_LENGTH = 500;
 
-const MAX_LABELS = 5;
+export const MAXIMUM_LABELS = 5;
 
-const MAX_LABEL_LENGTH = 40;
+export const MAXIMUM_LABEL_LENGTH = 40;
 
 const UNCERTAIN_CATEGORY = 'other';
 
@@ -88,7 +88,7 @@ export function validateClassification(value: unknown, permitted: PermittedValue
     failures.push({ field: 'reason', rule: REQUIRED_RULE, value: 'missing' });
   } else if (typeof reason !== 'string') {
     failures.push({ field: 'reason', rule: REASON_RULE, value: describeType(reason) });
-  } else if (reason.length < 1 || reason.length > MAX_REASON_LENGTH) {
+  } else if (reason.length < 1 || reason.length > MAXIMUM_REASON_LENGTH) {
     failures.push({ field: 'reason', rule: REASON_RULE, value: describeValue(reason) });
   }
 
@@ -96,10 +96,10 @@ export function validateClassification(value: unknown, permitted: PermittedValue
     failures.push({ field: 'suggestedLabels', rule: REQUIRED_RULE, value: 'missing' });
   } else if (!isArray(labels)) {
     failures.push({ field: 'suggestedLabels', rule: LABELS_RULE, value: describeType(labels) });
-  } else if (labels.length > MAX_LABELS) {
+  } else if (labels.length > MAXIMUM_LABELS) {
     failures.push({ field: 'suggestedLabels', rule: LABELS_RULE, value: describeValue(labels) });
   } else {
-    const broken = labels.find((label) => typeof label !== 'string' || label.length > MAX_LABEL_LENGTH);
+    const broken = labels.find((label) => typeof label !== 'string' || label.length > MAXIMUM_LABEL_LENGTH);
     if (broken !== undefined) {
       const described = typeof broken === 'string' ? describeValue(broken) : describeType(broken);
       failures.push({ field: 'suggestedLabels', rule: LABELS_RULE, value: described });
