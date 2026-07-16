@@ -128,5 +128,3 @@ export const operatorEnvironmentSchema = environmentSchema.pick({
   DATABASE_PASSWORD: true,
   OPENAI_MODEL: true,
 });
-
-export type ParsedOperatorEnvironment = z.infer<typeof operatorEnvironmentSchema>;
