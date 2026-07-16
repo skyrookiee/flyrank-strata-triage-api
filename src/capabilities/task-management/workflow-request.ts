@@ -13,7 +13,7 @@ export interface WorkflowRequest {
   readonly graph: WorkflowGraph;
 }
 
-const SETTABLE_MEMBERS = ['name', 'graph'] as const;
+export const WORKFLOW_MEMBERS = ['name', 'graph'] as const;
 
 function refusedMember(member: string, message: string): ErrorDetail {
   return refusedServiceOwnedMember(member, message) ?? unknownWorkflowMemberProblem(member);
@@ -27,7 +27,7 @@ export function validateWorkflowRequest(body: unknown): WorkflowRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isOneOf(member, SETTABLE_MEMBERS)) {
+    if (!isOneOf(member, WORKFLOW_MEMBERS)) {
       problems.push(refusedMember(member, 'cannot be set'));
     }
   }

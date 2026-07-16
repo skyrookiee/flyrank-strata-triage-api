@@ -9,7 +9,7 @@ export interface ClassificationOverride {
   readonly description?: string;
 }
 
-const OVERRIDE_MEMBERS = ['title', 'description'] as const;
+export const OVERRIDE_MEMBERS = ['title', 'description'] as const;
 
 export function validateClassificationOverride(body: unknown): ClassificationOverride {
   if (body === undefined || body === null) {

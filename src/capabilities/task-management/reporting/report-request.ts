@@ -7,7 +7,7 @@ export interface ReportRequest {
   readonly force: boolean;
 }
 
-const REQUEST_MEMBERS = ['force'] as const;
+export const REPORT_MEMBERS = ['force'] as const;
 
 export function validateReportRequest(body: unknown): ReportRequest {
   if (body === undefined || body === null) {
@@ -21,7 +21,7 @@ export function validateReportRequest(body: unknown): ReportRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isOneOf(member, REQUEST_MEMBERS)) {
+    if (!isOneOf(member, REPORT_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a report request' });
     }
   }

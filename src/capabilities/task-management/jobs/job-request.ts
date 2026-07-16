@@ -9,7 +9,7 @@ export interface JobRequest {
   readonly force: boolean;
 }
 
-const REQUEST_MEMBERS = ['kind', 'force'] as const;
+export const JOB_MEMBERS = ['kind', 'force'] as const;
 
 const KINDS: readonly ReportKind[] = ['usage'];
 
@@ -21,7 +21,7 @@ export function validateJobRequest(body: unknown): JobRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isOneOf(member, REQUEST_MEMBERS)) {
+    if (!isOneOf(member, JOB_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a job request' });
     }
   }

@@ -7,7 +7,7 @@ export interface WorkflowRunRequest {
   readonly taskId: string;
 }
 
-const REQUEST_MEMBERS = ['taskId'] as const;
+export const RUN_REQUEST_MEMBERS = ['taskId'] as const;
 
 export function validateWorkflowRunRequest(body: unknown): WorkflowRunRequest {
   if (!isPlainObject(body)) {
@@ -17,7 +17,7 @@ export function validateWorkflowRunRequest(body: unknown): WorkflowRunRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isOneOf(member, REQUEST_MEMBERS)) {
+    if (!isOneOf(member, RUN_REQUEST_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a run request' });
     }
   }

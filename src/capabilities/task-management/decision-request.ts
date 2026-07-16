@@ -7,7 +7,7 @@ export interface DecisionQuestion {
   readonly question: string;
 }
 
-const REQUEST_MEMBERS = ['question'] as const;
+export const DECISION_MEMBERS = ['question'] as const;
 
 const MAX_QUESTION_LENGTH = 500;
 
@@ -19,7 +19,7 @@ export function validateDecisionRequest(body: unknown): DecisionQuestion {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isOneOf(member, REQUEST_MEMBERS)) {
+    if (!isOneOf(member, DECISION_MEMBERS)) {
       problems.push({ field: member, message: 'is not a field of a decision request' });
     }
   }
