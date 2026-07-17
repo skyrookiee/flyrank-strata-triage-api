@@ -46,6 +46,7 @@ describe('the report layout', () => {
     expect(text).toContain('STRATA');
     expect(text).toContain('Strata activity report');
     expect(text).toContain('demo@example.com');
+    expect(text).toContain('This report covers');
     expect(text).toContain('Page 1 of');
   });
 

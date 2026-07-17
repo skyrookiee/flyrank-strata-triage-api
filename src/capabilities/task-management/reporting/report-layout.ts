@@ -138,7 +138,7 @@ export const CATEGORY_COLUMNS: readonly ReportColumn[] = [
 
 export const ENTRY_COLUMNS: readonly ReportColumn[] = [
   { label: 'Ref', width: 58, align: 'left' },
-  { label: 'When', width: 88, align: 'left' },
+  { label: 'When (UTC)', width: 88, align: 'left' },
   { label: 'Status', width: 54, align: 'left' },
   { label: 'Category', width: 84, align: 'left' },
   { label: 'Model', width: 99, align: 'left' },
@@ -275,6 +275,15 @@ export function placedCells(table: LayoutTable, row: number): readonly PlacedCel
 
 export function formatMoment(value: Date): string {
   return `${value.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+   
+                                                       
+  
+                                                                            
+   
+export function formatMomentShort(value: Date): string {
+  return value.toISOString().slice(0, 16).replace('T', ' ');
 }
 
    
@@ -438,7 +447,7 @@ function preparedRows(columns: readonly ReportColumn[], rows: readonly LayoutRow
 function entryRow(entry: ReportEntry): LayoutRow {
   return row([
     entry.id.slice(0, 8),
-    formatMoment(entry.createdAt),
+    formatMomentShort(entry.createdAt),
     entry.status,
     entry.category ?? 'uncategorised',
     entry.model,
@@ -832,18 +841,42 @@ function coverPage(
     blocks.push(...cardBlocks(card, x, 200, cardWidth));
   }
 
+  const summary = wrapText(
+    toPrintable(
+      `This report covers ${periodLine(report)}. It holds ${formatWhole(metrics.attempts)} classification attempts, of which ${formatShare(
+        metrics.successRate,
+      )} ended in an answer, at a cost of ${formatWhole(metrics.totalTokens)} tokens.`,
+    ),
+    CONTENT_WIDTH,
+    STYLES.body.size,
+    false,
+    3,
+  );
+
+  for (const [index, line] of summary.entries()) {
+    blocks.push({
+      kind: 'text',
+      text: line,
+      x: CONTENT_LEFT,
+      y: baselineOf(292 + index * STYLES.body.height, STYLES.body),
+      size: STYLES.body.size,
+      bold: false,
+      color: COLORS.muted,
+    });
+  }
+
   blocks.push({
     kind: 'text',
     text: "What's inside",
     x: CONTENT_LEFT,
-    y: baselineOf(310, STYLES.heading),
+    y: baselineOf(360, STYLES.heading),
     size: STYLES.heading.size,
     bold: STYLES.heading.bold,
     color: STYLES.heading.color,
   });
 
   for (const [index, section] of sections.entries()) {
-    const top = 336 + index * 18;
+    const top = 386 + index * 18;
 
     blocks.push({
       kind: 'text',
