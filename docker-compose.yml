@@ -23,6 +23,10 @@ services:
     container_name: strata
     ports:
       - '${API_PUBLISHED_PORT:-3000}:${APP_PORT:-3000}'
+    # Every variable the service reads is passed through by name, so that the
+    # container runs the value the operator set. Three are not passed: the two
+    # the test suites own, and the reporting path, which the entrypoint points
+    # at the volume.
     env_file:
       - path: .env
         required: false
@@ -38,6 +42,7 @@ services:
       - DATABASE_PASSWORD
       - JWT_SECRET
       - JWT_EXPIRES_IN_SECONDS
+      - AUTH_REFRESH_TOKEN_EXPIRES_IN_SECONDS
       - AUTH_MAX_FAILED_ATTEMPTS
       - AUTH_FAILED_ATTEMPT_WINDOW_SECONDS
       - OPENAI_BASE_URL
@@ -55,6 +60,12 @@ services:
       - AI_RATE_LIMIT_PER_MINUTE
       - MAX_REQUEST_BODY_BYTES
       - CORS_ALLOWED_ORIGINS
+      - JOB_POLL_INTERVAL_MS
+      - JOB_LEASE_SECONDS
+      - JOB_MAX_ATTEMPTS
+      - JOB_BACKOFF_BASE_MS
+      - JOB_BACKOFF_MAX_MS
+      - JOB_MAX_CONCURRENCY
     volumes:
       - strata-data:/var/lib/postgresql/data
     restart: unless-stopped
