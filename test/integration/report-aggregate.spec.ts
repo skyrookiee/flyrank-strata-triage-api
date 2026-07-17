@@ -118,8 +118,24 @@ describe('the report aggregate', () => {
     expect(breakdown).toHaveLength(2);
     expect(breakdown[0]?.day).toBe('2026-10-10');
     expect(breakdown[0]?.attempts).toBe(2);
+    expect(breakdown[0]?.answered).toBe(2);
     expect(breakdown[1]?.day).toBe('2026-10-11');
     expect(breakdown[1]?.attempts).toBe(1);
+    expect(breakdown[1]?.answered).toBe(1);
+  });
+
+  it('counts the attempts of each day that ended in an answer', async () => {
+    const owner = await anAccount('report-answered@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
+    await anAttempt(task, { status: 'repaired', createdAt: '2026-10-10T11:00:00.000Z' });
+    await anAttempt(task, { status: 'failed', createdAt: '2026-10-10T12:00:00.000Z' });
+
+    const breakdown = toReportAggregate(await report.aggregate(owner, FROM, TO)).breakdown;
+
+    expect(breakdown[0]?.attempts).toBe(3);
+    expect(breakdown[0]?.answered).toBe(2);
   });
 
   it('takes the busiest categories', async () => {

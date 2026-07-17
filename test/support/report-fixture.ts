@@ -39,7 +39,15 @@ export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
         outputTokensPerThousand: 0,
         totalTokensPerThousand: 0,
       },
-      breakdown: [{ day: '2026-10-20', attempts: reportEntries.length, inputTokens: 0, outputTokens: 0 }],
+      breakdown: [
+        {
+          day: '2026-10-20',
+          attempts: reportEntries.length,
+          answered: reportEntries.length,
+          inputTokens: 0,
+          outputTokens: 0,
+        },
+      ],
       topCategories: [{ category: 'bug', attempts: reportEntries.length, inputTokens: 0, outputTokens: 0 }],
       entries: reportEntries,
     },

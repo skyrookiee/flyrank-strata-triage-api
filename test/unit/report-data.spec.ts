@@ -17,8 +17,8 @@ const ROW: ReportAggregateRow = {
     p95_duration_ms: 400,
   },
   breakdown: [
-    { day: '2026-10-10', attempts: 4, input_tokens: 900, output_tokens: 200 },
-    { day: '2026-10-11', attempts: 2, input_tokens: 300, output_tokens: 100 },
+    { day: '2026-10-10', attempts: 4, answered: 3, input_tokens: 900, output_tokens: 200 },
+    { day: '2026-10-11', attempts: 2, answered: 2, input_tokens: 300, output_tokens: 100 },
   ],
   top_categories: [
     { category: 'bug', attempts: 5, input_tokens: 1000, output_tokens: 250 },
@@ -63,6 +63,7 @@ describe('the report data', () => {
     expect(breakdown).toHaveLength(2);
     expect(breakdown[0]?.day).toBe('2026-10-10');
     expect(breakdown[0]?.attempts).toBe(4);
+    expect(breakdown[0]?.answered).toBe(3);
     expect(breakdown[1]?.day).toBe('2026-10-11');
     expect(breakdown[1]?.attempts).toBe(2);
   });

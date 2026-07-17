@@ -50,6 +50,7 @@ totals AS (
 days AS (
   SELECT date_trunc('day', created_at AT TIME ZONE 'UTC')::date AS day,
   count(*)::int AS attempts,
+  count(*) FILTER (WHERE status IN ('success', 'repaired'))::int AS answered,
   coalesce(sum(input_tokens), 0)::int AS input_tokens,
   coalesce(sum(output_tokens), 0)::int AS output_tokens
   FROM scoped

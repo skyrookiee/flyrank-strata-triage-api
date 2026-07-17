@@ -23,8 +23,8 @@ const AGGREGATE: ReportAggregate = {
     totalTokensPerThousand: 150,
   },
   breakdown: [
-    { day: '2026-10-10', attempts: 4, inputTokens: 500, outputTokens: 100 },
-    { day: '2026-10-11', attempts: 9, inputTokens: 700, outputTokens: 200 },
+    { day: '2026-10-10', attempts: 4, answered: 4, inputTokens: 500, outputTokens: 100 },
+    { day: '2026-10-11', attempts: 9, answered: 6, inputTokens: 700, outputTokens: 200 },
   ],
   topCategories: [
     { category: 'bug', attempts: 6, inputTokens: 700, outputTokens: 180 },

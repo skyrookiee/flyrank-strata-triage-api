@@ -17,6 +17,7 @@ export interface ReportEntry {
 export interface ReportDay {
   readonly day: string;
   readonly attempts: number;
+  readonly answered: number;
   readonly inputTokens: number;
   readonly outputTokens: number;
 }
@@ -59,6 +60,7 @@ export type ReportTotalsRow = UsageRow;
 export interface ReportDayRow {
   readonly day: string;
   readonly attempts: number;
+  readonly answered: number;
   readonly input_tokens: number;
   readonly output_tokens: number;
 }
@@ -95,6 +97,7 @@ export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
     breakdown: row.breakdown.map((day) => ({
       day: day.day,
       attempts: day.attempts,
+      answered: day.answered,
       inputTokens: day.input_tokens,
       outputTokens: day.output_tokens,
     })),

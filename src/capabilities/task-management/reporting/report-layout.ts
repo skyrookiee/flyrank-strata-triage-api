@@ -317,7 +317,7 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
           row([
             dayOf(day.day),
             formatWhole(day.attempts),
-            '-',
+            formatShare(percentOf(day.answered, day.attempts)),
             formatWhole(day.inputTokens),
             formatWhole(day.outputTokens),
           ]),
