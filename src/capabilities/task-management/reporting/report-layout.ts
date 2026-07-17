@@ -1,57 +1,56 @@
-import type { ReportData, ReportEntry } from './report-data';
+   
+                            
+  
+                                                                             
+                                                                          
+                                                                            
+                                                                      
+            
+  
+                                                                          
+                                                                       
+                                          
+   
 
-export const PAGE = {
-  width: 595.28,
-  height: 841.89,
-  marginTop: 48,
-  marginBottom: 48,
-  marginLeft: 40,
-  marginRight: 40,
-} as const;
+import type { ReportData, ReportEntry } from './report-data';
+import { measureText, toPrintable, wrapText } from './report-font';
+import { dayOf, formatDuration, formatShare, formatWhole, observationsOf, reportMetrics } from './report-metrics';
+import type { ReportMetrics } from './report-metrics';
+import {
+  BLOCK_GAP,
+  CARD_GAP,
+  CARD_HEIGHT,
+  CHART_HEIGHT,
+  COLORS,
+  CONTENT_BOTTOM,
+  CONTENT_LEFT,
+  CONTENT_RIGHT,
+  CONTENT_TOP,
+  CONTENT_WIDTH,
+  COVER_BAND_HEIGHT,
+  HEADER_HEIGHT,
+  HEADING_GAP,
+  PAGE,
+  STYLES,
+  TABLE_HEADER_HEIGHT,
+  TABLE_LINE_HEIGHT,
+  TABLE_ROW_HEIGHT,
+  baselineOf,
+} from './report-tokens';
+import type { TextStyle } from './report-tokens';
 
 export const REPORT_TITLE = 'Strata activity report';
 
-export const TITLE_SIZE = 16;
-export const HEADING_SIZE = 10;
-export const TEXT_SIZE = 9;
-export const TABLE_SIZE = 8;
+                                                                        
+const TABLE_TEXT_OFFSET = 9;
 
-export const TITLE_HEIGHT = 22;
-export const HEADING_HEIGHT = 16;
-export const TEXT_HEIGHT = 12;
-export const ROW_HEIGHT = 12;
+                                                                               
+const MINIMUM_ROWS_BEFORE_A_BREAK = 3;
 
-export const BASELINE_OFFSET = 3;
+const MAXIMUM_LINES_IN_A_CELL = 2;
 
-export interface ReportColumn {
-  readonly label: string;
-  readonly width: number;
-}
-
-export const DAY_COLUMNS: readonly ReportColumn[] = [
-  { label: 'Day', width: 80 },
-  { label: 'Attempts', width: 60 },
-  { label: 'In', width: 70 },
-  { label: 'Out', width: 70 },
-];
-
-export const CATEGORY_COLUMNS: readonly ReportColumn[] = [
-  { label: 'Category', width: 140 },
-  { label: 'Attempts', width: 60 },
-  { label: 'In', width: 70 },
-  { label: 'Out', width: 70 },
-];
-
-export const ENTRY_COLUMNS: readonly ReportColumn[] = [
-  { label: 'Ref', width: 56 },
-  { label: 'When', width: 90 },
-  { label: 'Status', width: 46 },
-  { label: 'Category', width: 90 },
-  { label: 'Model', width: 94 },
-  { label: 'In', width: 44 },
-  { label: 'Out', width: 44 },
-  { label: 'ms', width: 40 },
-];
+                                                   
+const CELL_PADDING = 4;
 
 export interface LayoutText {
   readonly kind: 'text';
@@ -60,6 +59,40 @@ export interface LayoutText {
   readonly y: number;
   readonly size: number;
   readonly bold: boolean;
+  readonly color: string;
+}
+
+export interface LayoutRect {
+  readonly kind: 'rect';
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly fill: string | null;
+  readonly stroke: string | null;
+  readonly lineWidth: number;
+}
+
+export interface LayoutLine {
+  readonly kind: 'line';
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+  readonly color: string;
+  readonly lineWidth: number;
+}
+
+export interface ReportColumn {
+  readonly label: string;
+  readonly width: number;
+  readonly align: 'left' | 'right';
+}
+
+export interface LayoutRow {
+  readonly cells: readonly string[];
+  readonly height: number;
+  readonly emphasis: boolean;
 }
 
 export interface LayoutTable {
@@ -68,101 +101,123 @@ export interface LayoutTable {
   readonly y: number;
   readonly columns: readonly ReportColumn[];
   readonly header: readonly string[];
-  readonly rows: readonly (readonly string[])[];
-  readonly rowHeight: number;
+  readonly rows: readonly LayoutRow[];
+  readonly rowTops: readonly number[];
+  readonly headerHeight: number;
   readonly size: number;
+  readonly fill: string;
+  readonly zebra: string | null;
+  readonly rule: string;
 }
 
+export type LayoutBlock = LayoutText | LayoutRect | LayoutLine | LayoutTable;
+
 export interface LayoutPage {
-  readonly blocks: readonly (LayoutText | LayoutTable)[];
+  readonly blocks: readonly LayoutBlock[];
 }
 
 export interface LayoutPlan {
   readonly pages: readonly LayoutPage[];
 }
 
+export const DAY_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Day', width: 120, align: 'left' },
+  { label: 'Attempts', width: 70, align: 'right' },
+  { label: 'Success', width: 75, align: 'right' },
+  { label: 'Tokens in', width: 125, align: 'right' },
+  { label: 'Tokens out', width: 125, align: 'right' },
+];
+
+export const CATEGORY_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Category', width: 165, align: 'left' },
+  { label: 'Attempts', width: 70, align: 'right' },
+  { label: 'Share', width: 60, align: 'right' },
+  { label: 'Tokens in', width: 110, align: 'right' },
+  { label: 'Tokens out', width: 110, align: 'right' },
+];
+
+export const ENTRY_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Ref', width: 58, align: 'left' },
+  { label: 'When', width: 88, align: 'left' },
+  { label: 'Status', width: 54, align: 'left' },
+  { label: 'Category', width: 84, align: 'left' },
+  { label: 'Model', width: 99, align: 'left' },
+  { label: 'In', width: 42, align: 'right' },
+  { label: 'Out', width: 42, align: 'right' },
+  { label: 'ms', width: 48, align: 'right' },
+];
+
+export interface PlacedCell {
+  readonly column: number;
+  readonly text: string;
+  readonly x: number;
+  readonly baseline: number;
+}
+
 type ReportItem =
-  | {
-      readonly kind: 'text';
-      readonly text: string;
-      readonly size: number;
-      readonly bold: boolean;
-      readonly height: number;
-    }
+  | { readonly kind: 'heading'; readonly text: string }
+  | { readonly kind: 'text'; readonly text: string; readonly style: TextStyle }
+  | { readonly kind: 'note'; readonly text: string }
+  | { readonly kind: 'cards'; readonly cards: readonly MetricCard[] }
+  | { readonly kind: 'chart'; readonly bars: readonly ChartBar[] }
   | {
       readonly kind: 'table';
+      readonly title: string;
       readonly columns: readonly ReportColumn[];
       readonly header: readonly string[];
-      readonly rows: readonly (readonly string[])[];
-      readonly rowHeight: number;
-      readonly size: number;
+      readonly rows: readonly LayoutRow[];
     };
 
-const WHOLE = new Intl.NumberFormat('en-US');
+export interface MetricCard {
+  readonly label: string;
+  readonly value: string;
+  readonly caption: string | null;
+}
 
+export interface ChartBar {
+  readonly label: string;
+  readonly value: number;
+}
+
+interface Section {
+  readonly name: string;
+  readonly page: number;
+}
+
+interface FlowState {
+  readonly pages: LayoutPage[];
+  readonly sections: Section[];
+  blocks: LayoutBlock[];
+  y: number;
+}
+
+   
+                          
+  
+                                                                      
+                                                                   
+   
 export function planReport(report: ReportData): LayoutPlan {
-  const pages: LayoutPage[] = [];
-  let blocks: (LayoutText | LayoutTable)[] = [];
-  let top = PAGE.height - PAGE.marginTop;
+  const metrics = reportMetrics(report.aggregate);
+  const body = flowItems(reportItems(report, metrics));
+  const total = body.pages.length + 1;
+  const cover = coverPage(report, metrics, body.sections, total);
+  const pages = [cover, ...body.pages.map((page, index) => withChrome(page, index + 2, total, report))];
 
-  const startPage = (): void => {
-    pages.push({ blocks });
-    blocks = [];
-    top = PAGE.height - PAGE.marginTop;
+  return { pages: pages.map(printablePage) };
+}
+
+   
+                                        
+  
+                                                                             
+                                                                          
+             
+   
+function printablePage(page: LayoutPage): LayoutPage {
+  return {
+    blocks: page.blocks.map((block) => (block.kind === 'text' ? { ...block, text: toPrintable(block.text) } : block)),
   };
-
-  for (const item of reportItems(report)) {
-    if (item.kind === 'text') {
-      if (top - item.height < PAGE.marginBottom) {
-        startPage();
-      }
-
-      top -= item.height;
-      blocks.push({
-        kind: 'text',
-        text: item.text,
-        x: PAGE.marginLeft,
-        y: top + BASELINE_OFFSET,
-        size: item.size,
-        bold: item.bold,
-      });
-      continue;
-    }
-
-    let index = 0;
-
-    do {
-      if (top - item.rowHeight * 2 < PAGE.marginBottom) {
-        startPage();
-      }
-
-      const tableTop = top;
-      top -= item.rowHeight;
-      const capacity = Math.floor((top - PAGE.marginBottom) / item.rowHeight);
-      const slice = item.rows.slice(index, index + Math.max(capacity, 1));
-      index += slice.length;
-      top -= slice.length * item.rowHeight;
-
-      blocks.push({
-        kind: 'table',
-        x: PAGE.marginLeft,
-        y: tableTop,
-        columns: item.columns,
-        header: item.header,
-        rows: slice,
-        rowHeight: item.rowHeight,
-        size: item.size,
-      });
-
-      if (index < item.rows.length) {
-        startPage();
-      }
-    } while (index < item.rows.length);
-  }
-
-  pages.push({ blocks });
-
-  return { pages };
 }
 
 export function tableCellX(table: LayoutTable, column: number): number {
@@ -175,130 +230,213 @@ export function tableCellX(table: LayoutTable, column: number): number {
   return x;
 }
 
+   
+                                    
+  
+                                                                   
+   
 export function tableRowBaseline(table: LayoutTable, row: number): number {
-  return table.y - (row + 1) * table.rowHeight + BASELINE_OFFSET;
-}
-
-export function truncateToWidth(text: string, width: number, size: number): string {
-  const maximum = Math.max(1, Math.floor(width / (size * 0.5)));
-
-  if (text.length <= maximum) {
-    return text;
+  if (row === 0) {
+    return baselineOf(table.y, STYLES.tableHead);
   }
 
-  return `${text.slice(0, maximum - 1)}.`;
+  const top = table.rowTops[row - 1] ?? table.y;
+
+  return top + TABLE_TEXT_OFFSET;
 }
 
-export interface PlacedCell {
-  readonly text: string;
-  readonly x: number;
-  readonly baseline: number;
-}
+   
+                                                              
+  
+                                                                            
+                                                                
+   
+export function placedCells(table: LayoutTable, row: number): readonly PlacedCell[] {
+  const cells = row === 0 ? table.header : (table.rows[row - 1]?.cells ?? []);
+  const bold = row === 0;
+  const baseline = tableRowBaseline(table, row);
+  const placed: PlacedCell[] = [];
 
-export function placedCells(table: LayoutTable, cells: readonly string[], row: number): PlacedCell[] {
-  return cells.map((cell, column) => ({
-    text: truncateToWidth(cell, table.columns[column]?.width ?? 0, table.size),
-    x: tableCellX(table, column),
-    baseline: tableRowBaseline(table, row),
-  }));
+  for (const [column, cell] of cells.entries()) {
+    const definition = table.columns[column];
+    const left = tableCellX(table, column);
+    const lines = cell.split('\n');
+
+    for (const [line, text] of lines.entries()) {
+      const width = measureText(text, table.size, bold);
+      const x = definition?.align === 'right' ? left + (definition?.width ?? 0) - width : left;
+
+      placed.push({ column, text, x, baseline: baseline + line * TABLE_LINE_HEIGHT });
+    }
+  }
+
+  return placed;
 }
 
 export function formatMoment(value: Date): string {
   return `${value.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
-export function formatWhole(value: number): string {
-  return WHOLE.format(value);
+   
+                                             
+  
+                                                                             
+                                                                     
+   
+export function cellText(text: string, width: number, size: number): string {
+  return wrapText(toPrintable(text), width, size, false, MAXIMUM_LINES_IN_A_CELL).join('\n');
 }
 
-function reportItems(report: ReportData): readonly ReportItem[] {
-  const { totals, breakdown, topCategories, entries } = report.aggregate;
+function reportItems(report: ReportData, metrics: ReportMetrics): readonly ReportItem[] {
+  const items: ReportItem[] = [];
 
-  return [
-    {
-      kind: 'text',
-      text: REPORT_TITLE,
-      size: TITLE_SIZE,
-      bold: true,
-      height: TITLE_HEIGHT,
-    },
-    {
-      kind: 'text',
-      text: `Generated ${formatMoment(report.generatedAt)} · period ${formatMoment(report.periodFrom)} to ${formatMoment(report.periodTo)}`,
-      size: TEXT_SIZE,
-      bold: false,
-      height: TEXT_HEIGHT,
-    },
-    { kind: 'text', text: 'Totals', size: HEADING_SIZE, bold: true, height: HEADING_HEIGHT },
-    {
-      kind: 'text',
-      text: `Attempts ${formatWhole(totals.attempts)} · Succeeded ${formatWhole(totals.succeeded)} · Repaired ${formatWhole(totals.repaired)} · Failed ${formatWhole(totals.failed)}`,
-      size: TEXT_SIZE,
-      bold: false,
-      height: TEXT_HEIGHT,
-    },
-    {
-      kind: 'text',
-      text: `Tokens ${formatWhole(totals.inputTokens)} in · ${formatWhole(totals.outputTokens)} out · repair rate ${formatWhole(Math.round(totals.repairRate * 100))}%`,
-      size: TEXT_SIZE,
-      bold: false,
-      height: TEXT_HEIGHT,
-    },
-    {
-      kind: 'text',
-      text: `Average duration ${formatWhole(totals.avgDurationMs)} ms · 95th percentile ${formatWhole(totals.p95DurationMs)} ms`,
-      size: TEXT_SIZE,
-      bold: false,
-      height: TEXT_HEIGHT,
-    },
-    { kind: 'text', text: 'Activity per day', size: HEADING_SIZE, bold: true, height: HEADING_HEIGHT },
-    {
+  items.push({ kind: 'heading', text: 'Executive summary' });
+  items.push({ kind: 'cards', cards: summaryCards(metrics) });
+
+  for (const observation of observationsOf(metrics)) {
+    items.push({ kind: 'text', text: `- ${observation}`, style: STYLES.body });
+  }
+
+  items.push({ kind: 'heading', text: 'Activity per day' });
+
+  if (report.aggregate.breakdown.length === 0) {
+    items.push({ kind: 'note', text: 'No activity was recorded in this period.' });
+  } else {
+    items.push({
+      kind: 'chart',
+      bars: report.aggregate.breakdown.map((day) => ({ label: day.day, value: day.attempts })),
+    });
+    items.push({
       kind: 'table',
+      title: 'Activity per day',
       columns: DAY_COLUMNS,
       header: DAY_COLUMNS.map((column) => column.label),
-      rows: breakdown.map((day) => [
-        day.day,
-        formatWhole(day.attempts),
-        formatWhole(day.inputTokens),
-        formatWhole(day.outputTokens),
-      ]),
-      rowHeight: ROW_HEIGHT,
-      size: TABLE_SIZE,
-    },
-    {
-      kind: 'text',
-      text: 'Most used categories',
-      size: HEADING_SIZE,
-      bold: true,
-      height: HEADING_HEIGHT,
-    },
-    {
+      rows: preparedRows(
+        DAY_COLUMNS,
+        report.aggregate.breakdown.map((day) =>
+          row([
+            dayOf(day.day),
+            formatWhole(day.attempts),
+            '-',
+            formatWhole(day.inputTokens),
+            formatWhole(day.outputTokens),
+          ]),
+        ),
+      ),
+    });
+  }
+
+  items.push({ kind: 'heading', text: 'Most used categories' });
+
+  if (report.aggregate.topCategories.length === 0) {
+    items.push({ kind: 'note', text: 'No classification was made in this period.' });
+  } else {
+    items.push({
       kind: 'table',
+      title: 'Most used categories',
       columns: CATEGORY_COLUMNS,
       header: CATEGORY_COLUMNS.map((column) => column.label),
-      rows: topCategories.map((category) => [
-        category.category,
-        formatWhole(category.attempts),
-        formatWhole(category.inputTokens),
-        formatWhole(category.outputTokens),
+      rows: preparedRows(CATEGORY_COLUMNS, [
+        ...report.aggregate.topCategories.map((category) =>
+          row([
+            category.category,
+            formatWhole(category.attempts),
+            formatShare(percentOf(category.attempts, metrics.attempts)),
+            formatWhole(category.inputTokens),
+            formatWhole(category.outputTokens),
+          ]),
+        ),
+        emphasisRow([
+          'Total',
+          formatWhole(metrics.attempts),
+          '100%',
+          formatWhole(report.aggregate.totals.inputTokens),
+          formatWhole(report.aggregate.totals.outputTokens),
+        ]),
       ]),
-      rowHeight: ROW_HEIGHT,
-      size: TABLE_SIZE,
-    },
-    { kind: 'text', text: 'Attempts', size: HEADING_SIZE, bold: true, height: HEADING_HEIGHT },
-    {
+    });
+  }
+
+  items.push({ kind: 'heading', text: 'Attempts' });
+
+  if (metrics.truncated) {
+    items.push({
+      kind: 'note',
+      text: `Showing the ${formatWhole(metrics.shownEntries)} newest attempts of ${formatWhole(
+        metrics.totalEntries,
+      )}. The totals above cover every attempt of the period.`,
+    });
+  }
+
+  if (report.aggregate.entries.length === 0) {
+    items.push({ kind: 'note', text: 'No attempts were recorded in this period.' });
+  } else {
+    items.push({
       kind: 'table',
+      title: 'Attempts',
       columns: ENTRY_COLUMNS,
       header: ENTRY_COLUMNS.map((column) => column.label),
-      rows: entries.map(entryRow),
-      rowHeight: ROW_HEIGHT,
-      size: TABLE_SIZE,
-    },
+      rows: preparedRows(
+        ENTRY_COLUMNS,
+        report.aggregate.entries.map((entry) => entryRow(entry)),
+      ),
+    });
+  }
+
+  items.push({ kind: 'heading', text: 'About this report' });
+  items.push({
+    kind: 'text',
+    text: `The period covers ${periodLine(report)}. The report was made on ${formatMoment(report.generatedAt)}.`,
+    style: STYLES.body,
+  });
+  items.push({
+    kind: 'text',
+    text: 'Every number is counted from the classification attempts of the account. An attempt that was repaired by a second attempt counts as an answer, and the attempts table holds the newest attempts of the period.',
+    style: STYLES.body,
+  });
+
+  return items;
+}
+
+function summaryCards(metrics: ReportMetrics): readonly MetricCard[] {
+  return [
+    { label: 'Attempts', value: formatWhole(metrics.attempts), caption: `${formatWhole(metrics.days)} days` },
+    { label: 'Answered', value: formatShare(metrics.successRate), caption: `${formatWhole(metrics.usable)} answers` },
+    { label: 'Tokens', value: formatWhole(metrics.totalTokens), caption: 'in and out' },
+    { label: '95th percentile', value: formatDuration(metrics.p95DurationMs), caption: 'per attempt' },
   ];
 }
 
-function entryRow(entry: ReportEntry): readonly string[] {
-  return [
+function percentOf(part: number, whole: number): number {
+  if (whole === 0) {
+    return 0;
+  }
+
+  return (part / whole) * 100;
+}
+
+function row(cells: readonly string[]): LayoutRow {
+  return { cells, height: TABLE_ROW_HEIGHT, emphasis: false };
+}
+
+function emphasisRow(cells: readonly string[]): LayoutRow {
+  return { cells, height: TABLE_ROW_HEIGHT + 2, emphasis: true };
+}
+
+function preparedRows(columns: readonly ReportColumn[], rows: readonly LayoutRow[]): readonly LayoutRow[] {
+  return rows.map((row) => {
+    const cells = columns.map((column, position) =>
+      cellText(row.cells[position] ?? '', column.width - CELL_PADDING * 2, STYLES.table.size),
+    );
+    const lines = cells.reduce((most, cell) => Math.max(most, cell.split('\n').length), 1);
+    const height = Math.max(row.height, lines * TABLE_LINE_HEIGHT + 3);
+
+    return { cells, height, emphasis: row.emphasis };
+  });
+}
+
+function entryRow(entry: ReportEntry): LayoutRow {
+  return row([
     entry.id.slice(0, 8),
     formatMoment(entry.createdAt),
     entry.status,
@@ -307,5 +445,546 @@ function entryRow(entry: ReportEntry): readonly string[] {
     entry.inputTokens === null ? '-' : formatWhole(entry.inputTokens),
     entry.outputTokens === null ? '-' : formatWhole(entry.outputTokens),
     entry.durationMs === null ? '-' : formatWhole(entry.durationMs),
+  ]);
+}
+
+function periodLine(report: ReportData): string {
+  return `${dayOf(report.periodFrom.toISOString().slice(0, 10))} to ${dayOf(report.periodTo.toISOString().slice(0, 10))}`;
+}
+
+function flowItems(items: readonly ReportItem[]): {
+  readonly pages: LayoutPage[];
+  readonly sections: readonly Section[];
+} {
+  const state: FlowState = { pages: [], sections: [], blocks: [], y: CONTENT_TOP };
+
+  const startPage = (): void => {
+    state.pages.push({ blocks: state.blocks });
+    state.blocks = [];
+    state.y = CONTENT_TOP;
+  };
+
+  for (const item of items) {
+    if (item.kind === 'heading') {
+      if (state.y + STYLES.heading.height + HEADING_GAP > CONTENT_BOTTOM) {
+        startPage();
+      }
+
+      state.sections.push({ name: item.text, page: state.pages.length + 1 });
+      state.y += HEADING_GAP;
+      state.blocks.push({
+        kind: 'text',
+        text: item.text,
+        x: CONTENT_LEFT,
+        y: baselineOf(state.y, STYLES.heading),
+        size: STYLES.heading.size,
+        bold: STYLES.heading.bold,
+        color: STYLES.heading.color,
+      });
+      state.y += STYLES.heading.height;
+      state.blocks.push({
+        kind: 'line',
+        x1: CONTENT_LEFT,
+        y1: state.y + 4,
+        x2: CONTENT_RIGHT,
+        y2: state.y + 4,
+        color: COLORS.border,
+        lineWidth: 0.6,
+      });
+      state.y += 8;
+      continue;
+    }
+
+    if (item.kind === 'text') {
+      if (state.y + item.style.height > CONTENT_BOTTOM) {
+        startPage();
+      }
+
+      state.blocks.push({
+        kind: 'text',
+        text: item.text,
+        x: CONTENT_LEFT,
+        y: baselineOf(state.y, item.style),
+        size: item.style.size,
+        bold: item.style.bold,
+        color: item.style.color,
+      });
+      state.y += item.style.height;
+      continue;
+    }
+
+    if (item.kind === 'note') {
+      if (state.y + STYLES.small.height > CONTENT_BOTTOM) {
+        startPage();
+      }
+
+      state.blocks.push({
+        kind: 'text',
+        text: item.text,
+        x: CONTENT_LEFT,
+        y: baselineOf(state.y, STYLES.small),
+        size: STYLES.small.size,
+        bold: STYLES.small.bold,
+        color: COLORS.muted,
+      });
+      state.y += STYLES.small.height + BLOCK_GAP;
+      continue;
+    }
+
+    if (item.kind === 'cards') {
+      if (state.y + CARD_HEIGHT > CONTENT_BOTTOM) {
+        startPage();
+      }
+
+      const cardWidth = (CONTENT_WIDTH - (item.cards.length - 1) * CARD_GAP) / item.cards.length;
+
+      for (const [index, card] of item.cards.entries()) {
+        const x = CONTENT_LEFT + index * (cardWidth + CARD_GAP);
+
+        state.blocks.push(...cardBlocks(card, x, state.y, cardWidth));
+      }
+
+      state.y += CARD_HEIGHT + BLOCK_GAP;
+      continue;
+    }
+
+    if (item.kind === 'chart') {
+      if (state.y + CHART_HEIGHT > CONTENT_BOTTOM) {
+        startPage();
+      }
+
+      state.blocks.push(...chartBlocks(item.bars, state.y));
+      state.y += CHART_HEIGHT + BLOCK_GAP;
+      continue;
+    }
+
+    flowTable(state, item);
+  }
+
+  state.pages.push({ blocks: state.blocks });
+
+  return { pages: state.pages, sections: state.sections };
+}
+
+function flowTable(state: FlowState, item: Extract<ReportItem, { kind: 'table' }>): void {
+  let index = 0;
+  let first = true;
+
+  while (index < item.rows.length) {
+    const capacity = capacityOf(state.y, item.rows, index);
+
+    if (capacity === 0) {
+      startPageOf(state);
+      continue;
+    }
+
+    const remaining = item.rows.length - index;
+    const wanted = first && remaining > MINIMUM_ROWS_BEFORE_A_BREAK ? MINIMUM_ROWS_BEFORE_A_BREAK : 1;
+
+    if (capacity < wanted) {
+      startPageOf(state);
+      first = false;
+      continue;
+    }
+
+    const chunk = item.rows.slice(index, index + capacity);
+    const table = tableBlock(item, chunk, state.y);
+
+    state.blocks.push(table);
+    state.y += table.headerHeight;
+
+    for (const row of chunk) {
+      state.y += row.height;
+    }
+
+    index += chunk.length;
+    first = false;
+
+    if (index < item.rows.length) {
+      startPageOf(state);
+      state.blocks.push({
+        kind: 'text',
+        text: `${item.title} (continued)`,
+        x: CONTENT_LEFT,
+        y: baselineOf(state.y, STYLES.subheading),
+        size: STYLES.subheading.size,
+        bold: STYLES.subheading.bold,
+        color: STYLES.subheading.color,
+      });
+      state.y += STYLES.subheading.height + 4;
+    }
+  }
+
+  state.y += BLOCK_GAP;
+}
+
+function startPageOf(state: FlowState): void {
+  state.pages.push({ blocks: state.blocks });
+  state.blocks = [];
+  state.y = CONTENT_TOP;
+}
+
+function capacityOf(y: number, rows: readonly LayoutRow[], index: number): number {
+  let used = 0;
+  let count = 0;
+
+  for (const row of rows.slice(index)) {
+    if (y + TABLE_HEADER_HEIGHT + used + row.height > CONTENT_BOTTOM) {
+      break;
+    }
+
+    used += row.height;
+    count += 1;
+  }
+
+  return count;
+}
+
+function tableBlock(item: Extract<ReportItem, { kind: 'table' }>, rows: readonly LayoutRow[], y: number): LayoutTable {
+  const rowTops: number[] = [];
+  let top = y + TABLE_HEADER_HEIGHT;
+
+  for (const row of rows) {
+    rowTops.push(top);
+    top += row.height;
+  }
+
+  return {
+    kind: 'table',
+    x: CONTENT_LEFT,
+    y,
+    columns: item.columns,
+    header: item.header,
+    rows,
+    rowTops,
+    headerHeight: TABLE_HEADER_HEIGHT,
+    size: STYLES.table.size,
+    fill: COLORS.headerFill,
+    zebra: COLORS.surface,
+    rule: COLORS.border,
+  };
+}
+
+function cardBlocks(card: MetricCard, x: number, y: number, width: number): readonly LayoutBlock[] {
+  const blocks: LayoutBlock[] = [
+    {
+      kind: 'rect',
+      x,
+      y,
+      width,
+      height: CARD_HEIGHT,
+      fill: COLORS.surface,
+      stroke: COLORS.border,
+      lineWidth: 0.6,
+    },
+    {
+      kind: 'text',
+      text: card.label.toUpperCase(),
+      x: x + 12,
+      y: y + 22,
+      size: STYLES.metricLabel.size,
+      bold: STYLES.metricLabel.bold,
+      color: COLORS.muted,
+    },
+    {
+      kind: 'text',
+      text: card.value,
+      x: x + 12,
+      y: baselineOf(y + 28, STYLES.metricValue),
+      size: STYLES.metricValue.size,
+      bold: STYLES.metricValue.bold,
+      color: STYLES.metricValue.color,
+    },
   ];
+
+  if (card.caption !== null) {
+    blocks.push({
+      kind: 'text',
+      text: card.caption,
+      x: x + 12,
+      y: y + CARD_HEIGHT - 10,
+      size: STYLES.coverMeta.size,
+      bold: STYLES.coverMeta.bold,
+      color: COLORS.faint,
+    });
+  }
+
+  return blocks;
+}
+
+function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock[] {
+  const blocks: LayoutBlock[] = [];
+  const plotLeft = CONTENT_LEFT + 34;
+  const plotRight = CONTENT_RIGHT;
+  const plotTop = y + 14;
+  const plotBottom = y + CHART_HEIGHT - 18;
+  const peak = bars.reduce((highest, bar) => Math.max(highest, bar.value), 0);
+  const scale = peak === 0 ? 0 : (plotBottom - plotTop) / peak;
+  const slot = bars.length === 0 ? 0 : (plotRight - plotLeft) / bars.length;
+  const barWidth = Math.max(1, Math.min(16, slot - 2));
+  const every = Math.max(1, Math.ceil(bars.length / 10));
+
+  blocks.push({
+    kind: 'line',
+    x1: plotLeft,
+    y1: plotBottom,
+    x2: plotRight,
+    y2: plotBottom,
+    color: COLORS.border,
+    lineWidth: 0.6,
+  });
+
+  for (const [index, bar] of bars.entries()) {
+    const x = plotLeft + index * slot + (slot - barWidth) / 2;
+    const height = bar.value * scale;
+
+    blocks.push({
+      kind: 'rect',
+      x,
+      y: plotBottom - height,
+      width: barWidth,
+      height: Math.max(height, 0.5),
+      fill: COLORS.accent,
+      stroke: null,
+      lineWidth: 0,
+    });
+
+    if (index % every === 0) {
+      blocks.push({
+        kind: 'text',
+        text: bar.label.slice(5),
+        x: x + barWidth / 2,
+        y: plotBottom + 11,
+        size: STYLES.coverMeta.size,
+        bold: false,
+        color: COLORS.faint,
+      });
+    }
+  }
+
+  blocks.push({
+    kind: 'text',
+    text: peak === 0 ? 'no attempts' : `peak ${formatWhole(peak)}`,
+    x: CONTENT_LEFT,
+    y: plotTop - 4,
+    size: STYLES.coverMeta.size,
+    bold: false,
+    color: COLORS.faint,
+  });
+
+  return blocks;
+}
+
+function coverPage(
+  report: ReportData,
+  metrics: ReportMetrics,
+  sections: readonly Section[],
+  total: number,
+): LayoutPage {
+  const blocks: LayoutBlock[] = [];
+
+  blocks.push({
+    kind: 'rect',
+    x: 0,
+    y: 0,
+    width: PAGE.width,
+    height: COVER_BAND_HEIGHT,
+    fill: COLORS.band,
+    stroke: null,
+    lineWidth: 0,
+  });
+  blocks.push({
+    kind: 'text',
+    text: 'STRATA',
+    x: CONTENT_LEFT,
+    y: 52,
+    size: STYLES.wordmark.size,
+    bold: STYLES.wordmark.bold,
+    color: STYLES.wordmark.color,
+  });
+  blocks.push({
+    kind: 'text',
+    text: REPORT_TITLE,
+    x: CONTENT_LEFT,
+    y: baselineOf(74, STYLES.coverTitle),
+    size: STYLES.coverTitle.size,
+    bold: STYLES.coverTitle.bold,
+    color: STYLES.coverTitle.color,
+  });
+
+  const owner = report.owner ?? 'the account that asked for it';
+
+  blocks.push({
+    kind: 'text',
+    text: `${periodLine(report)} · ${owner}`,
+    x: CONTENT_LEFT,
+    y: baselineOf(116, STYLES.coverSubtitle),
+    size: STYLES.coverSubtitle.size,
+    bold: STYLES.coverSubtitle.bold,
+    color: STYLES.coverSubtitle.color,
+  });
+
+  const cardWidth = (CONTENT_WIDTH - 3 * CARD_GAP) / 4;
+
+  for (const [index, card] of summaryCards(metrics).entries()) {
+    const x = CONTENT_LEFT + index * (cardWidth + CARD_GAP);
+
+    blocks.push(...cardBlocks(card, x, 200, cardWidth));
+  }
+
+  blocks.push({
+    kind: 'text',
+    text: "What's inside",
+    x: CONTENT_LEFT,
+    y: baselineOf(310, STYLES.heading),
+    size: STYLES.heading.size,
+    bold: STYLES.heading.bold,
+    color: STYLES.heading.color,
+  });
+
+  for (const [index, section] of sections.entries()) {
+    const top = 336 + index * 18;
+
+    blocks.push({
+      kind: 'text',
+      text: section.name,
+      x: CONTENT_LEFT,
+      y: baselineOf(top, STYLES.body),
+      size: STYLES.body.size,
+      bold: false,
+      color: COLORS.ink,
+    });
+    blocks.push({
+      kind: 'text',
+      text: formatWhole(section.page + 1),
+      x: CONTENT_RIGHT - measureText(formatWhole(section.page + 1), STYLES.body.size, false),
+      y: baselineOf(top, STYLES.body),
+      size: STYLES.body.size,
+      bold: false,
+      color: COLORS.muted,
+    });
+  }
+
+  blocks.push({
+    kind: 'line',
+    x1: CONTENT_LEFT,
+    y1: 742,
+    x2: CONTENT_RIGHT,
+    y2: 742,
+    color: COLORS.border,
+    lineWidth: 0.6,
+  });
+  blocks.push({
+    kind: 'text',
+    text: report.reportId === null ? 'Report' : `Report ${report.reportId}`,
+    x: CONTENT_LEFT,
+    y: 758,
+    size: STYLES.coverMeta.size,
+    bold: false,
+    color: COLORS.muted,
+  });
+
+  const made = `Made on ${formatMoment(report.generatedAt)}`;
+
+  blocks.push({
+    kind: 'text',
+    text: made,
+    x: CONTENT_RIGHT - measureText(made, STYLES.coverMeta.size, false),
+    y: 758,
+    size: STYLES.coverMeta.size,
+    bold: false,
+    color: COLORS.muted,
+  });
+  blocks.push({
+    kind: 'text',
+    text: 'Confidential. Prepared for the account that asked for this report.',
+    x: CONTENT_LEFT,
+    y: 774,
+    size: STYLES.coverMeta.size,
+    bold: false,
+    color: COLORS.faint,
+  });
+
+  const page = `Page 1 of ${formatWhole(total)}`;
+
+  blocks.push({
+    kind: 'text',
+    text: page,
+    x: CONTENT_RIGHT - measureText(page, STYLES.coverMeta.size, false),
+    y: 774,
+    size: STYLES.coverMeta.size,
+    bold: false,
+    color: COLORS.faint,
+  });
+
+  return { blocks };
+}
+
+function withChrome(page: LayoutPage, number: number, total: number, report: ReportData): LayoutPage {
+  const running = `${REPORT_TITLE} · ${periodLine(report)}`;
+
+  const header: LayoutBlock[] = [
+    {
+      kind: 'text',
+      text: 'STRATA',
+      x: CONTENT_LEFT,
+      y: 34,
+      size: STYLES.coverMeta.size,
+      bold: true,
+      color: COLORS.accent,
+    },
+    {
+      kind: 'text',
+      text: running,
+      x: CONTENT_RIGHT - measureText(running, STYLES.coverMeta.size, false),
+      y: 34,
+      size: STYLES.coverMeta.size,
+      bold: false,
+      color: COLORS.muted,
+    },
+    {
+      kind: 'line',
+      x1: CONTENT_LEFT,
+      y1: HEADER_HEIGHT - 4,
+      x2: CONTENT_RIGHT,
+      y2: HEADER_HEIGHT - 4,
+      color: COLORS.border,
+      lineWidth: 0.6,
+    },
+  ];
+
+  const rule = PAGE.height - 48;
+  const page_ = `Page ${formatWhole(number)} of ${formatWhole(total)}`;
+
+  const footer: LayoutBlock[] = [
+    {
+      kind: 'line',
+      x1: CONTENT_LEFT,
+      y1: rule,
+      x2: CONTENT_RIGHT,
+      y2: rule,
+      color: COLORS.border,
+      lineWidth: 0.6,
+    },
+    {
+      kind: 'text',
+      text: report.owner ?? 'Strata',
+      x: CONTENT_LEFT,
+      y: rule + 16,
+      size: STYLES.coverMeta.size,
+      bold: false,
+      color: COLORS.faint,
+    },
+    {
+      kind: 'text',
+      text: page_,
+      x: CONTENT_RIGHT - measureText(page_, STYLES.coverMeta.size, false),
+      y: rule + 16,
+      size: STYLES.coverMeta.size,
+      bold: false,
+      color: COLORS.faint,
+    },
+  ];
+
+  return { blocks: [...header, ...page.blocks, ...footer] };
 }

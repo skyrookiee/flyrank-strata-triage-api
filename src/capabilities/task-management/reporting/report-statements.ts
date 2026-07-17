@@ -27,7 +27,10 @@ export const MAXIMUM_REPORT_ENTRIES = 200;
    
 export function buildReportAggregateStatement(ownerId: string, from: Date, to: Date): ReportStatement {
   return {
-    sql: `WITH scoped AS (
+    sql: `WITH owner AS (
+  SELECT email FROM users WHERE id = $1
+),
+scoped AS (
   SELECT a.status, a.category, a.input_tokens, a.output_tokens, a.duration_ms, a.created_at
   FROM ai_classifications a
   JOIN tasks t ON t.id = a.task_id
@@ -73,7 +76,8 @@ entries AS (
 SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
 (SELECT coalesce(json_agg(to_json(days) ORDER BY day), '[]'::json) FROM days) AS breakdown,
 (SELECT coalesce(json_agg(to_json(categories)), '[]'::json) FROM categories) AS top_categories,
-(SELECT coalesce(json_agg(to_json(entries)), '[]'::json) FROM entries) AS entries`,
+(SELECT coalesce(json_agg(to_json(entries)), '[]'::json) FROM entries) AS entries,
+(SELECT email FROM owner) AS owner_email`,
     parameters: [ownerId, from, to, MAXIMUM_REPORT_CATEGORIES, MAXIMUM_REPORT_ENTRIES],
   };
 }

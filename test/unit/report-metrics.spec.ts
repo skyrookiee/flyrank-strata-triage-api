@@ -1,0 +1,121 @@
+import {
+  formatDuration,
+  formatShare,
+  observationsOf,
+  reportMetrics,
+  share,
+} from '../../src/capabilities/task-management/reporting/report-metrics';
+import type { ReportAggregate } from '../../src/capabilities/task-management/reporting/report-data';
+
+const AGGREGATE: ReportAggregate = {
+  totals: {
+    attempts: 10,
+    succeeded: 7,
+    repaired: 1,
+    failed: 2,
+    inputTokens: 1200,
+    outputTokens: 300,
+    avgDurationMs: 1500,
+    p95DurationMs: 2400,
+    repairRate: 0.13,
+    inputTokensPerThousand: 120,
+    outputTokensPerThousand: 30,
+    totalTokensPerThousand: 150,
+  },
+  breakdown: [
+    { day: '2026-10-10', attempts: 4, inputTokens: 500, outputTokens: 100 },
+    { day: '2026-10-11', attempts: 9, inputTokens: 700, outputTokens: 200 },
+  ],
+  topCategories: [
+    { category: 'bug', attempts: 6, inputTokens: 700, outputTokens: 180 },
+    { category: 'feature', attempts: 4, inputTokens: 500, outputTokens: 120 },
+  ],
+  entries: [
+    {
+      id: '0d2f6a1c-1111-2222-3333-444455556666',
+      status: 'success',
+      category: 'bug',
+      model: 'a-model',
+      createdAt: new Date('2026-10-10T10:00:00.000Z'),
+      inputTokens: 120,
+      outputTokens: 30,
+      durationMs: 1500,
+    },
+  ],
+};
+
+describe('the metrics of the report', () => {
+  it('counts the share of the attempts that ended in an answer', () => {
+    expect(reportMetrics(AGGREGATE).successRate).toBe(80);
+  });
+
+  it('counts the share of the attempts that failed', () => {
+    expect(reportMetrics(AGGREGATE).failureRate).toBe(20);
+  });
+
+  it('counts the tokens the period cost', () => {
+    expect(reportMetrics(AGGREGATE).totalTokens).toBe(1500);
+  });
+
+  it('names the busiest day of the period', () => {
+    expect(reportMetrics(AGGREGATE).busiestDay?.day).toBe('2026-10-11');
+  });
+
+  it('names the category the most attempts were made for', () => {
+    expect(reportMetrics(AGGREGATE).topCategory?.category).toBe('bug');
+  });
+
+  it('says the table of attempts does not hold every attempt', () => {
+    const metrics = reportMetrics(AGGREGATE);
+
+    expect(metrics.truncated).toBe(true);
+    expect(metrics.shownEntries).toBe(1);
+    expect(metrics.totalEntries).toBe(10);
+  });
+
+  it('says the table of attempts holds every attempt', () => {
+    const metrics = reportMetrics({
+      ...AGGREGATE,
+      entries: Array.from({ length: 10 }, () => AGGREGATE.entries[0] as never),
+    });
+
+    expect(metrics.truncated).toBe(false);
+  });
+
+  it('says a period with nothing in it holds nothing', () => {
+    const metrics = reportMetrics({
+      ...AGGREGATE,
+      totals: { ...AGGREGATE.totals, attempts: 0, succeeded: 0, repaired: 0, failed: 0 },
+      breakdown: [],
+      topCategories: [],
+      entries: [],
+    });
+
+    expect(metrics.successRate).toBe(0);
+    expect(metrics.failureRate).toBe(0);
+    expect(observationsOf(metrics)).toEqual(['No classification attempts were recorded in this period.']);
+  });
+
+  it('says what the period held', () => {
+    const observations = observationsOf(reportMetrics(AGGREGATE));
+
+    expect(observations[0]).toContain('11 Oct 2026 was the busiest day');
+    expect(observations[1]).toContain('Bug was the most classified category');
+    expect(observations[2]).toContain('8 of 10 attempts ended in an answer');
+    expect(observations[4]).toContain('1.50 s');
+  });
+
+  it('counts a share of nothing as nothing', () => {
+    expect(share(0, 0)).toBe(0);
+    expect(share(1, 4)).toBe(25);
+  });
+
+  it('writes a share as the report writes it', () => {
+    expect(formatShare(25)).toBe('25%');
+  });
+
+  it('writes a duration as the report writes it', () => {
+    expect(formatDuration(820)).toBe('820 ms');
+    expect(formatDuration(1500)).toBe('1.50 s');
+  });
+});

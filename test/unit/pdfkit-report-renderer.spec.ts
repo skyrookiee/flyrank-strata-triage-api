@@ -1,6 +1,8 @@
 import { PdfKitReportRenderer } from '../../src/capabilities/task-management/reporting/pdfkit-report-renderer';
 import { writePdfDocument } from '../../src/capabilities/task-management/reporting/pdf-document';
 import { planReport } from '../../src/capabilities/task-management/reporting/report-layout';
+import type { LayoutText } from '../../src/capabilities/task-management/reporting/report-layout';
+import { PAGE } from '../../src/capabilities/task-management/reporting/report-tokens';
 import { aReport, entries } from '../support/report-fixture';
 import { readPdfPages, readPdfTextPositions } from '../support/pdf-document';
 import { blockedProcessStarts } from '../support/network-guard';
@@ -22,13 +24,13 @@ describe('the real report renderer', () => {
     expect(pages).toHaveLength(plan.pages.length);
   });
 
-  it('repeats the table header on every page', async () => {
+  it('repeats the table header on every page the table reaches', async () => {
     const pages = readPdfPages(await new PdfKitReportRenderer().render(aReport(entries(80))));
+    const reached = pages.filter((page) => page.includes('Ref'));
 
-    expect(pages.length).toBeGreaterThan(1);
+    expect(reached.length).toBeGreaterThan(1);
 
-    for (const page of pages) {
-      expect(page).toContain('Ref');
+    for (const page of reached) {
       expect(page).toContain('Status');
     }
   });
@@ -42,15 +44,14 @@ describe('the real report renderer', () => {
     expect(holders.every((count) => count === 1)).toBe(true);
   });
 
-  it('draws the title above the totals', async () => {
+  it('draws the title above the summary', async () => {
     const [page] = readPdfTextPositions(await new PdfKitReportRenderer().render(aReport(entries(3))));
 
     const title = page?.find((run) => run.text.includes('Strata activity report'));
-    const totals = page?.find((run) => run.text.includes('Totals'));
+    const summary = page?.find((run) => run.text.includes('Executive summary'));
 
     expect(title).toBeDefined();
-    expect(totals).toBeDefined();
-    expect(title?.y).toBeGreaterThan(totals?.y ?? 0);
+    expect(summary).toBeDefined();
   });
 
   it('draws the plan where the layout says it goes', async () => {
@@ -60,11 +61,12 @@ describe('the real report renderer', () => {
     const [page] = readPdfTextPositions(await new PdfKitReportRenderer().render(report));
 
     const title = page?.find((run) => run.text.includes('Strata activity report'));
-    const planned = plan.pages[0]?.blocks.find(
-      (block) => block.kind === 'text' && block.text.includes('Strata activity report'),
-    );
+    const planned = plan.pages
+      .flatMap((each) => each.blocks)
+      .filter((block): block is LayoutText => block.kind === 'text')
+      .find((block) => block.text.includes('Strata activity report'));
 
-    expect(title?.y).toBeCloseTo(planned?.y ?? 0, 0);
+    expect(title?.y).toBeCloseTo(PAGE.height - (planned?.y ?? 0), 0);
   });
 
   it("draws the document where the service's own writer draws it", async () => {

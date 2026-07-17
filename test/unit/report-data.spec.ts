@@ -36,6 +36,7 @@ const ROW: ReportAggregateRow = {
       duration_ms: 120,
     },
   ],
+  owner_email: 'demo@example.com',
 };
 
 describe('the report data', () => {
@@ -133,6 +134,7 @@ describe('the report data', () => {
       breakdown: [],
       top_categories: [],
       entries: [],
+      owner_email: null,
     });
 
     expect(aggregate.totals.attempts).toBe(0);
@@ -154,6 +156,8 @@ describe('the report data', () => {
     expect(data.periodFrom.toISOString()).toBe('2026-09-20T12:00:00.000Z');
     expect(data.periodTo.toISOString()).toBe('2026-10-20T12:00:00.000Z');
     expect(data.aggregate.totals.attempts).toBe(6);
+    expect(data.owner).toBe('demo@example.com');
+    expect(data.reportId).toBeNull();
   });
 
   it('reads the stored data back, and refuses what it cannot read', () => {

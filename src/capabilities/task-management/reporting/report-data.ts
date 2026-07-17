@@ -42,6 +42,8 @@ export interface ReportPeriod {
 }
 
 export interface ReportData extends ReportPeriod {
+  readonly reportId: string | null;
+  readonly owner: string | null;
   readonly aggregate: ReportAggregate;
 }
 
@@ -84,6 +86,7 @@ export interface ReportAggregateRow {
   readonly breakdown: readonly ReportDayRow[];
   readonly top_categories: readonly ReportCategoryRow[];
   readonly entries: readonly ReportEntryRow[];
+  readonly owner_email: string | null;
 }
 
 export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
@@ -119,6 +122,8 @@ export function toReportData(stored: StoredReport): ReportData {
     generatedAt: new Date(stored.generatedAt),
     periodFrom: new Date(stored.periodFrom),
     periodTo: new Date(stored.periodTo),
+    reportId: null,
+    owner: stored.row.owner_email ?? null,
     aggregate: toReportAggregate(stored.row),
   };
 }
@@ -144,6 +149,7 @@ export function fromStoredReport(value: unknown): StoredReport | null {
     breakdown?: unknown;
     top_categories?: unknown;
     entries?: unknown;
+    owner_email?: unknown;
   };
 
   if (

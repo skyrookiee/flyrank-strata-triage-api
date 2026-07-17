@@ -22,6 +22,8 @@ export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
     generatedAt: new Date('2026-10-20T12:00:00.000Z'),
     periodFrom: new Date('2026-09-20T12:00:00.000Z'),
     periodTo: new Date('2026-10-20T12:00:00.000Z'),
+    reportId: '11111111-1111-4111-8111-111111111111',
+    owner: 'demo@example.com',
     aggregate: {
       totals: {
         attempts: reportEntries.length,

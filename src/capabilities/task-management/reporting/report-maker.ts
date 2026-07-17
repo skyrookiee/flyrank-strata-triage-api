@@ -39,7 +39,7 @@ export class ReportMaker {
 
   async draw(data: ReportData): Promise<DrawnDocument> {
     const id = randomUUID();
-    const document = await this.renderer.render(data);
+    const document = await this.renderer.render({ ...data, reportId: id });
     const filePath = await this.files.write(id, document);
 
     return {

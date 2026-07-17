@@ -1,13 +1,16 @@
-import { ENTRY_COLUMNS, PAGE, planReport } from '../../src/capabilities/task-management/reporting/report-layout';
+import { ENTRY_COLUMNS, planReport } from '../../src/capabilities/task-management/reporting/report-layout';
 import type {
   LayoutPage,
   LayoutPlan,
   LayoutTable,
   LayoutText,
 } from '../../src/capabilities/task-management/reporting/report-layout';
+import { CONTENT_BOTTOM, CONTENT_TOP, PAGE } from '../../src/capabilities/task-management/reporting/report-tokens';
 import { aReport, entries } from '../support/report-fixture';
 
 const HEADER = ENTRY_COLUMNS.map((column) => column.label);
+
+const TABLE_HEADER_ALLOWANCE = 20;
 
 function textsOf(page: LayoutPage): readonly string[] {
   return page.blocks.filter((block): block is LayoutText => block.kind === 'text').map((block) => block.text);
@@ -31,17 +34,42 @@ function firstPage(plan: LayoutPlan): LayoutPage {
   return page;
 }
 
-describe('the report layout', () => {
-  it('draws the totals on the first page', () => {
-    const plan = planReport(aReport(entries(3)));
-    const text = textsOf(firstPage(plan)).join('\n');
+function bodyPages(plan: LayoutPlan): readonly LayoutPage[] {
+  return plan.pages.slice(1);
+}
 
-    expect(text).toContain('Attempts 3');
-    expect(text).toContain('Succeeded 3');
+describe('the report layout', () => {
+  it('opens with a cover page that names the period and the account', () => {
+    const cover = firstPage(planReport(aReport(entries(3))));
+    const text = textsOf(cover).join('\n');
+
+    expect(text).toContain('STRATA');
+    expect(text).toContain('Strata activity report');
+    expect(text).toContain('demo@example.com');
+    expect(text).toContain('Page 1 of');
   });
 
-  it('draws the grouped breakdown and the top categories on the first page', () => {
-    const tables = tablesOf(firstPage(planReport(aReport(entries(3)))));
+  it('draws the summary of the period on the page after the cover', () => {
+    const page = bodyPages(planReport(aReport(entries(3))))[0];
+    const text = textsOf(page ?? firstPage(planReport(aReport(entries(3))))).join('\n');
+
+    expect(text).toContain('Executive summary');
+    expect(text).toContain('ATTEMPTS');
+    expect(text).toContain('3');
+  });
+
+  it('names the sections the report holds and where they are', () => {
+    const cover = firstPage(planReport(aReport(entries(3))));
+    const text = textsOf(cover).join('\n');
+
+    expect(text).toContain("What's inside");
+    expect(text).toContain('Activity per day');
+    expect(text).toContain('Most used categories');
+    expect(text).toContain('Attempts');
+  });
+
+  it('draws the grouped breakdown and the top categories', () => {
+    const tables = bodyPages(planReport(aReport(entries(3)))).flatMap((page) => tablesOf(page));
 
     expect(tables.map((table) => table.header[0])).toEqual(['Day', 'Category', 'Ref']);
   });
@@ -54,7 +82,7 @@ describe('the report layout', () => {
 
   it('repeats the table header on every page the table reaches', () => {
     const plan = planReport(aReport(entries(80)));
-    const pages = plan.pages.filter((page) => (longTable(page)?.rows.length ?? 0) > 0);
+    const pages = bodyPages(plan).filter((page) => (longTable(page)?.rows.length ?? 0) > 0);
 
     expect(pages.length).toBeGreaterThan(1);
 
@@ -66,8 +94,8 @@ describe('the report layout', () => {
   it('keeps every row whole', () => {
     const report = entries(80);
     const plan = planReport(aReport(report));
-    const rows = plan.pages.flatMap((page) => longTable(page)?.rows ?? []);
-    const references = rows.map((row) => row[0]);
+    const rows = bodyPages(plan).flatMap((page) => longTable(page)?.rows ?? []);
+    const references = rows.map((row) => row.cells[0]);
 
     expect(references).toEqual(report.map((entry) => entry.id.slice(0, 8)));
     expect(new Set(references).size).toBe(references.length);
@@ -76,28 +104,68 @@ describe('the report layout', () => {
   it('keeps the rows of the long table inside the page', () => {
     const plan = planReport(aReport(entries(80)));
 
-    for (const page of plan.pages) {
+    for (const page of bodyPages(plan)) {
       for (const table of tablesOf(page)) {
-        const last = table.y - (table.rows.length + 1) * table.rowHeight;
+        const last = table.rows[table.rows.length - 1];
+        const bottom = (table.rowTops[table.rowTops.length - 1] ?? table.y) + (last?.height ?? 0);
 
-        expect(last).toBeGreaterThanOrEqual(PAGE.marginBottom);
+        expect(bottom).toBeLessThanOrEqual(CONTENT_BOTTOM);
       }
     }
   });
 
-  it('draws one page for a report with no attempt', () => {
-    const plan = planReport(aReport([]));
+  it('keeps every block of every page inside the page', () => {
+    const plan = planReport(aReport(entries(80)));
 
-    expect(plan.pages).toHaveLength(1);
-    expect(longTable(firstPage(plan))?.rows).toEqual([]);
+    for (const page of plan.pages) {
+      for (const block of page.blocks) {
+        if (block.kind === 'text') {
+          expect(block.y).toBeGreaterThan(0);
+          expect(block.y).toBeLessThan(PAGE.height);
+          continue;
+        }
+
+        if (block.kind === 'rect') {
+          expect(block.y + block.height).toBeLessThanOrEqual(PAGE.height);
+          continue;
+        }
+
+        if (block.kind === 'line') {
+          expect(block.y1).toBeLessThan(PAGE.height);
+          expect(block.y2).toBeLessThan(PAGE.height);
+          continue;
+        }
+
+        expect(block.y).toBeGreaterThanOrEqual(CONTENT_TOP - TABLE_HEADER_ALLOWANCE);
+      }
+    }
+  });
+
+  it('gives a report with no attempt a cover and a page of its own', () => {
+    const plan = planReport(aReport([]));
+    const text = bodyPages(plan)
+      .flatMap((page) => textsOf(page))
+      .join('\n');
+
+    expect(plan.pages.length).toBeGreaterThan(1);
+    expect(text).toContain('No attempts were recorded in this period.');
   });
 
   it('starts the long table below the matter that comes before it', () => {
     const plan = planReport(aReport(entries(3)));
-    const page = firstPage(plan);
-    const table = longTable(page);
+    const table = bodyPages(plan)
+      .flatMap((page) => tablesOf(page))
+      .find((candidate) => candidate.header[0] === 'Ref');
 
-    expect(table).toBeDefined();
-    expect(table?.y).toBeLessThan(PAGE.height - PAGE.marginTop);
+    expect(table?.y).toBeGreaterThan(CONTENT_TOP);
+  });
+
+  it('names the page on every page of the report', () => {
+    const plan = planReport(aReport(entries(80)));
+    const total = plan.pages.length;
+
+    for (const [index, page] of plan.pages.entries()) {
+      expect(textsOf(page).join('\n')).toContain(`Page ${index + 1} of ${total}`);
+    }
   });
 });

@@ -1,0 +1,176 @@
+   
+                                                            
+  
+                                                                         
+                                                                         
+                                                                        
+                                                                 
+   
+
+import type { ReportAggregate, ReportCategory, ReportDay } from './report-data';
+
+export interface ReportMetrics {
+                                        
+  readonly attempts: number;
+                                                                              
+  readonly usable: number;
+  readonly successRate: number;
+  readonly failureRate: number;
+  readonly repairRate: number;
+  readonly totalTokens: number;
+  readonly averageDurationMs: number;
+  readonly p95DurationMs: number;
+  readonly busiestDay: ReportDay | null;
+  readonly topCategory: ReportCategory | null;
+  readonly shownEntries: number;
+                                                                            
+  readonly totalEntries: number;
+                                                                           
+  readonly truncated: boolean;
+  readonly days: number;
+}
+
+   
+                                
+  
+                                                                            
+                                                                             
+                                                  
+   
+export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
+  const { totals, breakdown, topCategories, entries } = aggregate;
+  const attempts = totals.attempts;
+  const usable = totals.succeeded + totals.repaired;
+
+  return {
+    attempts,
+    usable,
+    successRate: share(usable, attempts),
+    failureRate: share(totals.failed, attempts),
+    repairRate: totals.repairRate,
+    totalTokens: totals.inputTokens + totals.outputTokens,
+    averageDurationMs: totals.avgDurationMs,
+    p95DurationMs: totals.p95DurationMs,
+    busiestDay: busiestOf(breakdown),
+    topCategory: topCategories[0] ?? null,
+    shownEntries: entries.length,
+    totalEntries: attempts,
+    truncated: entries.length < attempts,
+    days: breakdown.length,
+  };
+}
+
+   
+                                         
+  
+                                                                            
+                                                           
+   
+export function observationsOf(metrics: ReportMetrics): readonly string[] {
+  if (metrics.attempts === 0) {
+    return ['No classification attempts were recorded in this period.'];
+  }
+
+  const observations: string[] = [];
+
+  if (metrics.busiestDay !== null) {
+    observations.push(
+      `${dayOf(metrics.busiestDay.day)} was the busiest day, with ${formatWhole(metrics.busiestDay.attempts)} attempts (${formatShare(
+        share(metrics.busiestDay.attempts, metrics.attempts),
+      )} of the period).`,
+    );
+  }
+
+  if (metrics.topCategory !== null) {
+    observations.push(
+      `${capitalise(metrics.topCategory.category)} was the most classified category, with ${formatShare(
+        share(metrics.topCategory.attempts, metrics.attempts),
+      )} of the attempts (${formatWhole(metrics.topCategory.attempts)} of ${formatWhole(metrics.attempts)}).`,
+    );
+  }
+
+  observations.push(
+    `${formatWhole(metrics.usable)} of ${formatWhole(metrics.attempts)} attempts ended in an answer (${formatShare(
+      metrics.successRate,
+    )}); ${formatWhole(metrics.attempts - metrics.usable)} failed (${formatShare(metrics.failureRate)}).`,
+  );
+
+  if (metrics.repairRate > 0) {
+    observations.push(`${formatShare(metrics.repairRate)} of the answers were repaired by a second attempt.`);
+  }
+
+  observations.push(
+    `An attempt took ${formatDuration(metrics.averageDurationMs)} on average; the slowest attempt in twenty took ${formatDuration(
+      metrics.p95DurationMs,
+    )}.`,
+  );
+
+  if (metrics.truncated) {
+    observations.push(
+      `The table of attempts holds the ${formatWhole(metrics.shownEntries)} newest attempts of ${formatWhole(
+        metrics.totalEntries,
+      )}; the totals above cover all of them.`,
+    );
+  }
+
+  return observations;
+}
+
+export function share(part: number, whole: number): number {
+  if (whole === 0) {
+    return 0;
+  }
+
+  return Math.round((part / whole) * 1000) / 10;
+}
+
+export function formatShare(value: number): string {
+  return `${formatWhole(Math.round(value))}%`;
+}
+
+export function formatWhole(value: number): string {
+  return new Intl.NumberFormat('en-US').format(value);
+}
+
+export function formatDuration(milliseconds: number): string {
+  if (milliseconds < 1000) {
+    return `${formatWhole(milliseconds)} ms`;
+  }
+
+  return `${(milliseconds / 1000).toFixed(2)} s`;
+}
+
+export function dayOf(day: string): string {
+  const moment = new Date(`${day}T00:00:00.000Z`);
+
+  if (Number.isNaN(moment.getTime())) {
+    return day;
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(moment);
+}
+
+function busiestOf(days: readonly ReportDay[]): ReportDay | null {
+  let busiest: ReportDay | null = null;
+
+  for (const day of days) {
+    if (busiest === null || day.attempts > busiest.attempts) {
+      busiest = day;
+    }
+  }
+
+  return busiest;
+}
+
+function capitalise(value: string): string {
+  if (value.length === 0) {
+    return value;
+  }
+
+  return `${value[0]?.toUpperCase() ?? ''}${value.slice(1)}`;
+}

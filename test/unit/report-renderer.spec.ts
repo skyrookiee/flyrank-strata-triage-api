@@ -21,20 +21,37 @@ describe('the deterministic report renderer', () => {
     expect(pages).toHaveLength(plan.pages.length);
   });
 
-  it('writes the report title and the totals on the first page', async () => {
+  it('writes the report title and the account on the cover', async () => {
     const pages = readPdfPages(await new DeterministicReportRenderer().render(aReport(entries(3))));
 
     expect(pages[0]).toContain('Strata activity report');
-    expect(pages[0]).toContain('Attempts 3');
+    expect(pages[0]).toContain('demo@example.com');
   });
 
-  it('repeats the table header on every page', async () => {
+  it('writes the summary of the period after the cover', async () => {
+    const pages = readPdfPages(await new DeterministicReportRenderer().render(aReport(entries(3))));
+
+    expect(pages[1]).toContain('Executive summary');
+    expect(pages[1]).toContain('ATTEMPTS');
+  });
+
+  it('names the page on every page', async () => {
+    const report = aReport(entries(80));
+    const plan = planReport(report);
+    const pages = readPdfPages(await new DeterministicReportRenderer().render(report));
+
+    for (const [index, page] of pages.entries()) {
+      expect(page).toContain(`Page ${index + 1} of ${plan.pages.length}`);
+    }
+  });
+
+  it('repeats the table header on every page the table reaches', async () => {
     const pages = readPdfPages(await new DeterministicReportRenderer().render(aReport(entries(80))));
+    const reached = pages.filter((page) => page.includes('Ref'));
 
-    expect(pages.length).toBeGreaterThan(1);
+    expect(reached.length).toBeGreaterThan(1);
 
-    for (const page of pages) {
-      expect(page).toContain('Ref');
+    for (const page of reached) {
       expect(page).toContain('Status');
     }
   });
