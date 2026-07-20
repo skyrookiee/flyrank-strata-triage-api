@@ -7,6 +7,8 @@ export interface Report {
   readonly ownerId: string;
   readonly kind: ReportKind;
   readonly day: string;
+  readonly periodFrom: Date;
+  readonly periodTo: Date;
   readonly forced: boolean;
   readonly filePath: string;
   readonly byteSize: number;

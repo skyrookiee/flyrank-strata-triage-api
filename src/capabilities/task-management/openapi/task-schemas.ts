@@ -260,11 +260,20 @@ export const workflowRunRequestSchema: SchemaObject = {
 
 export const reportSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'kind', 'day', 'file', 'generatedAt', 'byteSize'],
+  required: ['id', 'kind', 'day', 'period', 'file', 'generatedAt', 'byteSize'],
   properties: {
     id: { type: 'string' },
     kind: { type: 'string', example: 'usage' },
     day: { type: 'string', example: '2026-10-29' },
+    period: {
+      type: 'object',
+      required: ['from', 'to'],
+      description: 'The period the report covers. The upper bound is not part of the period.',
+      properties: {
+        from: { type: 'string', format: 'date-time' },
+        to: { type: 'string', format: 'date-time' },
+      },
+    },
     file: { type: 'string', description: 'The path the report file was written to.' },
     generatedAt: { type: 'string', format: 'date-time' },
     byteSize: { type: 'integer' },

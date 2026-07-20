@@ -1,10 +1,16 @@
 import { API_PREFIX } from '../../service-runtime/service-identity';
 import type { Report } from './report';
 
+export interface ReportPeriodResponse {
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface ReportResponseBody {
   readonly id: string;
   readonly kind: string;
   readonly day: string;
+  readonly period: ReportPeriodResponse;
   readonly file: string;
   readonly generatedAt: string;
   readonly byteSize: number;
@@ -15,6 +21,10 @@ export function toReportResponse(report: Report): ReportResponseBody {
     id: report.id,
     kind: report.kind,
     day: report.day,
+    period: {
+      from: report.periodFrom.toISOString(),
+      to: report.periodTo.toISOString(),
+    },
     file: `/${API_PREFIX}/reports/${report.id}/file`,
     generatedAt: report.createdAt.toISOString(),
     byteSize: report.byteSize,

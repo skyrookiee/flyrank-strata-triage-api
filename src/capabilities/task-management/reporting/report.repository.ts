@@ -34,14 +34,16 @@ export class ReportRepository {
   async record(report: Report): Promise<ReportRegistration> {
     try {
       const rows = await this.dataSource.query<ReportRow[]>(
-        `INSERT INTO reports (id, owner_id, kind, day, forced, file_path, byte_size, state, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO reports (id, owner_id, kind, day, period_from, period_to, forced, file_path, byte_size, state, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING ${REPORT_COLUMN_LIST}`,
         [
           report.id,
           report.ownerId,
           report.kind,
           report.day,
+          report.periodFrom,
+          report.periodTo,
           report.forced,
           report.filePath,
           report.byteSize,

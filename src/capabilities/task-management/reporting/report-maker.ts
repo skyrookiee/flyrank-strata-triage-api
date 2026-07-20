@@ -48,6 +48,8 @@ export class ReportMaker {
       byteSize: document.byteLength,
       day: data.generatedAt.toISOString().slice(0, 10),
       generatedAt: data.generatedAt.toISOString(),
+      periodFrom: data.periodFrom.toISOString(),
+      periodTo: data.periodTo.toISOString(),
     };
   }
 
@@ -57,6 +59,8 @@ export class ReportMaker {
       ownerId,
       kind,
       day: drawn.day,
+      periodFrom: new Date(drawn.periodFrom),
+      periodTo: new Date(drawn.periodTo),
       forced,
       filePath: drawn.filePath,
       byteSize: drawn.byteSize,
@@ -78,4 +82,6 @@ export interface DrawnDocument {
   readonly byteSize: number;
   readonly day: string;
   readonly generatedAt: string;
+  readonly periodFrom: string;
+  readonly periodTo: string;
 }

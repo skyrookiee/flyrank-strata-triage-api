@@ -5,6 +5,8 @@ export const REPORT_COLUMNS = [
   'owner_id',
   'kind',
   'day',
+  'period_from',
+  'period_to',
   'forced',
   'file_path',
   'byte_size',
@@ -17,6 +19,8 @@ export interface ReportRow {
   readonly owner_id: string;
   readonly kind: string;
   readonly day: string;
+  readonly period_from: Date;
+  readonly period_to: Date;
   readonly forced: boolean;
   readonly file_path: string;
   readonly byte_size: number;
@@ -36,6 +40,8 @@ export function toReport(row: ReportRow): Report {
     ownerId: row.owner_id,
     kind: row.kind as ReportKind,
     day: row.day,
+    periodFrom: row.period_from,
+    periodTo: row.period_to,
     forced: row.forced,
     filePath: row.file_path,
     byteSize: row.byte_size,

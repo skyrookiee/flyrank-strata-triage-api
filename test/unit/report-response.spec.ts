@@ -6,6 +6,8 @@ const REPORT: Report = {
   ownerId: '11111111-2222-3333-4444-555555555555',
   kind: 'usage',
   day: '2026-10-20',
+  periodFrom: new Date('2026-09-20T00:00:00.000Z'),
+  periodTo: new Date('2026-10-21T00:00:00.000Z'),
   forced: false,
   filePath: '/var/lib/postgresql/data/strata-reports/0d2f6a1c-1111-2222-3333-444455556666.pdf',
   byteSize: 4096,
@@ -23,6 +25,8 @@ describe('the report response', () => {
     expect(response.file).toBe(`/api/v1/reports/${REPORT.id}/file`);
     expect(response.generatedAt).toBe('2026-10-20T12:00:00.000Z');
     expect(response.byteSize).toBe(4096);
+    expect(response.period.from).toBe('2026-09-20T00:00:00.000Z');
+    expect(response.period.to).toBe('2026-10-21T00:00:00.000Z');
   });
 
   it('never carries the document itself', () => {
@@ -33,6 +37,7 @@ describe('the report response', () => {
       'generatedAt',
       'id',
       'kind',
+      'period',
     ]);
   });
 });

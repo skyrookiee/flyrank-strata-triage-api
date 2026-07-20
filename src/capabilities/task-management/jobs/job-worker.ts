@@ -219,6 +219,8 @@ export function toDrawnDocument(value: unknown): DrawnDocument | null {
     byteSize?: unknown;
     day?: unknown;
     generatedAt?: unknown;
+    periodFrom?: unknown;
+    periodTo?: unknown;
   };
 
   if (
@@ -237,11 +239,35 @@ export function toDrawnDocument(value: unknown): DrawnDocument | null {
     byteSize: drawn.byteSize,
     day: drawn.day,
     generatedAt: drawn.generatedAt,
+    periodFrom: asMoment(drawn.periodFrom) ?? periodBefore(drawn.day),
+    periodTo: asMoment(drawn.periodTo) ?? periodAfter(drawn.day),
   };
 }
 
 export function toReportId(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
+}
+
+   
+                                                                   
+  
+                                                                            
+                                                                     
+   
+function periodBefore(day: string): string {
+  return new Date(new Date(`${day}T00:00:00.000Z`).getTime() - 29 * 24 * 60 * 60 * 1000).toISOString();
+}
+
+function periodAfter(day: string): string {
+  return new Date(new Date(`${day}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000).toISOString();
+}
+
+function asMoment(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  return Number.isNaN(new Date(value).getTime()) ? null : value;
 }
 
 function describe(error: unknown): string {
