@@ -1,8 +1,8 @@
 import type { DataSource } from 'typeorm';
 import { GenerateReportHandler } from '../../src/capabilities/task-management/commands/generate-report.handler';
 import { GenerateReportCommand } from '../../src/capabilities/task-management/commands/generate-report.command';
-import { ReadReportHandler } from '../../src/capabilities/task-management/queries/read-report.handler';
-import { ReadReportQuery } from '../../src/capabilities/task-management/queries/read-report.query';
+import { ReadReportFileHandler } from '../../src/capabilities/task-management/queries/read-report-file.handler';
+import { ReadReportFileQuery } from '../../src/capabilities/task-management/queries/read-report-file.query';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
 import { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
@@ -18,7 +18,7 @@ describe('the report capability', () => {
   let reports: ReportRepository;
   let files: ReportFileStore;
   let generate: GenerateReportHandler;
-  let read: ReadReportHandler;
+  let read: ReadReportFileHandler;
   let owner: string;
   let other: string;
 
@@ -33,7 +33,7 @@ describe('the report capability', () => {
         render: () => Promise.resolve(Buffer.from('%PDF-1.4 the report')),
       }),
     );
-    read = new ReadReportHandler(reports, files);
+    read = new ReadReportFileHandler(reports, files);
 
     owner = await anAccount('report-capability@example.com');
     other = await anAccount('report-capability-other@example.com');
@@ -90,7 +90,8 @@ describe('the report capability', () => {
 
   it('serves the document of the report by its own identifier', async () => {
     const result = await generate.execute(new GenerateReportCommand(owner, true));
-    const document = await read.execute(new ReadReportQuery(owner, result.report.id));
+    const file = await read.execute(new ReadReportFileQuery(owner, result.report.id));
+    const document = await files.read(file.report.id);
 
     expect(document.subarray(0, 5).toString('latin1')).toBe('%PDF-');
   });
@@ -98,17 +99,19 @@ describe('the report capability', () => {
   it('finds no report that belongs to another account', async () => {
     const result = await generate.execute(new GenerateReportCommand(owner, true));
 
-    await expect(read.execute(new ReadReportQuery(other, result.report.id))).rejects.toThrow(ReportNotFoundError);
+    await expect(read.execute(new ReadReportFileQuery(other, result.report.id))).rejects.toThrow(ReportNotFoundError);
   });
 
   it('finds no report that does not exist', async () => {
-    await expect(read.execute(new ReadReportQuery(owner, '0d2f6a1c-1111-2222-3333-444455556666'))).rejects.toThrow(
+    await expect(read.execute(new ReadReportFileQuery(owner, '0d2f6a1c-1111-2222-3333-444455556666'))).rejects.toThrow(
       ReportNotFoundError,
     );
   });
 
   it('finds no report behind an identifier that is not one', async () => {
-    await expect(read.execute(new ReadReportQuery(owner, 'not-an-identifier'))).rejects.toThrow(ReportNotFoundError);
+    await expect(read.execute(new ReadReportFileQuery(owner, 'not-an-identifier'))).rejects.toThrow(
+      ReportNotFoundError,
+    );
   });
 
   it('writes the document beside the reports', async () => {

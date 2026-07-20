@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
@@ -23,6 +23,15 @@ export class ReportFileStore {
 
   async read(reportId: string): Promise<Buffer> {
     return readFile(this.pathFor(reportId));
+  }
+
+  async exists(reportId: string): Promise<boolean> {
+    try {
+      await stat(this.pathFor(reportId));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async remove(reportId: string): Promise<void> {

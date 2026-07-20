@@ -66,6 +66,12 @@ export class ReportNotFoundError extends ServiceError {
   }
 }
 
+export class ReportFileMissingError extends ServiceError {
+  constructor() {
+    super('report_file_missing');
+  }
+}
+
 export class JobNotFoundError extends ServiceError {
   constructor() {
     super('job_not_found');

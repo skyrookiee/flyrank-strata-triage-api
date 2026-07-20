@@ -14,6 +14,10 @@ interface ReportBody {
   readonly file: string;
   readonly generatedAt: string;
   readonly byteSize: number;
+  readonly period: {
+    readonly from: string;
+    readonly to: string;
+  };
 }
 
 interface ErrorBody {
@@ -69,6 +73,88 @@ describe('the report routes', () => {
     expect(document.status).toBe(200);
     expect(document.headers['content-type']).toContain('application/pdf');
     expect(document.body.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+  });
+
+  it('serves the document with the headers a browser needs', async () => {
+    const credential = await credentialOf('reporter-headers@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+
+    expect(document.status).toBe(200);
+    expect(document.headers['content-length']).toBe(String(body.byteSize));
+    expect(document.headers['content-disposition']).toContain('inline');
+    expect(document.headers['content-disposition']).toContain(`strata-usage-${body.day}-`);
+    expect(document.headers['etag']).toBe(`"${body.id}"`);
+    expect(document.headers['last-modified']).toBeDefined();
+    expect(document.headers['cache-control']).toContain('immutable');
+  });
+
+  it('offers the document as a file to keep when the caller asks for it', async () => {
+    const credential = await credentialOf('reporter-download-name@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file?download=1`)
+      .set('authorization', credential);
+
+    expect(document.status).toBe(200);
+    expect(document.headers['content-disposition']).toContain('attachment');
+    expect(document.headers['content-disposition']).toContain('.pdf');
+  });
+
+  it('answers with the metadata of one report', async () => {
+    const credential = await credentialOf('reporter-metadata@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const read = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}`)
+      .set('authorization', credential);
+
+    expect(read.status).toBe(200);
+
+    const metadata = read.body as ReportBody;
+
+    expect(metadata.id).toBe(body.id);
+    expect(metadata.kind).toBe('usage');
+    expect(metadata.file).toBe(`/api/v1/reports/${body.id}/file`);
+    expect(metadata.period.from).toBeDefined();
+    expect(metadata.period.to).toBeDefined();
+  });
+
+  it('finds no report of another account', async () => {
+    const credential = await credentialOf('reporter-owner@example.com');
+    const other = await credentialOf('reporter-stranger@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const read = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}`)
+      .set('authorization', other);
+
+    expect(read.status).toBe(404);
+    expect((read.body as ErrorBody).code).toBe('report_not_found');
   });
 
   it('answers a second request of the day with the report that holds it', async () => {

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, OnModuleInit, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -8,9 +8,11 @@ import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { GenerateReportCommand } from './commands/generate-report.command';
 import { ReadReportQuery } from './queries/read-report.query';
+import { ReadReportFileQuery } from './queries/read-report-file.query';
 import { validateReportRequest } from './reporting/report-request';
 import { toReportResponse } from './reporting/report-response';
 import type { ReportResponseBody } from './reporting/report-response';
+import { reportFileName } from './reporting/report-file-name';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
 import { reportRequestSchema, reportSchema } from './openapi/task-schemas';
 
@@ -26,6 +28,7 @@ export class ReportsController implements OnModuleInit {
 
   onModuleInit(): void {
     this.catalog.register('POST', '/reports');
+    this.catalog.register('GET', '/reports/{id}');
     this.catalog.register('GET', '/reports/{id}/file');
   }
 
@@ -57,6 +60,20 @@ export class ReportsController implements OnModuleInit {
     return toReportResponse(result.report);
   }
 
+  @ApiOperation({ summary: 'Read one report of the calling account.' })
+  @ApiResponses(
+    responses(
+      { status: 200, description: 'The report and the link its document is served from.', schema: reportSchema },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
+  @Get(':id')
+  async read(@CurrentCaller() caller: CallerIdentity, @Param('id') reportId: string): Promise<ReportResponseBody> {
+    const report = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
+
+    return toReportResponse(report);
+  }
+
   @ApiOperation({ summary: 'Serve the document one report wrote.' })
   @ApiResponses(
     responses(
@@ -72,10 +89,30 @@ export class ReportsController implements OnModuleInit {
   async download(
     @CurrentCaller() caller: CallerIdentity,
     @Param('id') reportId: string,
+    @Query('download') download: unknown,
     @Res() response: Response,
   ): Promise<void> {
-    const document = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
+    const file = await this.queryBus.execute(new ReadReportFileQuery(caller.id, reportId));
+    const name = reportFileName(file.report);
+    const disposition = download === '1' ? 'attachment' : 'inline';
 
-    response.status(200).type('application/pdf').send(document);
+    response.status(200);
+    response.setHeader('Content-Type', 'application/pdf');
+    response.setHeader('Content-Length', String(file.report.byteSize));
+    response.setHeader('Content-Disposition', `${disposition}; filename="${name}"`);
+    response.setHeader('ETag', `"${file.report.id}"`);
+    response.setHeader('Last-Modified', file.report.createdAt.toUTCString());
+    response.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+
+    await new Promise<void>((resolve, reject) => {
+      response.sendFile(file.path, (error) => {
+        if (error === undefined) {
+          resolve();
+          return;
+        }
+
+        reject(error);
+      });
+    });
   }
 }
