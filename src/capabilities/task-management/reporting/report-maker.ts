@@ -6,6 +6,7 @@ import { ReportFileStore } from './report-file-store';
 import { REPORT_RENDERER } from './report-renderer';
 import type { ReportRenderer } from './report-renderer';
 import type { ReportKind } from './report';
+import type { Report } from './report';
 import type { ReportData, StoredReport } from './report-data';
 import { toReportData } from './report-data';
 import { ReportRepository } from './report.repository';
@@ -22,6 +23,18 @@ export class ReportMaker {
 
   async read(ownerId: string): Promise<ReportData> {
     return toReportData(await this.readStored(ownerId));
+  }
+
+     
+                                                   
+    
+                                                                         
+                                                                           
+                                                                          
+                
+     
+  async findOfTheDay(ownerId: string, kind: ReportKind, day: string): Promise<Report | null> {
+    return this.reports.findByDay(ownerId, kind, day);
   }
 
   async readStored(ownerId: string): Promise<StoredReport> {

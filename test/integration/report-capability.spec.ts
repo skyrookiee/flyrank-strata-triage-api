@@ -79,6 +79,25 @@ describe('the report capability', () => {
     expect(second.report.id).toBe(first.report.id);
   });
 
+  it('draws the document of the day once, however often it is asked for', async () => {
+    const fresh = await anAccount('report-drawn-once@example.com');
+    let drawn = 0;
+    const counting = new GenerateReportHandler(
+      new ReportMaker(new ReportAggregateRepository(dataSource), files, reports, {
+        render: () => {
+          drawn += 1;
+          return Promise.resolve(Buffer.from('%PDF-1.4 the report'));
+        },
+      }),
+    );
+
+    await counting.execute(new GenerateReportCommand(fresh, false));
+    await counting.execute(new GenerateReportCommand(fresh, false));
+    await counting.execute(new GenerateReportCommand(fresh, false));
+
+    expect(drawn).toBe(1);
+  });
+
   it('makes a new report when the caller forces one', async () => {
     const first = await generate.execute(new GenerateReportCommand(owner, false));
     const forced = await generate.execute(new GenerateReportCommand(owner, true));
