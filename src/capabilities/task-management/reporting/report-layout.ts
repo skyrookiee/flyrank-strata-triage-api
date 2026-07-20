@@ -118,6 +118,15 @@ export interface LayoutPage {
 
 export interface LayoutPlan {
   readonly pages: readonly LayoutPage[];
+  readonly metadata: ReportMetadata;
+}
+
+export interface ReportMetadata {
+  readonly title: string;
+  readonly author: string;
+  readonly subject: string;
+  readonly keywords: string;
+  readonly creationDate: Date;
 }
 
 export const DAY_COLUMNS: readonly ReportColumn[] = [
@@ -204,7 +213,24 @@ export function planReport(report: ReportData): LayoutPlan {
   const cover = coverPage(report, metrics, body.sections, total);
   const pages = [cover, ...body.pages.map((page, index) => withChrome(page, index + 2, total, report))];
 
-  return { pages: pages.map(printablePage) };
+  return { pages: pages.map(printablePage), metadata: metadataOf(report) };
+}
+
+   
+                                       
+  
+                                                                          
+                                                                           
+                                                  
+   
+function metadataOf(report: ReportData): ReportMetadata {
+  return {
+    title: `${REPORT_TITLE} · ${periodLine(report)}`,
+    author: report.owner ?? 'Strata',
+    subject: `The activity of the account between ${periodLine(report)}.`,
+    keywords: 'strata, report, usage, activity',
+    creationDate: report.generatedAt,
+  };
 }
 
    

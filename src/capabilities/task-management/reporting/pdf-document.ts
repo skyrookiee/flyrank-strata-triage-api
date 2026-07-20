@@ -33,6 +33,14 @@ export function writePdfDocument(plan: LayoutPlan): Buffer {
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
   }
 
+  const information = objects.length + 1;
+
+  objects.push(
+    `<< /Title (${escapeText(plan.metadata.title)}) /Author (${escapeText(plan.metadata.author)}) ` +
+      `/Subject (${escapeText(plan.metadata.subject)}) /Keywords (${escapeText(plan.metadata.keywords)}) ` +
+      `/Creator (Strata) /Producer (Strata) /CreationDate (${pdfDate(plan.metadata.creationDate)}) >>`,
+  );
+
   let document = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
   const offsets: number[] = [];
 
@@ -48,9 +56,19 @@ export function writePdfDocument(plan: LayoutPlan): Buffer {
     document += `${offset.toFixed(0).padStart(10, '0')} 00000 n \n`;
   }
 
-  document += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  document += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${information} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
 
   return Buffer.from(document, 'latin1');
+}
+
+function pdfDate(value: Date): string {
+  const moment = value
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace('T', '')
+    .replace(/\.\d{3}Z$/, 'Z');
+
+  return `D:${moment}`;
 }
 
 function pageContent(page: LayoutPage): string {

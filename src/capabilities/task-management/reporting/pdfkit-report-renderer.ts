@@ -25,7 +25,20 @@ export class PdfKitReportRenderer implements ReportRenderer {
 }
 
 function drawPlan(plan: LayoutPlan): Promise<Buffer> {
-  const document = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
+  const document = new PDFDocument({
+    size: 'A4',
+    margin: 0,
+    autoFirstPage: false,
+    info: {
+      Title: plan.metadata.title,
+      Author: plan.metadata.author,
+      Subject: plan.metadata.subject,
+      Keywords: plan.metadata.keywords,
+      Creator: 'Strata',
+      Producer: 'Strata',
+      CreationDate: plan.metadata.creationDate,
+    },
+  });
   const chunks: Buffer[] = [];
 
   const written = new Promise<Buffer>((resolve, reject) => {
