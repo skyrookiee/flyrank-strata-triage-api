@@ -1,4 +1,4 @@
-import { Body, Controller, Get, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -7,6 +7,7 @@ import { CurrentCaller } from '../service-runtime/caller/current-caller.decorato
 import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { GenerateReportCommand } from './commands/generate-report.command';
+import { DeleteReportCommand } from './commands/delete-report.command';
 import { ReadReportQuery } from './queries/read-report.query';
 import { ReadReportFileQuery } from './queries/read-report-file.query';
 import { ListReportsQuery } from './queries/list-reports.query';
@@ -33,6 +34,7 @@ export class ReportsController implements OnModuleInit {
     this.catalog.register('GET', '/reports');
     this.catalog.register('GET', '/reports/{id}');
     this.catalog.register('GET', '/reports/{id}/file');
+    this.catalog.register('DELETE', '/reports/{id}');
   }
 
   @ApiOperation({ summary: 'Make the report of the calling account.' })
@@ -87,6 +89,14 @@ export class ReportsController implements OnModuleInit {
     const report = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
 
     return toReportResponse(report);
+  }
+
+  @ApiOperation({ summary: 'Remove one report of the calling account.' })
+  @ApiResponses(responses({ status: 204, description: 'The report and its document are gone.' }, PROTECTED_ERROR_CODES))
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@CurrentCaller() caller: CallerIdentity, @Param('id') reportId: string): Promise<void> {
+    await this.commandBus.execute(new DeleteReportCommand(caller.id, reportId));
   }
 
   @ApiOperation({ summary: 'Serve the document one report wrote.' })

@@ -9,6 +9,7 @@ import { CreateTaskHandler } from './commands/create-task.handler';
 import { CreateWorkflowHandler } from './commands/create-workflow.handler';
 import { DecideTaskHandler } from './commands/decide-task.handler';
 import { DeleteTaskHandler } from './commands/delete-task.handler';
+import { DeleteReportHandler } from './commands/delete-report.handler';
 import { EnqueueJobHandler } from './commands/enqueue-job.handler';
 import { GenerateReportHandler } from './commands/generate-report.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
@@ -67,6 +68,7 @@ import { WorkflowsController } from './workflows.controller';
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
     GenerateReportHandler,
+    DeleteReportHandler,
     EnqueueJobHandler,
     ReadTaskHandler,
     ListTasksHandler,

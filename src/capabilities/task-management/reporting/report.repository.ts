@@ -59,6 +59,21 @@ export class ReportRepository {
     return row === undefined ? null : toReport(row);
   }
 
+     
+                                          
+    
+                                                                      
+                                                 
+     
+  async remove(ownerId: string, id: string): Promise<boolean> {
+    const rows = await this.dataSource.query<{ id: string }[]>(
+      'DELETE FROM reports WHERE owner_id = $1 AND id = $2 RETURNING id',
+      [ownerId, id],
+    );
+
+    return rows.length > 0;
+  }
+
   async record(report: Report): Promise<ReportRegistration> {
     try {
       const rows = await this.dataSource.query<ReportRow[]>(

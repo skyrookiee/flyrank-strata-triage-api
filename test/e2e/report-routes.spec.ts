@@ -163,6 +163,57 @@ describe('the report routes', () => {
     expect(listed.status).toBe(400);
   });
 
+  it('removes a report and its document', async () => {
+    const credential = await credentialOf('reporter-removes@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const removed = await request(application().app.getHttpServer())
+      .delete(`/api/v1/reports/${body.id}`)
+      .set('authorization', credential);
+
+    expect(removed.status).toBe(204);
+
+    const read = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}`)
+      .set('authorization', credential);
+
+    expect(read.status).toBe(404);
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+
+    expect(document.status).toBe(404);
+  });
+
+  it('removes no report of another account', async () => {
+    const credential = await credentialOf('reporter-keeps@example.com');
+    const other = await credentialOf('reporter-stranger-removes@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const removed = await request(application().app.getHttpServer())
+      .delete(`/api/v1/reports/${body.id}`)
+      .set('authorization', other);
+
+    expect(removed.status).toBe(404);
+
+    const read = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}`)
+      .set('authorization', credential);
+
+    expect(read.status).toBe(200);
+  });
+
   it('answers with the metadata of one report', async () => {
     const credential = await credentialOf('reporter-metadata@example.com');
 
