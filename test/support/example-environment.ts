@@ -10,18 +10,45 @@ export const TEST_DATABASE_PASSWORD = 'a-test-password';
 export const TEST_DATABASE_NAME = 'strata_test';
 
 export function readExampleEnvironment(): Record<string, string> {
-  const content = readFileSync(join(workspaceRoot, '.env.example'), 'utf8');
+  return readEnvironmentFile(join(workspaceRoot, '.env.example'));
+}
+
+   
+                                                                    
+  
+                                                                            
+                                                                       
+                                                                             
+                   
+   
+export function readLocalEnvironment(): Record<string, string> {
+  return readEnvironmentFile(join(workspaceRoot, '.env'));
+}
+
+function readEnvironmentFile(path: string): Record<string, string> {
+  let content: string;
+
+  try {
+    content = readFileSync(path, 'utf8');
+  } catch {
+    return {};
+  }
+
   const values: Record<string, string> = {};
 
   for (const line of content.split(/\r?\n/)) {
     const trimmed = line.trim();
+
     if (trimmed.length === 0 || trimmed.startsWith('#')) {
       continue;
     }
+
     const separator = trimmed.indexOf('=');
+
     if (separator === -1) {
       continue;
     }
+
     values[trimmed.slice(0, separator).trim()] = trimmed.slice(separator + 1).trim();
   }
 
@@ -38,11 +65,30 @@ export function applyExampleEnvironment(): void {
   process.env['AI_ENABLED'] = 'false';
 }
 
+   
+                                          
+  
+                                                                            
+                                                                           
+                                         
+   
+   
+                                       
+  
+                                                                           
+                                                                         
+                                                                     
+   
+let shellPort: string | undefined | null = null;
+
 export function applyTestEnvironment(): void {
-  const localPort = process.env['STRATA_TEST_DATABASE_PORT'];
+  if (shellPort === null) {
+    shellPort = aPort(process.env['STRATA_TEST_DATABASE_PORT']);
+  }
 
   applyExampleEnvironment();
 
+  const localPort = shellPort ?? aPort(readLocalEnvironment()['STRATA_TEST_DATABASE_PORT']);
   process.env['JWT_SECRET'] = TEST_JWT_SECRET;
   process.env['DATABASE_PASSWORD'] = TEST_DATABASE_PASSWORD;
   process.env['TEST_DATABASE_NAME'] = TEST_DATABASE_NAME;
@@ -55,4 +101,18 @@ export function applyTestEnvironment(): void {
   if (localPort !== undefined && localPort.length > 0) {
     process.env['DATABASE_PORT'] = localPort;
   }
+}
+
+   
+                                                        
+  
+                                                                          
+                                                                    
+   
+function aPort(value: string | undefined): string | undefined {
+  if (value === undefined || value.trim().length === 0) {
+    return undefined;
+  }
+
+  return value.trim();
 }
