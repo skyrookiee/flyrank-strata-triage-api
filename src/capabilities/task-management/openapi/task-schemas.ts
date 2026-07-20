@@ -287,6 +287,18 @@ export const reportRequestSchema: SchemaObject = {
   },
 };
 
+export const reportPageSchema: SchemaObject = {
+  type: 'object',
+  required: ['items', 'page', 'pageSize', 'total', 'totalPages'],
+  properties: {
+    items: { type: 'array', items: reportSchema },
+    page: { type: 'integer' },
+    pageSize: { type: 'integer' },
+    total: { type: 'integer' },
+    totalPages: { type: 'integer' },
+  },
+};
+
 export const jobStepSchema: SchemaObject = {
   type: 'object',
   required: ['position', 'name', 'state', 'failureReason', 'finishedAt'],

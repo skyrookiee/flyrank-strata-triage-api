@@ -3,6 +3,7 @@ import { join, relative } from 'node:path';
 import { ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { parseTaskListing } from '../../src/capabilities/task-management/task-request';
 import { parseWorkflowListing } from '../../src/capabilities/task-management/workflow-request';
+import { parseReportListing } from '../../src/capabilities/task-management/reporting/report-listing';
 import { repositoryRoot } from '../support/repository-root';
 
 const workspaceRoot = repositoryRoot();
@@ -84,7 +85,7 @@ describe('the page a caller asks for is read one way', () => {
   });
 
   it('reads a page the same way in every listing', () => {
-    const listings = [parseTaskListing, parseWorkflowListing];
+    const listings = [parseTaskListing, parseWorkflowListing, parseReportListing];
 
     for (const listing of listings) {
       expect(refusalsOf(listing, { page: '0' })).toEqual(['page: must be at least 1']);
@@ -97,7 +98,7 @@ describe('the page a caller asks for is read one way', () => {
   });
 
   it('carries a page of twenty when the caller names none', () => {
-    for (const listing of [parseTaskListing, parseWorkflowListing]) {
+    for (const listing of [parseTaskListing, parseWorkflowListing, parseReportListing]) {
       expect(listing({})).toMatchObject({ page: 1, pageSize: 20 });
     }
   });

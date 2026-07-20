@@ -29,6 +29,7 @@ import { REPORT_RENDERER } from './reporting/report-renderer';
 import { ReportRepository } from './reporting/report.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
 import { ListTasksHandler } from './queries/list-tasks.handler';
+import { ListReportsHandler } from './queries/list-reports.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
 import { ReadJobHandler } from './queries/read-job.handler';
 import { ReadReportHandler } from './queries/read-report.handler';
@@ -70,6 +71,7 @@ import { WorkflowsController } from './workflows.controller';
     ReadTaskHandler,
     ListTasksHandler,
     ListTaskClassificationsHandler,
+    ListReportsHandler,
     ReadWorkflowHandler,
     ListWorkflowsHandler,
     ReadWorkflowRunHandler,

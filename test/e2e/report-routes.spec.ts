@@ -115,6 +115,54 @@ describe('the report routes', () => {
     expect(document.headers['content-disposition']).toContain('.pdf');
   });
 
+  it('answers with the reports of the account, newest first', async () => {
+    const credential = await credentialOf('reporter-list@example.com');
+
+    const first = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const second = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ force: true });
+
+    const listed = await request(application().app.getHttpServer()).get(REPORTS).set('authorization', credential);
+
+    expect(listed.status).toBe(200);
+
+    const page = listed.body as { readonly items: readonly ReportBody[]; readonly total: number };
+
+    expect(page.total).toBe(2);
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0]?.id).toBe((second.body as ReportBody).id);
+    expect(page.items[1]?.id).toBe((first.body as ReportBody).id);
+  });
+
+  it('finds no report of another account in the list', async () => {
+    const credential = await credentialOf('reporter-list-owner@example.com');
+    const other = await credentialOf('reporter-list-stranger@example.com');
+
+    await request(application().app.getHttpServer()).post(REPORTS).set('authorization', credential).send({});
+
+    const listed = await request(application().app.getHttpServer()).get(REPORTS).set('authorization', other);
+
+    const page = listed.body as { readonly items: readonly ReportBody[]; readonly total: number };
+
+    expect(page.total).toBe(0);
+    expect(page.items).toHaveLength(0);
+  });
+
+  it('refuses a list that names a parameter it does not have', async () => {
+    const credential = await credentialOf('reporter-list-parameter@example.com');
+
+    const listed = await request(application().app.getHttpServer())
+      .get(`${REPORTS}?order=desc`)
+      .set('authorization', credential);
+
+    expect(listed.status).toBe(400);
+  });
+
   it('answers with the metadata of one report', async () => {
     const credential = await credentialOf('reporter-metadata@example.com');
 

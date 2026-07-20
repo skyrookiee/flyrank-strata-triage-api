@@ -9,12 +9,14 @@ import { RouteCatalog } from '../service-runtime/route-catalog';
 import { GenerateReportCommand } from './commands/generate-report.command';
 import { ReadReportQuery } from './queries/read-report.query';
 import { ReadReportFileQuery } from './queries/read-report-file.query';
+import { ListReportsQuery } from './queries/list-reports.query';
 import { validateReportRequest } from './reporting/report-request';
-import { toReportResponse } from './reporting/report-response';
-import type { ReportResponseBody } from './reporting/report-response';
+import { parseReportListing } from './reporting/report-listing';
+import { toReportPageResponse, toReportResponse } from './reporting/report-response';
+import type { ReportPageResponse, ReportResponseBody } from './reporting/report-response';
 import { reportFileName } from './reporting/report-file-name';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
-import { reportRequestSchema, reportSchema } from './openapi/task-schemas';
+import { reportPageSchema, reportRequestSchema, reportSchema } from './openapi/task-schemas';
 
 @ApiTags('reports')
 @ApiBearerAuth()
@@ -28,6 +30,7 @@ export class ReportsController implements OnModuleInit {
 
   onModuleInit(): void {
     this.catalog.register('POST', '/reports');
+    this.catalog.register('GET', '/reports');
     this.catalog.register('GET', '/reports/{id}');
     this.catalog.register('GET', '/reports/{id}/file');
   }
@@ -58,6 +61,18 @@ export class ReportsController implements OnModuleInit {
     response.status(result.created ? 201 : 200);
 
     return toReportResponse(result.report);
+  }
+
+  @ApiOperation({ summary: "List the calling account's reports, newest first." })
+  @ApiResponses(
+    responses({ status: 200, description: 'A page of reports.', schema: reportPageSchema }, PROTECTED_ERROR_CODES),
+  )
+  @Get()
+  async list(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<ReportPageResponse> {
+    const listing = parseReportListing(query);
+    const page = await this.queryBus.execute(new ListReportsQuery(caller.id, listing));
+
+    return toReportPageResponse(page);
   }
 
   @ApiOperation({ summary: 'Read one report of the calling account.' })

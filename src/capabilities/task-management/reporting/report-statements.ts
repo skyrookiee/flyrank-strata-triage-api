@@ -1,11 +1,50 @@
+import type { ReportListing } from './report-listing';
+import { REPORT_COLUMN_LIST } from './report-mapping';
+
 export interface ReportStatement {
   readonly sql: string;
   readonly parameters: unknown[];
 }
 
+export interface ReportListingStatements {
+  readonly page: ReportStatement;
+  readonly count: ReportStatement;
+}
+
 export const MAXIMUM_REPORT_CATEGORIES = 5;
 
 export const MAXIMUM_REPORT_ENTRIES = 200;
+
+   
+                                                                
+  
+                                                                           
+                             
+   
+export function buildReportListingStatements(ownerId: string, listing: ReportListing): ReportListingStatements {
+  const parameters: unknown[] = [ownerId];
+  const predicates = ['owner_id = $1'];
+
+  if (listing.kind !== null) {
+    parameters.push(listing.kind);
+    predicates.push(`kind = $${parameters.length}`);
+  }
+
+  const where = predicates.join(' AND ');
+  const pageSize = Math.max(1, listing.pageSize);
+  const page = Math.max(1, listing.page);
+
+  return {
+    page: {
+      sql: `SELECT ${REPORT_COLUMN_LIST} FROM reports WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT $${parameters.length + 1} OFFSET $${parameters.length + 2}`,
+      parameters: [...parameters, pageSize, (page - 1) * pageSize],
+    },
+    count: {
+      sql: `SELECT count(*) AS total FROM reports WHERE ${where}`,
+      parameters: [...parameters],
+    },
+  };
+}
 
    
                                                  

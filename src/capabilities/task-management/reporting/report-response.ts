@@ -1,5 +1,6 @@
 import { API_PREFIX } from '../../service-runtime/service-identity';
 import type { Report } from './report';
+import type { ReportPage } from './report.repository';
 
 export interface ReportPeriodResponse {
   readonly from: string;
@@ -28,5 +29,23 @@ export function toReportResponse(report: Report): ReportResponseBody {
     file: `/${API_PREFIX}/reports/${report.id}/file`,
     generatedAt: report.createdAt.toISOString(),
     byteSize: report.byteSize,
+  };
+}
+
+export interface ReportPageResponse {
+  readonly items: readonly ReportResponseBody[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+}
+
+export function toReportPageResponse(page: ReportPage): ReportPageResponse {
+  return {
+    items: page.items.map(toReportResponse),
+    page: page.page,
+    pageSize: page.pageSize,
+    total: page.total,
+    totalPages: page.totalPages,
   };
 }

@@ -3,13 +3,41 @@ import { DataSource, QueryFailedError } from 'typeorm';
 import type { Report, ReportKind } from './report';
 import type { ReportRow } from './report-mapping';
 import { REPORT_COLUMN_LIST, REPORT_SELECT, toReport } from './report-mapping';
+import type { ReportListing } from './report-listing';
+import { buildReportListingStatements } from './report-statements';
 
 export type ReportRegistration =
   { readonly created: true; readonly report: Report } | { readonly created: false; readonly report: Report };
 
+export interface ReportPage {
+  readonly items: readonly Report[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+}
+
 @Injectable()
 export class ReportRepository {
   constructor(private readonly dataSource: DataSource) {}
+
+  async list(ownerId: string, listing: ReportListing): Promise<ReportPage> {
+    const statements = buildReportListingStatements(ownerId, listing);
+    const [rows, counted] = await Promise.all([
+      this.dataSource.query<ReportRow[]>(statements.page.sql, statements.page.parameters),
+      this.dataSource.query<{ total: string }[]>(statements.count.sql, statements.count.parameters),
+    ]);
+    const total = Number(counted[0]?.total ?? 0);
+    const pageSize = Math.max(1, listing.pageSize);
+
+    return {
+      items: rows.map(toReport),
+      page: Math.max(1, listing.page),
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize),
+    };
+  }
 
   async findByDay(ownerId: string, kind: ReportKind, day: string): Promise<Report | null> {
     const rows = await this.dataSource.query<ReportRow[]>(
