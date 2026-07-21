@@ -2,7 +2,9 @@ const path = require('node:path');
 
 const workspaceRoot = __dirname;
 
-const collectCoverageFrom = ['src/**/*.ts', '!src/**/*.module.ts', '!src/main.ts'];
+                                                                         
+                                                                     
+const collectCoverageFrom = ['src/**/*.ts', '!src/**/*.module.ts', '!src/main.ts', '!src/worker.ts'];
 
 const coveragePathIgnorePatterns = ['/node_modules/', '[\\\\/]test[\\\\/]'];
 

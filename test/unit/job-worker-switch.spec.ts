@@ -1,0 +1,55 @@
+import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
+import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
+import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
+import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
+import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+
+const configuration = (workerEnabled: boolean, pollIntervalMs: number): ServiceConfiguration =>
+  ({
+    jobs: {
+      workerEnabled,
+      pollIntervalMs,
+      leaseSeconds: 60,
+      maxAttempts: 3,
+      backoffBaseMs: 1000,
+      backoffMaxMs: 60000,
+      maxConcurrency: 1,
+    },
+  }) as unknown as ServiceConfiguration;
+
+function aWorker(
+  workerEnabled: boolean,
+  pollIntervalMs: number,
+): {
+  readonly worker: JobWorker;
+  readonly lease: jest.Mock;
+} {
+  const lease = jest.fn();
+  const jobs = { lease } as unknown as JobRepository;
+  const schedules = { fireDue: jest.fn() } as unknown as ScheduleRepository;
+  const maker = {} as unknown as ReportMaker;
+
+  return { worker: new JobWorker(jobs, schedules, maker, configuration(workerEnabled, pollIntervalMs)), lease };
+}
+
+describe('the worker of the service', () => {
+  it('takes no work when the worker is switched off', () => {
+    const { worker, lease } = aWorker(false, 10);
+
+    worker.onModuleInit();
+
+    expect(lease).not.toHaveBeenCalled();
+
+    worker.onModuleDestroy();
+  });
+
+  it('takes no work when the poll interval is zero', () => {
+    const { worker, lease } = aWorker(true, 0);
+
+    worker.onModuleInit();
+
+    expect(lease).not.toHaveBeenCalled();
+
+    worker.onModuleDestroy();
+  });
+});

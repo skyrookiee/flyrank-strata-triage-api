@@ -22,6 +22,7 @@
     "migration:run": "node --env-file-if-exists=.env dist/migration-run.js",
     "start:dev": "npm run build && node --env-file-if-exists=.env --watch dist/main.js",
     "start:prod": "node --env-file-if-exists=.env dist/main.js",
+    "start:worker": "node --env-file-if-exists=.env dist/worker.js",
     "seed": "node --env-file-if-exists=.env dist/seed/main.js",
     "seed:if-absent": "node --env-file-if-exists=.env dist/seed/if-absent.js",
     "eval": "tsc -p tsconfig.evaluation.json && node --env-file-if-exists=.env dist-evaluation/test/evaluation/main.js",

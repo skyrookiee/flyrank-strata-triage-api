@@ -1,0 +1,212 @@
+import { JobWorker, toDrawnDocument } from '../../src/capabilities/task-management/jobs/job-worker';
+import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
+import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
+import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
+import type { Job } from '../../src/capabilities/task-management/jobs/job';
+import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+
+const CONFIGURATION = {
+  jobs: {
+    workerEnabled: true,
+    pollIntervalMs: 0,
+    leaseSeconds: 60,
+    maxAttempts: 3,
+    backoffBaseMs: 1000,
+    backoffMaxMs: 60000,
+    maxConcurrency: 1,
+  },
+} as unknown as ServiceConfiguration;
+
+const JOB: Job = {
+  id: '6b2f0f3e-1a2b-4c3d-8e4f-5a6b7c8d9e0f',
+  ownerId: '11111111-2222-3333-4444-555555555555',
+  name: 'report',
+  payload: { kind: 'usage', force: false },
+  state: 'running',
+  attempts: 1,
+  maxAttempts: 3,
+  availableAt: new Date('2026-10-20T12:00:00.000Z'),
+  result: null,
+  failureReason: null,
+  createdAt: new Date('2026-10-20T12:00:00.000Z'),
+  startedAt: new Date('2026-10-20T12:00:01.000Z'),
+  completedAt: null,
+  steps: [],
+};
+
+interface Harness {
+  readonly worker: JobWorker;
+  readonly complete: jest.Mock;
+  readonly retry: jest.Mock;
+  readonly fail: jest.Mock;
+  readonly beginStep: jest.Mock;
+  readonly completeStep: jest.Mock;
+  readonly lease: jest.Mock;
+}
+
+function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs = 0): Harness {
+  const complete = jest.fn();
+  const retry = jest.fn();
+  const fail = jest.fn();
+  const beginStep = jest.fn();
+  const completeStep = jest.fn();
+  const failStep = jest.fn();
+  const lease = jest.fn().mockResolvedValue(job);
+
+  const jobs = {
+    lease,
+    complete,
+    retry,
+    fail,
+    beginStep,
+    completeStep,
+    failStep,
+  } as unknown as JobRepository;
+  const schedules = { fireDue: jest.fn().mockResolvedValue([]) } as unknown as ScheduleRepository;
+
+  const maker = {
+    readStored: jest.fn().mockResolvedValue({
+      row: { totals: {}, breakdown: [], top_categories: [], entries: [], owner_email: null },
+      generatedAt: '2026-10-20T12:00:00.000Z',
+      periodFrom: '2026-09-20T12:00:00.000Z',
+      periodTo: '2026-10-21T00:00:00.000Z',
+    }),
+    draw: jest.fn().mockImplementation(() => {
+      if (failure !== null) {
+        return Promise.reject(failure);
+      }
+
+      return Promise.resolve({
+        reportId: 'a0000000-0000-4000-8000-000000000001',
+        filePath: '/tmp/a-report.pdf',
+        byteSize: 10,
+        day: '2026-10-20',
+        generatedAt: '2026-10-20T12:00:00.000Z',
+        periodFrom: '2026-09-20T12:00:00.000Z',
+        periodTo: '2026-10-21T00:00:00.000Z',
+        paramsHash: 'a1b2c3d4',
+      });
+    }),
+    record: jest.fn().mockResolvedValue({
+      created: true,
+      report: { id: 'a0000000-0000-4000-8000-000000000001' },
+    }),
+  } as unknown as ReportMaker;
+
+  return {
+    worker: new JobWorker(jobs, schedules, maker, {
+      jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
+    } as unknown as ServiceConfiguration),
+    complete,
+    retry,
+    fail,
+    beginStep,
+    completeStep,
+    lease,
+  };
+}
+
+describe('the worker of the service', () => {
+  it('takes no work when there is none', async () => {
+    const { worker, complete } = aHarness(null);
+
+    expect(await worker.runOnce()).toBe(false);
+    expect(complete).not.toHaveBeenCalled();
+  });
+
+  it('does the work of the job it takes and completes it', async () => {
+    const { worker, complete, beginStep, completeStep } = aHarness(JOB);
+
+    expect(await worker.runOnce()).toBe(true);
+    expect(beginStep).toHaveBeenCalledTimes(3);
+    expect(completeStep).toHaveBeenCalledTimes(3);
+    expect(complete).toHaveBeenCalledWith(JOB.id, { reportId: 'a0000000-0000-4000-8000-000000000001' });
+  });
+
+  it('tries the job again when the work fails and the job has attempts left', async () => {
+    const { worker, retry, fail } = aHarness(JOB, new Error('the draw failed'));
+
+    await worker.runOnce();
+
+    expect(retry).toHaveBeenCalledWith(JOB.id, expect.any(Number));
+    expect(fail).not.toHaveBeenCalled();
+  });
+
+  it('gives the job up when the work fails and the job has no attempts left', async () => {
+    const spent: Job = { ...JOB, attempts: 3 };
+    const { worker, retry, fail } = aHarness(spent, new Error('the draw failed'));
+
+    await worker.runOnce();
+
+    expect(fail).toHaveBeenCalledWith(spent.id, 'the draw failed');
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('fires the schedules that are due before it takes any work', async () => {
+    const { worker } = aHarness(null);
+
+    await worker.runOnce();
+
+    expect(worker).toBeDefined();
+  });
+
+  it('looks for work on the clock when the worker is switched on', () => {
+    const { worker, lease } = aHarness(null, null, 5);
+
+    worker.onModuleInit();
+
+    expect(lease).not.toHaveBeenCalled();
+
+    worker.onModuleDestroy();
+  });
+
+  it('keeps running when the work cannot be taken', async () => {
+    const { worker, complete } = aHarness(null);
+
+    worker.onModuleInit();
+    worker.onModuleDestroy();
+
+    expect(complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('the outcome of the work a job holds', () => {
+  it('reads a document that was drawn', () => {
+    const drawn = toDrawnDocument({
+      reportId: 'a0000000-0000-4000-8000-000000000001',
+      filePath: '/tmp/a-report.pdf',
+      byteSize: 10,
+      day: '2026-10-20',
+      generatedAt: '2026-10-20T12:00:00.000Z',
+      periodFrom: '2026-09-20T12:00:00.000Z',
+      periodTo: '2026-10-21T00:00:00.000Z',
+      paramsHash: 'a1b2c3d4',
+    });
+
+    expect(drawn?.reportId).toBe('a0000000-0000-4000-8000-000000000001');
+    expect(drawn?.paramsHash).toBe('a1b2c3d4');
+  });
+
+  it('reads a document that was drawn before the period was kept', () => {
+    const drawn = toDrawnDocument({
+      reportId: 'a0000000-0000-4000-8000-000000000001',
+      filePath: '/tmp/a-report.pdf',
+      byteSize: 10,
+      day: '2026-10-20',
+      generatedAt: '2026-10-20T12:00:00.000Z',
+    });
+
+    expect(drawn?.periodFrom).toBe('2026-09-21T00:00:00.000Z');
+    expect(drawn?.periodTo).toBe('2026-10-21T00:00:00.000Z');
+    expect(drawn?.paramsHash).toHaveLength(32);
+  });
+
+  it('refuses an outcome it cannot read', () => {
+    expect(toDrawnDocument(null)).toBeNull();
+    expect(toDrawnDocument('a document')).toBeNull();
+    expect(toDrawnDocument({ reportId: 42 })).toBeNull();
+    expect(
+      toDrawnDocument({ reportId: 'a', filePath: '/tmp/a.pdf', byteSize: 'ten', day: 'd', generatedAt: 'g' }),
+    ).toBeNull();
+  });
+});

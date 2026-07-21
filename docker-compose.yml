@@ -66,6 +66,7 @@ services:
       - JOB_BACKOFF_BASE_MS
       - JOB_BACKOFF_MAX_MS
       - JOB_MAX_CONCURRENCY
+      - WORKER_ENABLED
     volumes:
       - strata-data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -80,6 +81,47 @@ services:
       timeout: 3s
       retries: 5
       start_period: 20s
+
+  # The worker does the work that is too slow for a request. It serves no
+  # request at all, so the work never competes with the answers the callers
+  # are waiting for. The demonstration runs the worker inside the service
+  # container; a deployment that grows runs it here instead.
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: strata:local
+    container_name: strata-worker
+    command: ['node', '--env-file-if-exists=.env', 'dist/worker.js']
+    environment:
+      - NODE_ENV
+      - LOG_LEVEL
+      - SHUTDOWN_GRACE_SECONDS
+      - DATABASE_HOST
+      - DATABASE_PORT
+      - DATABASE_NAME
+      - DATABASE_USER
+      - DATABASE_PASSWORD
+      - JWT_SECRET
+      - AI_ENABLED
+      - AI_PROVIDER
+      - OPENAI_BASE_URL
+      - OPENAI_API_KEY
+      - OPENAI_MODEL
+      - REPORT_STORAGE_PATH
+      - JOB_POLL_INTERVAL_MS
+      - JOB_LEASE_SECONDS
+      - JOB_MAX_ATTEMPTS
+      - JOB_BACKOFF_BASE_MS
+      - JOB_BACKOFF_MAX_MS
+      - JOB_MAX_CONCURRENCY
+      - WORKER_ENABLED=true
+    volumes:
+      - strata-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    stop_grace_period: 30s
+    profiles:
+      - worker
 
 volumes:
   strata-data:

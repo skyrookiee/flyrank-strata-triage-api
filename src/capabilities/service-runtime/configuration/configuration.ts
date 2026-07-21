@@ -48,6 +48,7 @@ export interface ServiceConfiguration {
     readonly storagePath: string;
   };
   readonly jobs: {
+    readonly workerEnabled: boolean;
     readonly pollIntervalMs: number;
     readonly leaseSeconds: number;
     readonly maxAttempts: number;
@@ -227,6 +228,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       storagePath: parsed.REPORT_STORAGE_PATH,
     },
     jobs: {
+      workerEnabled: parsed.WORKER_ENABLED,
       pollIntervalMs: parsed.JOB_POLL_INTERVAL_MS,
       leaseSeconds: parsed.JOB_LEASE_SECONDS,
       maxAttempts: parsed.JOB_MAX_ATTEMPTS,

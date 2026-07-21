@@ -75,6 +75,7 @@ function configuration(): ServiceConfiguration {
     },
     reporting: { storagePath: './.strata-reports' },
     jobs: {
+      workerEnabled: true,
       pollIntervalMs: 0,
       leaseSeconds: 60,
       maxAttempts: 3,

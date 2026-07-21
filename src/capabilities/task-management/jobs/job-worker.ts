@@ -29,6 +29,10 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
+    if (!this.configuration.jobs.workerEnabled) {
+      return;
+    }
+
     const interval = this.configuration.jobs.pollIntervalMs;
 
     if (interval === 0) {
