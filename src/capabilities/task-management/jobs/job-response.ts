@@ -1,5 +1,6 @@
 import { API_PREFIX } from '../../service-runtime/service-identity';
 import type { Job } from './job';
+import type { JobPage } from './job.repository';
 
 export interface JobResponseBody {
   readonly id: string;
@@ -45,4 +46,22 @@ export function toJobResponse(job: Job): JobResponseBody {
 
 export function jobLocation(jobId: string): string {
   return `/${API_PREFIX}/jobs/${jobId}`;
+}
+
+export interface JobPageResponse {
+  readonly items: readonly JobResponseBody[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+}
+
+export function toJobPageResponse(page: JobPage): JobPageResponse {
+  return {
+    items: page.items.map(toJobResponse),
+    page: page.page,
+    pageSize: page.pageSize,
+    total: page.total,
+    totalPages: page.totalPages,
+  };
 }

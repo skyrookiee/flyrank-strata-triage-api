@@ -1,4 +1,4 @@
-import { Body, Controller, Get, OnModuleInit, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -8,11 +8,13 @@ import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { EnqueueJobCommand } from './commands/enqueue-job.command';
 import { ReadJobQuery } from './queries/read-job.query';
+import { ListJobsQuery } from './queries/list-jobs.query';
 import { validateJobRequest } from './jobs/job-request';
-import { jobLocation, toJobResponse } from './jobs/job-response';
-import type { JobResponseBody } from './jobs/job-response';
+import { parseJobListing } from './jobs/job-listing';
+import { jobLocation, toJobPageResponse, toJobResponse } from './jobs/job-response';
+import type { JobPageResponse, JobResponseBody } from './jobs/job-response';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
-import { jobRequestSchema, jobSchema } from './openapi/task-schemas';
+import { jobPageSchema, jobRequestSchema, jobSchema } from './openapi/task-schemas';
 
 @ApiTags('jobs')
 @ApiBearerAuth()
@@ -26,7 +28,20 @@ export class JobsController implements OnModuleInit {
 
   onModuleInit(): void {
     this.catalog.register('POST', '/jobs');
+    this.catalog.register('GET', '/jobs');
     this.catalog.register('GET', '/jobs/{id}');
+  }
+
+  @ApiOperation({ summary: 'List the work the calling account admitted, newest first.' })
+  @ApiResponses(
+    responses({ status: 200, description: 'A page of work.', schema: jobPageSchema }, PROTECTED_ERROR_CODES),
+  )
+  @Get()
+  async list(@CurrentCaller() caller: CallerIdentity, @Query() query: unknown): Promise<JobPageResponse> {
+    const listing = parseJobListing(query);
+    const page = await this.queryBus.execute(new ListJobsQuery(caller.id, listing));
+
+    return toJobPageResponse(page);
   }
 
   @ApiOperation({ summary: 'Admit the work and answer with its identifier.' })

@@ -4,8 +4,17 @@ import type { EntityManager } from 'typeorm';
 import type { Job, JobPayload, JobResult, JobStep } from './job';
 import type { JobRow, JobStepRow } from './job-mapping';
 import { JOB_COLUMNS, JOB_COLUMN_LIST, toJob, toJobStep } from './job-mapping';
+import type { JobListing } from './job-listing';
 
 const ATTEMPTS_SPENT = 'the worker that held the job did not finish it, and the attempts are spent';
+
+export interface JobPage {
+  readonly items: readonly Job[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly total: number;
+  readonly totalPages: number;
+}
 
 @Injectable()
 export class JobRepository {
@@ -48,6 +57,49 @@ export class JobRepository {
     }
 
     return toJob(row, await this.stepsOf(id));
+  }
+
+     
+                                             
+    
+                                                                           
+                                                                            
+                                                                           
+                           
+     
+  async list(ownerId: string, listing: JobListing): Promise<JobPage> {
+    const parameters: unknown[] = [ownerId];
+    const predicates = ['owner_id = $1'];
+
+    if (listing.state !== null) {
+      parameters.push(listing.state);
+      predicates.push(`state = $${parameters.length}`);
+    }
+
+    const where = predicates.join(' AND ');
+    const pageSize = Math.max(1, listing.pageSize);
+    const page = Math.max(1, listing.page);
+
+    const [rows, counted] = await Promise.all([
+      this.dataSource.query<JobRow[]>(
+        `SELECT ${JOB_COLUMN_LIST} FROM background_jobs WHERE ${where} ORDER BY created_at DESC, id DESC LIMIT $${parameters.length + 1} OFFSET $${parameters.length + 2}`,
+        [...parameters, pageSize, (page - 1) * pageSize],
+      ),
+      this.dataSource.query<{ total: string }[]>(`SELECT count(*) AS total FROM background_jobs WHERE ${where}`, [
+        ...parameters,
+      ]),
+    ]);
+
+    const steps = await this.stepsOfMany(rows.map((row) => row.id));
+    const total = Number(counted[0]?.total ?? 0);
+
+    return {
+      items: rows.map((row) => toJob(row, steps.get(row.id) ?? [])),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize),
+    };
   }
 
      
@@ -190,5 +242,30 @@ export class JobRepository {
     );
 
     return rows.map(toJobStep);
+  }
+
+  async stepsOfMany(jobIds: readonly string[]): Promise<Map<string, JobStep[]>> {
+    const steps = new Map<string, JobStep[]>();
+
+    if (jobIds.length === 0) {
+      return steps;
+    }
+
+    const rows = await this.dataSource.query<(JobStepRow & { readonly job_id: string })[]>(
+      `SELECT job_id, position, name, state, output, failure_reason, started_at, finished_at
+         FROM background_job_steps
+        WHERE job_id = ANY($1::uuid[])
+        ORDER BY job_id, position`,
+      [jobIds],
+    );
+
+    for (const row of rows) {
+      const held = steps.get(row.job_id) ?? [];
+
+      held.push(toJobStep(row));
+      steps.set(row.job_id, held);
+    }
+
+    return steps;
   }
 }

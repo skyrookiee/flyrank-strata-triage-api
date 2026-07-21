@@ -353,6 +353,18 @@ export const jobSchema: SchemaObject = {
   },
 };
 
+export const jobPageSchema: SchemaObject = {
+  type: 'object',
+  required: ['items', 'page', 'pageSize', 'total', 'totalPages'],
+  properties: {
+    items: { type: 'array', items: jobSchema },
+    page: { type: 'integer' },
+    pageSize: { type: 'integer' },
+    total: { type: 'integer' },
+    totalPages: { type: 'integer' },
+  },
+};
+
 export const jobRequestSchema: SchemaObject = {
   type: 'object',
   required: ['kind'],

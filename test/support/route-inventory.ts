@@ -37,6 +37,7 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'GET', path: '/api/v1/reports/{id}/file', public: false },
   { method: 'DELETE', path: '/api/v1/reports/{id}', public: false },
   { method: 'POST', path: '/api/v1/jobs', public: false },
+  { method: 'GET', path: '/api/v1/jobs', public: false },
   { method: 'GET', path: '/api/v1/jobs/{id}', public: false },
 ];
 

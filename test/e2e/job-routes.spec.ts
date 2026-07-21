@@ -147,6 +147,52 @@ describe('the job routes', () => {
     expect((response.body as ErrorBody).code).toBe('validation_failed');
   });
 
+  it('answers with the work the account admitted, newest first', async () => {
+    const credential = await credentialOf('jobs-list@example.com');
+
+    const first = await request(application().app.getHttpServer())
+      .post(JOBS)
+      .set('authorization', credential)
+      .send({ kind: 'usage' });
+    const second = await request(application().app.getHttpServer())
+      .post(JOBS)
+      .set('authorization', credential)
+      .send({ kind: 'usage' });
+
+    expect(first.status).toBe(202);
+    expect(second.status).toBe(202);
+
+    const listed = await request(application().app.getHttpServer()).get(JOBS).set('authorization', credential);
+
+    expect(listed.status).toBe(200);
+
+    const page = listed.body as {
+      readonly items: readonly { readonly id: string }[];
+      readonly total: number;
+    };
+
+    expect(page.total).toBe(2);
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0]?.id).toBe((second.body as JobBody).id);
+  });
+
+  it('finds no work of another account in the list', async () => {
+    const credential = await credentialOf('jobs-list-owner@example.com');
+    const other = await credentialOf('jobs-list-stranger@example.com');
+
+    await request(application().app.getHttpServer())
+      .post(JOBS)
+      .set('authorization', credential)
+      .send({ kind: 'usage' });
+
+    const listed = await request(application().app.getHttpServer()).get(JOBS).set('authorization', other);
+
+    const page = listed.body as { readonly items: readonly unknown[]; readonly total: number };
+
+    expect(page.total).toBe(0);
+    expect(page.items).toHaveLength(0);
+  });
+
   it('refuses a request without a credential', async () => {
     const response = await request(application().app.getHttpServer()).post(JOBS).send({ kind: 'usage' });
 
