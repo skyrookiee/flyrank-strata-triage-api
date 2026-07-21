@@ -353,6 +353,52 @@ export const jobSchema: SchemaObject = {
   },
 };
 
+export const scheduleRequestSchema: SchemaObject = {
+  type: 'object',
+  required: ['name', 'intervalMinutes'],
+  properties: {
+    name: { type: 'string', example: 'report' },
+    intervalMinutes: {
+      type: 'integer',
+      description: 'The minutes between two fires of the schedule.',
+    },
+  },
+};
+
+export const scheduleSchema: SchemaObject = {
+  type: 'object',
+  required: ['id', 'name', 'intervalMinutes', 'nextFireAt', 'createdAt'],
+  properties: {
+    id: { type: 'string' },
+    name: { type: 'string', example: 'report' },
+    intervalMinutes: { type: 'integer' },
+    nextFireAt: { type: 'string', format: 'date-time' },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+};
+
+export const scheduleListSchema: SchemaObject = {
+  type: 'array',
+  items: scheduleSchema,
+};
+
+export const scheduleFireSchema: SchemaObject = {
+  type: 'object',
+  required: ['id', 'jobId', 'dueAt', 'firedAt', 'late'],
+  properties: {
+    id: { type: 'string' },
+    jobId: { type: 'string', nullable: true },
+    dueAt: { type: 'string', format: 'date-time' },
+    firedAt: { type: 'string', format: 'date-time' },
+    late: { type: 'boolean', description: 'Whether the fire was made after the service was down.' },
+  },
+};
+
+export const scheduleFireListSchema: SchemaObject = {
+  type: 'array',
+  items: scheduleFireSchema,
+};
+
 export const jobPageSchema: SchemaObject = {
   type: 'object',
   required: ['items', 'page', 'pageSize', 'total', 'totalPages'],

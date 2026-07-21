@@ -25,6 +25,7 @@ import {
   WorkflowRunNotFoundError,
   ReportNotFoundError,
   ReportFileMissingError,
+  ScheduleNotFoundError,
   JobNotFoundError,
   AiRequestTooLargeError,
 } from '../../src/capabilities/service-runtime/errors/service-error';
@@ -41,6 +42,7 @@ const failures: Record<ErrorCode, () => Error> = {
   workflow_run_not_found: () => new WorkflowRunNotFoundError(),
   report_not_found: () => new ReportNotFoundError(),
   report_file_missing: () => new ReportFileMissingError(),
+  schedule_not_found: () => new ScheduleNotFoundError(),
   job_not_found: () => new JobNotFoundError(),
   method_not_allowed: () => new MethodNotAllowedError(),
   email_already_registered: () => new EmailAlreadyRegisteredError(),

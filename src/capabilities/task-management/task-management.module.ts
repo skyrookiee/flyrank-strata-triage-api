@@ -12,6 +12,8 @@ import { DeleteTaskHandler } from './commands/delete-task.handler';
 import { DeleteReportHandler } from './commands/delete-report.handler';
 import { EnqueueJobHandler } from './commands/enqueue-job.handler';
 import { GenerateReportHandler } from './commands/generate-report.handler';
+import { CreateScheduleHandler } from './commands/create-schedule.handler';
+import { DeleteScheduleHandler } from './commands/delete-schedule.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
 import { StartWorkflowRunHandler } from './commands/start-workflow-run.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
@@ -32,6 +34,8 @@ import { ListTaskClassificationsHandler } from './queries/list-task-classificati
 import { ListTasksHandler } from './queries/list-tasks.handler';
 import { ListJobsHandler } from './queries/list-jobs.handler';
 import { ListReportsHandler } from './queries/list-reports.handler';
+import { ListSchedulesHandler } from './queries/list-schedules.handler';
+import { ReadScheduleFiresHandler } from './queries/read-schedule-fires.handler';
 import { ListWorkflowsHandler } from './queries/list-workflows.handler';
 import { ReadJobHandler } from './queries/read-job.handler';
 import { ReadReportHandler } from './queries/read-report.handler';
@@ -41,12 +45,13 @@ import { ReadWorkflowHandler } from './queries/read-workflow.handler';
 import { ReadWorkflowRunHandler } from './queries/read-workflow-run.handler';
 import { JobsController } from './jobs.controller';
 import { ReportsController } from './reports.controller';
+import { SchedulesController } from './job-schedules.controller';
 import { TasksController } from './tasks.controller';
 import { WorkflowsController } from './workflows.controller';
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ServiceRuntimeModule, AiTriageModule, AttemptModule],
-  controllers: [TasksController, WorkflowsController, ReportsController, JobsController],
+  controllers: [TasksController, WorkflowsController, ReportsController, JobsController, SchedulesController],
   providers: [
     TaskRepository,
     WorkflowRepository,
@@ -69,6 +74,8 @@ import { WorkflowsController } from './workflows.controller';
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
     GenerateReportHandler,
+    CreateScheduleHandler,
+    DeleteScheduleHandler,
     DeleteReportHandler,
     EnqueueJobHandler,
     ReadTaskHandler,
@@ -76,6 +83,8 @@ import { WorkflowsController } from './workflows.controller';
     ListTaskClassificationsHandler,
     ListJobsHandler,
     ListReportsHandler,
+    ListSchedulesHandler,
+    ReadScheduleFiresHandler,
     ReadWorkflowHandler,
     ListWorkflowsHandler,
     ReadWorkflowRunHandler,

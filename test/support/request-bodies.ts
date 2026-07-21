@@ -16,12 +16,14 @@ import {
   decisionRequestSchema,
   jobRequestSchema,
   reportRequestSchema,
+  scheduleRequestSchema,
   taskAmendmentSchema,
   taskCreationSchema,
   workflowRequestSchema,
   workflowRunRequestSchema,
 } from '../../src/capabilities/task-management/openapi/task-schemas';
 import { REPORT_MEMBERS } from '../../src/capabilities/task-management/reporting/report-request';
+import { SCHEDULE_MEMBERS } from '../../src/capabilities/task-management/jobs/schedule-request';
 import { WORKFLOW_MEMBERS } from '../../src/capabilities/task-management/workflow-request';
 import { RUN_REQUEST_MEMBERS } from '../../src/capabilities/task-management/workflow-run-request';
 
@@ -91,4 +93,10 @@ export const REQUEST_BODIES: readonly RequestBody[] = [
   },
   { method: 'POST', path: '/api/v1/reports', schema: reportRequestSchema, accepted: REPORT_MEMBERS },
   { method: 'POST', path: '/api/v1/jobs', schema: jobRequestSchema, accepted: JOB_MEMBERS },
+  {
+    method: 'POST',
+    path: '/api/v1/job-schedules',
+    schema: scheduleRequestSchema,
+    accepted: SCHEDULE_MEMBERS,
+  },
 ];

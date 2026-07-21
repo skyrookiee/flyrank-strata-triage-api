@@ -39,6 +39,10 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'POST', path: '/api/v1/jobs', public: false },
   { method: 'GET', path: '/api/v1/jobs', public: false },
   { method: 'GET', path: '/api/v1/jobs/{id}', public: false },
+  { method: 'POST', path: '/api/v1/job-schedules', public: false },
+  { method: 'GET', path: '/api/v1/job-schedules', public: false },
+  { method: 'DELETE', path: '/api/v1/job-schedules/{id}', public: false },
+  { method: 'GET', path: '/api/v1/job-schedules/{id}/fires', public: false },
 ];
 
 export const PUBLIC_ROUTES: readonly PublishedRoute[] = PUBLISHED_ROUTES.filter((route) => route.public);

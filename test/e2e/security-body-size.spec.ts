@@ -21,8 +21,8 @@ function aBodyOf(bytes: number): string {
 describe('the bound on the size of a body', () => {
   const started = registerTaskApplication();
 
-  it('holds thirteen write routes', () => {
-    expect(WRITE_ROUTES).toHaveLength(13);
+  it('holds fourteen write routes', () => {
+    expect(WRITE_ROUTES).toHaveLength(14);
   });
 
   it('refuses every oversized body for its size', async () => {

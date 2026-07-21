@@ -78,6 +78,12 @@ export class JobNotFoundError extends ServiceError {
   }
 }
 
+export class ScheduleNotFoundError extends ServiceError {
+  constructor() {
+    super('schedule_not_found');
+  }
+}
+
 export class MethodNotAllowedError extends ServiceError {
   constructor() {
     super('method_not_allowed');

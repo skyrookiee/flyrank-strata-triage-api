@@ -24,6 +24,7 @@ export const ERROR_CATALOGUE = {
     retryable: false,
   },
   job_not_found: { status: 404, message: 'Job not found.', retryable: false },
+  schedule_not_found: { status: 404, message: 'Schedule not found.', retryable: false },
   method_not_allowed: { status: 405, message: 'The requested method is not allowed for this route.', retryable: false },
   email_already_registered: {
     status: 409,
