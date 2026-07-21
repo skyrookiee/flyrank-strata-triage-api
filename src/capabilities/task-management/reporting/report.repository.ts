@@ -39,10 +39,10 @@ export class ReportRepository {
     };
   }
 
-  async findByDay(ownerId: string, kind: ReportKind, day: string): Promise<Report | null> {
+  async findByDay(ownerId: string, kind: ReportKind, day: string, paramsHash: string): Promise<Report | null> {
     const rows = await this.dataSource.query<ReportRow[]>(
-      `${REPORT_SELECT} WHERE owner_id = $1 AND kind = $2 AND day = $3 AND forced = false`,
-      [ownerId, kind, day],
+      `${REPORT_SELECT} WHERE owner_id = $1 AND kind = $2 AND day = $3 AND params_hash = $4 AND forced = false`,
+      [ownerId, kind, day, paramsHash],
     );
     const row = rows[0];
 
@@ -77,8 +77,8 @@ export class ReportRepository {
   async record(report: Report): Promise<ReportRegistration> {
     try {
       const rows = await this.dataSource.query<ReportRow[]>(
-        `INSERT INTO reports (id, owner_id, kind, day, period_from, period_to, forced, file_path, byte_size, state, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        `INSERT INTO reports (id, owner_id, kind, day, period_from, period_to, params_hash, forced, file_path, byte_size, state, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING ${REPORT_COLUMN_LIST}`,
         [
           report.id,
@@ -87,6 +87,7 @@ export class ReportRepository {
           report.day,
           report.periodFrom,
           report.periodTo,
+          report.paramsHash,
           report.forced,
           report.filePath,
           report.byteSize,
@@ -106,7 +107,7 @@ export class ReportRepository {
         throw error;
       }
 
-      const existing = await this.findByDay(report.ownerId, report.kind, report.day);
+      const existing = await this.findByDay(report.ownerId, report.kind, report.day, report.paramsHash);
 
       if (existing === null) {
         throw error;

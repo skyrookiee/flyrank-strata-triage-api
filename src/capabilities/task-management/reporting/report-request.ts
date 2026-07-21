@@ -2,16 +2,19 @@ import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import { isPlainObject } from '../../service-runtime/plain-object';
 import { isOneOf } from '../../service-runtime/names';
+import { parseReportPeriod, REPORT_PERIOD_MEMBERS } from './report-period';
+import type { ReportPeriodRequest } from './report-period';
 
 export interface ReportRequest {
   readonly force: boolean;
+  readonly period: ReportPeriodRequest;
 }
 
-export const REPORT_MEMBERS = ['force'] as const;
+export const REPORT_MEMBERS = ['force', ...REPORT_PERIOD_MEMBERS] as const;
 
 export function validateReportRequest(body: unknown): ReportRequest {
   if (body === undefined || body === null) {
-    return { force: false };
+    return { force: false, period: { from: null, to: null, days: null } };
   }
 
   if (!isPlainObject(body)) {
@@ -36,5 +39,5 @@ export function validateReportRequest(body: unknown): ReportRequest {
     throw new ValidationFailedError(problems);
   }
 
-  return { force: force === true };
+  return { force: force === true, period: parseReportPeriod(body) };
 }

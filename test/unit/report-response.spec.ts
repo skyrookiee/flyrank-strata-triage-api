@@ -8,6 +8,7 @@ const REPORT: Report = {
   day: '2026-10-20',
   periodFrom: new Date('2026-09-20T00:00:00.000Z'),
   periodTo: new Date('2026-10-21T00:00:00.000Z'),
+  paramsHash: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4',
   forced: false,
   filePath: '/var/lib/postgresql/data/strata-reports/0d2f6a1c-1111-2222-3333-444455556666.pdf',
   byteSize: 4096,

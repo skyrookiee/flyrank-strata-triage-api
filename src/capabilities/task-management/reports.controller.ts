@@ -58,7 +58,7 @@ export class ReportsController implements OnModuleInit {
     @Res({ passthrough: true }) response: Response,
   ): Promise<ReportResponseBody> {
     const request = validateReportRequest(body);
-    const result = await this.commandBus.execute(new GenerateReportCommand(caller.id, request.force));
+    const result = await this.commandBus.execute(new GenerateReportCommand(caller.id, request.force, request.period));
 
     response.status(result.created ? 201 : 200);
 

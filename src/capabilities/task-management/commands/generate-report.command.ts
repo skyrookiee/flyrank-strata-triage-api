@@ -1,5 +1,6 @@
 import { Command } from '@nestjs/cqrs';
 import type { Report } from '../reporting/report';
+import type { ReportPeriodRequest } from '../reporting/report-period';
 
 export interface GenerateReportResult {
   readonly report: Report;
@@ -10,6 +11,7 @@ export class GenerateReportCommand extends Command<GenerateReportResult> {
   constructor(
     public readonly ownerId: string,
     public readonly force: boolean,
+    public readonly period: ReportPeriodRequest = { from: null, to: null, days: null },
   ) {
     super();
   }

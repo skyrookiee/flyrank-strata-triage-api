@@ -1,6 +1,8 @@
 import { validateReportRequest } from '../../src/capabilities/task-management/reporting/report-request';
 import { ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
 
+const NO_PERIOD = { from: null, to: null, days: null };
+
 describe('the report request', () => {
   function detailsOf(body: unknown): readonly { field: string; message: string }[] {
     try {
@@ -12,15 +14,26 @@ describe('the report request', () => {
     return [];
   }
 
-  it('asks for the report of the day when the body is empty', () => {
-    expect(validateReportRequest(undefined)).toEqual({ force: false });
-    expect(validateReportRequest(null)).toEqual({ force: false });
-    expect(validateReportRequest({})).toEqual({ force: false });
+  it('asks for the report of the thirty days when the body is empty', () => {
+    expect(validateReportRequest(undefined)).toEqual({ force: false, period: NO_PERIOD });
+    expect(validateReportRequest(null)).toEqual({ force: false, period: NO_PERIOD });
+    expect(validateReportRequest({})).toEqual({ force: false, period: NO_PERIOD });
   });
 
   it('accepts a request that forces a new report', () => {
-    expect(validateReportRequest({ force: true })).toEqual({ force: true });
-    expect(validateReportRequest({ force: false })).toEqual({ force: false });
+    expect(validateReportRequest({ force: true })).toEqual({ force: true, period: NO_PERIOD });
+    expect(validateReportRequest({ force: false })).toEqual({ force: false, period: NO_PERIOD });
+  });
+
+  it('accepts the period the caller names', () => {
+    const request = validateReportRequest({ from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z' });
+
+    expect(request.period.from?.toISOString()).toBe('2026-10-01T00:00:00.000Z');
+    expect(request.period.to?.toISOString()).toBe('2026-10-08T00:00:00.000Z');
+  });
+
+  it('accepts the number of days the caller names', () => {
+    expect(validateReportRequest({ days: 7 }).period.days).toBe(7);
   });
 
   it('refuses a body that is not an object', () => {
@@ -38,6 +51,24 @@ describe('the report request', () => {
     const details = detailsOf({ force: 'yes' });
 
     expect(details.map((detail) => detail.message)).toEqual(['must be true or false']);
+  });
+
+  it('refuses a period that is not a moment', () => {
+    expect(detailsOf({ from: 'yesterday' }).map((detail) => detail.field)).toEqual(['from']);
+    expect(detailsOf({ to: 'tomorrow' }).map((detail) => detail.field)).toEqual(['to']);
+  });
+
+  it('refuses a number of days that is not a number of days', () => {
+    expect(detailsOf({ days: 0 }).map((detail) => detail.field)).toEqual(['days']);
+    expect(detailsOf({ days: 91 }).map((detail) => detail.field)).toEqual(['days']);
+    expect(detailsOf({ days: 1.5 }).map((detail) => detail.field)).toEqual(['days']);
+  });
+
+  it('reads the days and the period of a request together', () => {
+    const request = validateReportRequest({ days: 7, from: '2026-10-01T00:00:00.000Z' });
+
+    expect(request.period.days).toBe(7);
+    expect(request.period.from?.toISOString()).toBe('2026-10-01T00:00:00.000Z');
   });
 
   it('names every offending member in one refusal', () => {

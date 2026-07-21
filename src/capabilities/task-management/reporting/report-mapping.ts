@@ -7,6 +7,7 @@ export const REPORT_COLUMNS = [
   'day',
   'period_from',
   'period_to',
+  'params_hash',
   'forced',
   'file_path',
   'byte_size',
@@ -21,6 +22,7 @@ export interface ReportRow {
   readonly day: string;
   readonly period_from: Date;
   readonly period_to: Date;
+  readonly params_hash: string;
   readonly forced: boolean;
   readonly file_path: string;
   readonly byte_size: number;
@@ -42,6 +44,7 @@ export function toReport(row: ReportRow): Report {
     day: row.day,
     periodFrom: row.period_from,
     periodTo: row.period_to,
+    paramsHash: row.params_hash,
     forced: row.forced,
     filePath: row.file_path,
     byteSize: row.byte_size,

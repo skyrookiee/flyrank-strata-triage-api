@@ -121,8 +121,14 @@ describe('the plain object is one rule', () => {
   it('treats an absent body as nothing asked for where the body is optional', () => {
     expect(validateClassificationOverride(undefined)).toEqual({});
     expect(validateClassificationOverride(null)).toEqual({});
-    expect(validateReportRequest(undefined)).toEqual({ force: false });
-    expect(validateReportRequest(null)).toEqual({ force: false });
+    expect(validateReportRequest(undefined)).toEqual({
+      force: false,
+      period: { from: null, to: null, days: null },
+    });
+    expect(validateReportRequest(null)).toEqual({
+      force: false,
+      period: { from: null, to: null, days: null },
+    });
   });
 
   it('accepts a body that is an object and refuses it for what it holds', () => {

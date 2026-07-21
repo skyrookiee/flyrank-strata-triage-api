@@ -284,6 +284,20 @@ export const reportRequestSchema: SchemaObject = {
   type: 'object',
   properties: {
     force: { type: 'boolean', description: 'Whether a report that already exists is written again.' },
+    from: {
+      type: 'string',
+      format: 'date-time',
+      description: 'The beginning of the period the report covers. The default is thirty days ago.',
+    },
+    to: {
+      type: 'string',
+      format: 'date-time',
+      description: 'The end of the period the report covers. The end is not part of the period.',
+    },
+    days: {
+      type: 'integer',
+      description: 'The number of days the report covers, ending now. It cannot be named with from or to.',
+    },
   },
 };
 

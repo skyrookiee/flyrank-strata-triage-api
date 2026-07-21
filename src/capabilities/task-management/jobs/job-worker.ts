@@ -5,6 +5,8 @@ import { CONFIGURATION } from '../../service-runtime/configuration/configuration
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
+import { resolveReportPeriod } from '../reporting/report-period';
+import { reportParamsHash } from '../reporting/report-params';
 import { fromStoredReport, toReportData } from '../reporting/report-data';
 import type { Job, JobResult } from './job';
 import { backoffMs } from './job-backoff';
@@ -157,8 +159,10 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async runReportJob(job: Job): Promise<JobResult> {
+    const period = resolveReportPeriod({ from: null, to: null, days: null }, new Date());
+
     const stored = await this.step(job, 1, 'read', fromStoredReport, async () => {
-      return this.maker.readStored(job.ownerId);
+      return this.maker.readStored(job.ownerId, period);
     });
 
     const drawn = await this.step(job, 2, 'draw', toDrawnDocument, async () => {
@@ -221,6 +225,7 @@ export function toDrawnDocument(value: unknown): DrawnDocument | null {
     generatedAt?: unknown;
     periodFrom?: unknown;
     periodTo?: unknown;
+    paramsHash?: unknown;
   };
 
   if (
@@ -233,14 +238,21 @@ export function toDrawnDocument(value: unknown): DrawnDocument | null {
     return null;
   }
 
+  const periodFrom = asMoment(drawn.periodFrom) ?? periodBefore(drawn.day);
+  const periodTo = asMoment(drawn.periodTo) ?? periodAfter(drawn.day);
+
   return {
     reportId: drawn.reportId,
     filePath: drawn.filePath,
     byteSize: drawn.byteSize,
     day: drawn.day,
     generatedAt: drawn.generatedAt,
-    periodFrom: asMoment(drawn.periodFrom) ?? periodBefore(drawn.day),
-    periodTo: asMoment(drawn.periodTo) ?? periodAfter(drawn.day),
+    periodFrom,
+    periodTo,
+    paramsHash:
+      typeof drawn.paramsHash === 'string'
+        ? drawn.paramsHash
+        : reportParamsHash('usage', new Date(periodFrom), new Date(periodTo)),
   };
 }
 

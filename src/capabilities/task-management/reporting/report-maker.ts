@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { parseUsageWindow, resolveWindow } from '../../ai-triage/usage/usage-window';
 import { ReportAggregateRepository } from './report-aggregate.repository';
 import { ReportFileStore } from './report-file-store';
 import { REPORT_RENDERER } from './report-renderer';
@@ -11,6 +10,8 @@ import type { ReportData, StoredReport } from './report-data';
 import { toReportData } from './report-data';
 import { ReportRepository } from './report.repository';
 import type { ReportRegistration } from './report.repository';
+import { reportParamsHash } from './report-params';
+import type { ReportPeriod } from './report-period';
 
 @Injectable()
 export class ReportMaker {
@@ -21,32 +22,31 @@ export class ReportMaker {
     @Inject(REPORT_RENDERER) private readonly renderer: ReportRenderer,
   ) {}
 
-  async read(ownerId: string): Promise<ReportData> {
-    return toReportData(await this.readStored(ownerId));
+  async read(ownerId: string, period: ReportPeriod): Promise<ReportData> {
+    return toReportData(await this.readStored(ownerId, period));
   }
 
      
-                                                   
+                                                     
     
-                                                                         
-                                                                           
+                                                                             
+                                                                        
                                                                           
                 
      
-  async findOfTheDay(ownerId: string, kind: ReportKind, day: string): Promise<Report | null> {
-    return this.reports.findByDay(ownerId, kind, day);
+  async findOfTheShape(ownerId: string, kind: ReportKind, day: string, period: ReportPeriod): Promise<Report | null> {
+    return this.reports.findByDay(ownerId, kind, day, reportParamsHash(kind, period.from, period.to));
   }
 
-  async readStored(ownerId: string): Promise<StoredReport> {
+  async readStored(ownerId: string, period: ReportPeriod): Promise<StoredReport> {
     const now = new Date();
-    const window = resolveWindow(parseUsageWindow({}), now);
-    const row = await this.aggregates.aggregate(ownerId, window.from, window.to);
+    const row = await this.aggregates.aggregate(ownerId, period.from, period.to);
 
     return {
       row,
       generatedAt: now.toISOString(),
-      periodFrom: window.from.toISOString(),
-      periodTo: window.to.toISOString(),
+      periodFrom: period.from.toISOString(),
+      periodTo: period.to.toISOString(),
     };
   }
 
@@ -63,6 +63,7 @@ export class ReportMaker {
       generatedAt: data.generatedAt.toISOString(),
       periodFrom: data.periodFrom.toISOString(),
       periodTo: data.periodTo.toISOString(),
+      paramsHash: reportParamsHash('usage', data.periodFrom, data.periodTo),
     };
   }
 
@@ -74,6 +75,7 @@ export class ReportMaker {
       day: drawn.day,
       periodFrom: new Date(drawn.periodFrom),
       periodTo: new Date(drawn.periodTo),
+      paramsHash: drawn.paramsHash,
       forced,
       filePath: drawn.filePath,
       byteSize: drawn.byteSize,
@@ -97,4 +99,5 @@ export interface DrawnDocument {
   readonly generatedAt: string;
   readonly periodFrom: string;
   readonly periodTo: string;
+  readonly paramsHash: string;
 }

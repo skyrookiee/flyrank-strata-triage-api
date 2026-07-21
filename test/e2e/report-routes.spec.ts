@@ -214,6 +214,75 @@ describe('the report routes', () => {
     expect(read.status).toBe(200);
   });
 
+  it('covers the days the caller names', async () => {
+    const credential = await credentialOf('reporter-days@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ days: 7 });
+    const body = created.body as ReportBody;
+
+    expect(created.status).toBe(201);
+
+    const days = (new Date(body.period.to).getTime() - new Date(body.period.from).getTime()) / (24 * 60 * 60 * 1000);
+
+    expect(days).toBe(7);
+  });
+
+  it('covers the period the caller names', async () => {
+    const credential = await credentialOf('reporter-period@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z' });
+    const body = created.body as ReportBody;
+
+    expect(created.status).toBe(201);
+    expect(body.period.from).toBe('2026-10-01T00:00:00.000Z');
+    expect(body.period.to).toBe('2026-10-08T00:00:00.000Z');
+  });
+
+  it('makes a report of one period beside the report of another', async () => {
+    const credential = await credentialOf('reporter-two-periods@example.com');
+
+    const week = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ days: 7 });
+    const month = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ days: 30 });
+
+    expect(week.status).toBe(201);
+    expect(month.status).toBe(201);
+    expect((month.body as ReportBody).id).not.toBe((week.body as ReportBody).id);
+  });
+
+  it('refuses a period the service will not count', async () => {
+    const credential = await credentialOf('reporter-long-period@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ days: 91 });
+
+    expect(created.status).toBe(400);
+  });
+
+  it('refuses a period that ends before it begins', async () => {
+    const credential = await credentialOf('reporter-backwards-period@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ from: '2026-10-08T00:00:00.000Z', to: '2026-10-01T00:00:00.000Z' });
+
+    expect(created.status).toBe(400);
+  });
+
   it('answers with the metadata of one report', async () => {
     const credential = await credentialOf('reporter-metadata@example.com');
 
