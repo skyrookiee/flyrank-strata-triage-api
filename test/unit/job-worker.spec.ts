@@ -2,12 +2,14 @@ import { JobWorker, toDrawnDocument } from '../../src/capabilities/task-manageme
 import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
 import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
+import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 
 const CONFIGURATION = {
   jobs: {
     workerEnabled: true,
+    maintenanceIntervalMs: 3_600_000,
     pollIntervalMs: 0,
     leaseSeconds: 60,
     maxAttempts: 3,
@@ -93,8 +95,10 @@ function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs 
     }),
   } as unknown as ReportMaker;
 
+  const maintenance = { run: jest.fn().mockResolvedValue({ expired: 0, orphans: 0 }) } as unknown as ReportMaintenance;
+
   return {
-    worker: new JobWorker(jobs, schedules, maker, {
+    worker: new JobWorker(jobs, schedules, maker, maintenance, {
       jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
     } as unknown as ServiceConfiguration),
     complete,
@@ -160,7 +164,7 @@ describe('the worker of the service', () => {
     worker.onModuleDestroy();
   });
 
-  it('keeps running when the work cannot be taken', async () => {
+  it('keeps running when the work cannot be taken', () => {
     const { worker, complete } = aHarness(null);
 
     worker.onModuleInit();

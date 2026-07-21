@@ -64,6 +64,29 @@ describe('the repository of the reports', () => {
 
     expect(await new ReportRepository(dataSource).remove('an-owner', REPORT_ROW.id)).toBe(false);
   });
+
+  it('finds the reports whose moment of expiry has passed', async () => {
+    const { dataSource } = aDataSource([[REPORT_ROW]]);
+
+    const expired = await new ReportRepository(dataSource).findExpired(new Date('2026-10-22T00:00:00.000Z'));
+
+    expect(expired).toHaveLength(1);
+    expect(expired[0]?.id).toBe(REPORT_ROW.id);
+  });
+
+  it('marks a report as expired', async () => {
+    const { dataSource, query } = aDataSource([]);
+
+    await new ReportRepository(dataSource).markExpired(REPORT_ROW.id);
+
+    expect(String(query.mock.calls[0]?.[0])).toContain("state = 'expired'");
+  });
+
+  it('names the reports the service holds', async () => {
+    const { dataSource } = aDataSource([[{ id: REPORT_ROW.id }]]);
+
+    expect(await new ReportRepository(dataSource).allIds()).toEqual([REPORT_ROW.id]);
+  });
 });
 
 describe('the repository of the work', () => {

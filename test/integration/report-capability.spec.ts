@@ -29,9 +29,15 @@ describe('the report capability', () => {
     reports = new ReportRepository(dataSource);
     files = new ReportFileStore(loadConfiguration());
     generate = new GenerateReportHandler(
-      new ReportMaker(new ReportAggregateRepository(dataSource), files, reports, {
-        render: () => Promise.resolve(Buffer.from('%PDF-1.4 the report')),
-      }),
+      new ReportMaker(
+        new ReportAggregateRepository(dataSource),
+        files,
+        reports,
+        {
+          render: () => Promise.resolve(Buffer.from('%PDF-1.4 the report')),
+        },
+        loadConfiguration(),
+      ),
     );
     read = new ReadReportFileHandler(reports, files);
 
@@ -83,12 +89,18 @@ describe('the report capability', () => {
     const fresh = await anAccount('report-drawn-once@example.com');
     let drawn = 0;
     const counting = new GenerateReportHandler(
-      new ReportMaker(new ReportAggregateRepository(dataSource), files, reports, {
-        render: () => {
-          drawn += 1;
-          return Promise.resolve(Buffer.from('%PDF-1.4 the report'));
+      new ReportMaker(
+        new ReportAggregateRepository(dataSource),
+        files,
+        reports,
+        {
+          render: () => {
+            drawn += 1;
+            return Promise.resolve(Buffer.from('%PDF-1.4 the report'));
+          },
         },
-      }),
+        loadConfiguration(),
+      ),
     );
 
     await counting.execute(new GenerateReportCommand(fresh, false));

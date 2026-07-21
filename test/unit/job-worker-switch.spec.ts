@@ -2,6 +2,7 @@ import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worke
 import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
 import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
+import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 
 const configuration = (workerEnabled: boolean, pollIntervalMs: number): ServiceConfiguration =>
@@ -28,8 +29,12 @@ function aWorker(
   const jobs = { lease } as unknown as JobRepository;
   const schedules = { fireDue: jest.fn() } as unknown as ScheduleRepository;
   const maker = {} as unknown as ReportMaker;
+  const maintenance = { run: jest.fn() } as unknown as ReportMaintenance;
 
-  return { worker: new JobWorker(jobs, schedules, maker, configuration(workerEnabled, pollIntervalMs)), lease };
+  return {
+    worker: new JobWorker(jobs, schedules, maker, maintenance, configuration(workerEnabled, pollIntervalMs)),
+    lease,
+  };
 }
 
 describe('the worker of the service', () => {

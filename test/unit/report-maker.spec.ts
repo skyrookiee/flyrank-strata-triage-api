@@ -2,8 +2,9 @@ import { ReportMaker } from '../../src/capabilities/task-management/reporting/re
 import type { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import type { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
 import type { ReportRepository } from '../../src/capabilities/task-management/reporting/report.repository';
-import type { ReportRenderer } from '../../src/capabilities/task-management/reporting/report-renderer';
+
 import type { Report } from '../../src/capabilities/task-management/reporting/report';
+import { aServiceConfiguration } from '../support/service-configuration';
 
 const PERIOD = {
   from: new Date('2026-09-20T00:00:00.000Z'),
@@ -17,6 +18,7 @@ const REPORT: Report = {
   day: '2026-10-20',
   periodFrom: PERIOD.from,
   periodTo: PERIOD.to,
+  expiresAt: new Date('2027-01-19T00:00:00.000Z'),
   paramsHash: 'a1b2c3d4',
   forced: false,
   filePath: '/tmp/a-report.pdf',
@@ -53,9 +55,9 @@ function aMaker(existing: Report | null = null): Harness {
     { aggregate } as unknown as ReportAggregateRepository,
     { write, remove, pathFor: (id: string) => `/tmp/${id}.pdf` } as unknown as ReportFileStore,
     { findByDay, record } as unknown as ReportRepository,
-    { render } as unknown as ReportRenderer,
+    { render },
+    aServiceConfiguration(),
   );
-
   return { maker, aggregate, write, remove, findByDay, record, render };
 }
 

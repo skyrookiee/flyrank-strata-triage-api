@@ -7,6 +7,7 @@ import { ReportAggregateRepository } from '../../src/capabilities/task-managemen
 import type { ReportAggregateRow } from '../../src/capabilities/task-management/reporting/report-data';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
 import { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
+import { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
 import type { ReportRenderer } from '../../src/capabilities/task-management/reporting/report-renderer';
 import { ReportRepository } from '../../src/capabilities/task-management/reporting/report.repository';
@@ -137,13 +138,16 @@ export async function buildJobFixture(): Promise<JobFixture> {
       new ReportFileStore(configuration),
       reports,
       reportRenderer,
+      configuration,
     );
+
+  const maintenance = new ReportMaintenance(reports, new ReportFileStore(configuration));
 
   const workerWith = (
     bounds: Partial<ServiceConfiguration['jobs']>,
     reportRenderer: ReportRenderer = renderer,
   ): JobWorker =>
-    new JobWorker(jobs, schedules, makerWith(reportRenderer), {
+    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, {
       ...configuration,
       jobs: { ...configuration.jobs, ...bounds },
     });

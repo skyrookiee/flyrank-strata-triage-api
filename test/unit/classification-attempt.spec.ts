@@ -79,9 +79,10 @@ function configuration(): ServiceConfiguration {
       maxRequestBodyBytes: 65_536,
       corsAllowedOrigins: [],
     },
-    reporting: { storagePath: './.strata-reports' },
+    reporting: { storagePath: './.strata-reports', retentionDays: 90 },
     jobs: {
       workerEnabled: true,
+      maintenanceIntervalMs: 3_600_000,
       pollIntervalMs: 0,
       leaseSeconds: 60,
       maxAttempts: 3,
