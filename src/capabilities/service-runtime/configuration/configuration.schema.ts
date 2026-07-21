@@ -100,6 +100,8 @@ export const environmentSchema = z.object({
     ),
   LIVE_PROVIDER_TESTS: flag('false'),
   REPORT_STORAGE_PATH: text('./.strata-reports'),
+  REPORT_RETENTION_DAYS: integer(90, 1, 3650),
+  MAINTENANCE_INTERVAL_MS: integer(3_600_000, 60_000, 86_400_000),
   JOB_POLL_INTERVAL_MS: integer(1000, 0, 600_000),
   JOB_LEASE_SECONDS: integer(60, 1, 3600),
   JOB_MAX_ATTEMPTS: integer(3, 1, 100),

@@ -9,6 +9,7 @@ export interface Report {
   readonly day: string;
   readonly periodFrom: Date;
   readonly periodTo: Date;
+  readonly expiresAt: Date;
   readonly paramsHash: string;
   readonly forced: boolean;
   readonly filePath: string;
