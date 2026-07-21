@@ -5,6 +5,7 @@ import { CONFIGURATION } from '../../service-runtime/configuration/configuration
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
+import { ReportMaintenance } from '../reporting/report-maintenance';
 import { resolveReportPeriod } from '../reporting/report-period';
 import { reportParamsHash } from '../reporting/report-params';
 import { fromStoredReport, toReportData } from '../reporting/report-data';
@@ -20,11 +21,13 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private readonly startedAt = new Date();
   private timer: NodeJS.Timeout | undefined;
   private held = 0;
+  private maintenanceAt = 0;
 
   constructor(
     private readonly jobs: JobRepository,
     private readonly schedules: ScheduleRepository,
     private readonly maker: ReportMaker,
+    private readonly maintenance: ReportMaintenance,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
@@ -54,6 +57,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
   private async takeWork(): Promise<void> {
     await this.fireSchedules();
+    await this.keepTheServiceTidy();
 
     while (this.held < this.bound()) {
       const job = await this.take();
@@ -63,6 +67,31 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       void this.hold(job);
+    }
+  }
+
+     
+                                                     
+    
+                                                                      
+                                                                             
+                                                                           
+                                    
+     
+  private async keepTheServiceTidy(): Promise<void> {
+    const now = Date.now();
+    const interval = this.configuration.jobs.maintenanceIntervalMs;
+
+    if (this.maintenanceAt !== 0 && now - this.maintenanceAt < interval) {
+      return;
+    }
+
+    this.maintenanceAt = now;
+
+    try {
+      await this.maintenance.run(new Date(now));
+    } catch (error) {
+      this.logger.error(`the housekeeping of the service failed: ${describe(error)}`);
     }
   }
 

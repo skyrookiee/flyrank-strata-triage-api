@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
@@ -36,5 +36,24 @@ export class ReportFileStore {
 
   async remove(reportId: string): Promise<void> {
     await rm(this.pathFor(reportId), { force: true });
+  }
+
+     
+                                        
+    
+                                                                             
+                                                                            
+                       
+     
+  async list(): Promise<readonly string[]> {
+    let names: string[];
+
+    try {
+      names = await readdir(this.configuration.reporting.storagePath);
+    } catch {
+      return [];
+    }
+
+    return names.filter((name) => name.endsWith('.pdf')).map((name) => name.slice(0, -'.pdf'.length));
   }
 }

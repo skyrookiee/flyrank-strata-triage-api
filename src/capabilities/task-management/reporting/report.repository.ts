@@ -74,11 +74,36 @@ export class ReportRepository {
     return rows.length > 0;
   }
 
+     
+                                                                  
+    
+                                                                             
+                                                                     
+     
+  async findExpired(now: Date): Promise<readonly Report[]> {
+    const rows = await this.dataSource.query<ReportRow[]>(
+      `${REPORT_SELECT} WHERE expires_at < $1 AND state <> 'expired'`,
+      [now],
+    );
+
+    return rows.map(toReport);
+  }
+
+  async markExpired(id: string): Promise<void> {
+    await this.dataSource.query(`UPDATE reports SET state = 'expired' WHERE id = $1`, [id]);
+  }
+
+  async allIds(): Promise<readonly string[]> {
+    const rows = await this.dataSource.query<{ id: string }[]>('SELECT id FROM reports');
+
+    return rows.map((row) => row.id);
+  }
+
   async record(report: Report): Promise<ReportRegistration> {
     try {
       const rows = await this.dataSource.query<ReportRow[]>(
-        `INSERT INTO reports (id, owner_id, kind, day, period_from, period_to, params_hash, forced, file_path, byte_size, state, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        `INSERT INTO reports (id, owner_id, kind, day, period_from, period_to, expires_at, params_hash, forced, file_path, byte_size, state, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING ${REPORT_COLUMN_LIST}`,
         [
           report.id,
@@ -87,6 +112,7 @@ export class ReportRepository {
           report.day,
           report.periodFrom,
           report.periodTo,
+          report.expiresAt,
           report.paramsHash,
           report.forced,
           report.filePath,

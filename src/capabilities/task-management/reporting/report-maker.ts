@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
+import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { ReportAggregateRepository } from './report-aggregate.repository';
 import { ReportFileStore } from './report-file-store';
 import { REPORT_RENDERER } from './report-renderer';
@@ -20,6 +22,7 @@ export class ReportMaker {
     private readonly files: ReportFileStore,
     private readonly reports: ReportRepository,
     @Inject(REPORT_RENDERER) private readonly renderer: ReportRenderer,
+    @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
   async read(ownerId: string, period: ReportPeriod): Promise<ReportData> {
@@ -68,6 +71,7 @@ export class ReportMaker {
   }
 
   async record(ownerId: string, kind: ReportKind, forced: boolean, drawn: DrawnDocument): Promise<ReportRegistration> {
+    const createdAt = new Date(drawn.generatedAt);
     const registration = await this.reports.record({
       id: drawn.reportId,
       ownerId,
@@ -75,12 +79,13 @@ export class ReportMaker {
       day: drawn.day,
       periodFrom: new Date(drawn.periodFrom),
       periodTo: new Date(drawn.periodTo),
+      expiresAt: new Date(createdAt.getTime() + this.configuration.reporting.retentionDays * 24 * 60 * 60 * 1000),
       paramsHash: drawn.paramsHash,
       forced,
       filePath: drawn.filePath,
       byteSize: drawn.byteSize,
       state: 'ready',
-      createdAt: new Date(drawn.generatedAt),
+      createdAt,
     });
 
     if (!registration.created) {

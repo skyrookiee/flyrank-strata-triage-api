@@ -28,6 +28,7 @@ import { PdfKitReportRenderer } from './reporting/pdfkit-report-renderer';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
 import { ReportFileStore } from './reporting/report-file-store';
 import { ReportMaker } from './reporting/report-maker';
+import { ReportMaintenance } from './reporting/report-maintenance';
 import { REPORT_RENDERER } from './reporting/report-renderer';
 import { ReportRepository } from './reporting/report.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
@@ -60,6 +61,7 @@ import { WorkflowsController } from './workflows.controller';
     ReportRepository,
     ReportFileStore,
     ReportMaker,
+    ReportMaintenance,
     JobRepository,
     ScheduleRepository,
     JobWorker,
