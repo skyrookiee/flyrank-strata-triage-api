@@ -54,6 +54,10 @@ const MINIMUM_ROWS_BEFORE_A_BREAK = 3;
 
 const MAXIMUM_LINES_IN_A_CELL = 2;
 
+const MAXIMUM_LINES_OF_A_PARAGRAPH = 6;
+
+const MAXIMUM_LINES_OF_A_NOTE = 3;
+
                                                    
 const CELL_PADDING = 4;
 
@@ -329,6 +333,16 @@ export function formatMomentShort(value: Date): string {
 }
 
    
+                                       
+  
+                                                                           
+                             
+   
+function textLines(text: string, size: number, maximum: number): readonly string[] {
+  return wrapText(toPrintable(text), CONTENT_WIDTH, size, false, maximum);
+}
+
+   
                                              
   
                                                                              
@@ -561,7 +575,10 @@ function closingItems(report: ReportData): readonly ReportItem[] {
   });
   items.push({
     kind: 'text',
-    text: 'Every number is counted from the classification attempts of the account. An attempt that was repaired by a second attempt counts as an answer, and the attempts table holds the newest attempts of the period.',
+    text:
+      report.kind === 'operations'
+        ? 'Every number is counted from the tasks and the workflow runs of the account in the period, and from the steps of the runs that failed.'
+        : 'Every number is counted from the classification attempts of the account. An attempt that was repaired by a second attempt counts as an answer, and the attempts table holds the newest attempts of the period.',
     style: STYLES.body,
   });
 
@@ -686,38 +703,47 @@ function flowItems(items: readonly ReportItem[]): {
     }
 
     if (item.kind === 'text') {
-      if (state.y + item.style.height > CONTENT_BOTTOM) {
-        startPage();
+      const lines = textLines(item.text, item.style.size, MAXIMUM_LINES_OF_A_PARAGRAPH);
+
+      for (const line of lines) {
+        if (state.y + item.style.height > CONTENT_BOTTOM) {
+          startPage();
+        }
+
+        state.blocks.push({
+          kind: 'text',
+          text: line,
+          x: CONTENT_LEFT,
+          y: baselineOf(state.y, item.style),
+          size: item.style.size,
+          bold: item.style.bold,
+          color: item.style.color,
+        });
+        state.y += item.style.height;
       }
 
-      state.blocks.push({
-        kind: 'text',
-        text: item.text,
-        x: CONTENT_LEFT,
-        y: baselineOf(state.y, item.style),
-        size: item.style.size,
-        bold: item.style.bold,
-        color: item.style.color,
-      });
-      state.y += item.style.height;
       continue;
     }
 
     if (item.kind === 'note') {
-      if (state.y + STYLES.small.height > CONTENT_BOTTOM) {
-        startPage();
+      for (const line of textLines(item.text, STYLES.small.size, MAXIMUM_LINES_OF_A_NOTE)) {
+        if (state.y + STYLES.small.height > CONTENT_BOTTOM) {
+          startPage();
+        }
+
+        state.blocks.push({
+          kind: 'text',
+          text: line,
+          x: CONTENT_LEFT,
+          y: baselineOf(state.y, STYLES.small),
+          size: STYLES.small.size,
+          bold: STYLES.small.bold,
+          color: COLORS.muted,
+        });
+        state.y += STYLES.small.height;
       }
 
-      state.blocks.push({
-        kind: 'text',
-        text: item.text,
-        x: CONTENT_LEFT,
-        y: baselineOf(state.y, STYLES.small),
-        size: STYLES.small.size,
-        bold: STYLES.small.bold,
-        color: COLORS.muted,
-      });
-      state.y += STYLES.small.height + BLOCK_GAP;
+      state.y += BLOCK_GAP;
       continue;
     }
 

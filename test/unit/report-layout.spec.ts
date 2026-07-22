@@ -5,7 +5,14 @@ import type {
   LayoutTable,
   LayoutText,
 } from '../../src/capabilities/task-management/reporting/report-layout';
-import { CONTENT_BOTTOM, CONTENT_TOP, PAGE } from '../../src/capabilities/task-management/reporting/report-tokens';
+import {
+  CONTENT_BOTTOM,
+  CONTENT_LEFT,
+  CONTENT_RIGHT,
+  CONTENT_TOP,
+  PAGE,
+} from '../../src/capabilities/task-management/reporting/report-tokens';
+import { measureText } from '../../src/capabilities/task-management/reporting/report-font';
 import { aReport, entries } from '../support/report-fixture';
 
 const HEADER = ENTRY_COLUMNS.map((column) => column.label);
@@ -167,6 +174,23 @@ describe('the report layout', () => {
 
     for (const [index, page] of plan.pages.entries()) {
       expect(textsOf(page).join('\n')).toContain(`Page ${index + 1} of ${total}`);
+    }
+  });
+
+  it('keeps every line of text inside the page', () => {
+    const plan = planReport(aReport(entries(80)));
+
+    for (const page of plan.pages) {
+      for (const block of page.blocks) {
+        if (block.kind !== 'text') {
+          continue;
+        }
+
+        const width = measureText(block.text, block.size, block.bold);
+
+        expect(block.x).toBeGreaterThanOrEqual(CONTENT_LEFT - 1);
+        expect(block.x + width).toBeLessThanOrEqual(CONTENT_RIGHT + 1);
+      }
     }
   });
 });
