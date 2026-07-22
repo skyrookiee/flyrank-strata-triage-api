@@ -13,6 +13,7 @@
    
 
 import type { ReportData, ReportEntry } from './report-data';
+import type { ReportKind } from './report-kind';
 import { measureText, toPrintable, wrapText } from './report-font';
 import { dayOf, formatDuration, formatShare, formatWhole, observationsOf, reportMetrics } from './report-metrics';
 import type { ReportMetrics } from './report-metrics';
@@ -39,7 +40,11 @@ import {
 } from './report-tokens';
 import type { TextStyle } from './report-tokens';
 
-export const REPORT_TITLE = 'Strata activity report';
+export const REPORT_TITLES: Readonly<Record<ReportKind, string>> = {
+  usage: 'Strata activity report',
+  operations: 'Strata operations report',
+  combined: 'Strata activity and operations report',
+};
 
                                                                         
 const TABLE_TEXT_OFFSET = 9;
@@ -156,6 +161,17 @@ export const ENTRY_COLUMNS: readonly ReportColumn[] = [
   { label: 'ms', width: 48, align: 'right' },
 ];
 
+export const MEASURE_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Measure', width: 245, align: 'left' },
+  { label: 'Count', width: 135, align: 'right' },
+  { label: 'Share', width: 135, align: 'right' },
+];
+
+export const NODE_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Node', width: 335, align: 'left' },
+  { label: 'Failures', width: 180, align: 'right' },
+];
+
 export interface PlacedCell {
   readonly column: number;
   readonly text: string;
@@ -225,7 +241,7 @@ export function planReport(report: ReportData): LayoutPlan {
    
 function metadataOf(report: ReportData): ReportMetadata {
   return {
-    title: `${REPORT_TITLE} · ${periodLine(report)}`,
+    title: `${REPORT_TITLES[report.kind]} · ${periodLine(report)}`,
     author: report.owner ?? 'Strata',
     subject: `The activity of the account between ${periodLine(report)}.`,
     keywords: 'strata, report, usage, activity',
@@ -326,11 +342,35 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
   const items: ReportItem[] = [];
 
   items.push({ kind: 'heading', text: 'Executive summary' });
-  items.push({ kind: 'cards', cards: summaryCards(metrics) });
+  items.push({ kind: 'cards', cards: summaryCards(report, metrics) });
 
-  for (const observation of observationsOf(metrics)) {
+  for (const observation of observationsOf(report, metrics)) {
     items.push({ kind: 'text', text: `- ${observation}`, style: STYLES.body });
   }
+
+  if (holdsUsage(report.kind)) {
+    items.push(...usageItems(report, metrics));
+  }
+
+  if (holdsOperations(report.kind)) {
+    items.push(...operationsItems(report));
+  }
+
+  items.push(...closingItems(report));
+
+  return items;
+}
+
+function holdsUsage(kind: ReportKind): boolean {
+  return kind === 'usage' || kind === 'combined';
+}
+
+function holdsOperations(kind: ReportKind): boolean {
+  return kind === 'operations' || kind === 'combined';
+}
+
+function usageItems(report: ReportData, metrics: ReportMetrics): readonly ReportItem[] {
+  const items: ReportItem[] = [];
 
   items.push({ kind: 'heading', text: 'Activity per day' });
 
@@ -392,6 +432,85 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
     });
   }
 
+  items.push(...attemptItems(report, metrics));
+
+  return items;
+}
+
+function operationsItems(report: ReportData): readonly ReportItem[] {
+  const items: ReportItem[] = [];
+  const { tasks, runs, failingNodes } = report.aggregate;
+
+  items.push({ kind: 'heading', text: 'Tasks' });
+
+  if (tasks.tasks === 0) {
+    items.push({ kind: 'note', text: 'No task was made in this period.' });
+  } else {
+    items.push({
+      kind: 'table',
+      title: 'Tasks',
+      columns: MEASURE_COLUMNS,
+      header: MEASURE_COLUMNS.map((column) => column.label),
+      rows: preparedRows(MEASURE_COLUMNS, [
+        row(['Tasks made', formatWhole(tasks.tasks), '100%']),
+        row(['Still open', formatWhole(tasks.open), formatShare(percentOf(tasks.open, tasks.tasks))]),
+        row(['In progress', formatWhole(tasks.inProgress), formatShare(percentOf(tasks.inProgress, tasks.tasks))]),
+        row(['Done', formatWhole(tasks.done), formatShare(percentOf(tasks.done, tasks.tasks))]),
+        row([
+          'Of high priority',
+          formatWhole(tasks.highPriority),
+          formatShare(percentOf(tasks.highPriority, tasks.tasks)),
+        ]),
+        row([
+          'Classified by the model',
+          formatWhole(tasks.classified),
+          formatShare(percentOf(tasks.classified, tasks.tasks)),
+        ]),
+      ]),
+    });
+  }
+
+  items.push({ kind: 'heading', text: 'Workflow runs' });
+
+  if (runs.runs === 0) {
+    items.push({ kind: 'note', text: 'No workflow was run in this period.' });
+  } else {
+    items.push({
+      kind: 'table',
+      title: 'Workflow runs',
+      columns: MEASURE_COLUMNS,
+      header: MEASURE_COLUMNS.map((column) => column.label),
+      rows: preparedRows(MEASURE_COLUMNS, [
+        row(['Runs made', formatWhole(runs.runs), '100%']),
+        row(['Completed', formatWhole(runs.completed), formatShare(percentOf(runs.completed, runs.runs))]),
+        row(['Failed', formatWhole(runs.failed), formatShare(percentOf(runs.failed, runs.runs))]),
+        row(['Still running', formatWhole(runs.running), formatShare(percentOf(runs.running, runs.runs))]),
+        row(['Average run', formatDuration(runs.averageDurationMs), '-']),
+        row(['95th percentile', formatDuration(runs.p95DurationMs), '-']),
+      ]),
+    });
+  }
+
+  if (failingNodes.length > 0) {
+    items.push({ kind: 'heading', text: 'The nodes that failed the most' });
+    items.push({
+      kind: 'table',
+      title: 'The nodes that failed the most',
+      columns: NODE_COLUMNS,
+      header: NODE_COLUMNS.map((column) => column.label),
+      rows: preparedRows(
+        NODE_COLUMNS,
+        failingNodes.map((node) => row([node.nodeId, formatWhole(node.failures)])),
+      ),
+    });
+  }
+
+  return items;
+}
+
+function attemptItems(report: ReportData, metrics: ReportMetrics): readonly ReportItem[] {
+  const items: ReportItem[] = [];
+
   items.push({ kind: 'heading', text: 'Attempts' });
 
   if (metrics.truncated) {
@@ -425,6 +544,15 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
     });
   }
 
+  return items;
+}
+
+   
+                                   
+   
+function closingItems(report: ReportData): readonly ReportItem[] {
+  const items: ReportItem[] = [];
+
   items.push({ kind: 'heading', text: 'About this report' });
   items.push({
     kind: 'text',
@@ -440,7 +568,27 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
   return items;
 }
 
-function summaryCards(metrics: ReportMetrics): readonly MetricCard[] {
+function summaryCards(report: ReportData, metrics: ReportMetrics): readonly MetricCard[] {
+  const { tasks, runs } = report.aggregate;
+
+  if (report.kind === 'operations') {
+    return [
+      { label: 'Tasks', value: formatWhole(tasks.tasks), caption: 'made in the period' },
+      { label: 'Still open', value: formatWhole(tasks.open), caption: 'of the tasks' },
+      { label: 'Runs', value: formatWhole(runs.runs), caption: 'of the workflows' },
+      { label: 'Failed', value: formatWhole(runs.failed), caption: 'of the runs' },
+    ];
+  }
+
+  if (report.kind === 'combined') {
+    return [
+      { label: 'Attempts', value: formatWhole(metrics.attempts), caption: 'of the model' },
+      { label: 'Tasks', value: formatWhole(tasks.tasks), caption: 'made in the period' },
+      { label: 'Runs', value: formatWhole(runs.runs), caption: 'of the workflows' },
+      { label: 'Answered', value: formatShare(metrics.successRate), caption: `${formatWhole(metrics.usable)} answers` },
+    ];
+  }
+
   return [
     { label: 'Attempts', value: formatWhole(metrics.attempts), caption: `${formatWhole(metrics.days)} days` },
     { label: 'Answered', value: formatShare(metrics.successRate), caption: `${formatWhole(metrics.usable)} answers` },
@@ -846,7 +994,7 @@ function coverPage(
   });
   blocks.push({
     kind: 'text',
-    text: REPORT_TITLE,
+    text: REPORT_TITLES[report.kind],
     x: CONTENT_LEFT,
     y: baselineOf(74, STYLES.coverTitle),
     size: STYLES.coverTitle.size,
@@ -868,7 +1016,7 @@ function coverPage(
 
   const cardWidth = (CONTENT_WIDTH - 3 * CARD_GAP) / 4;
 
-  for (const [index, card] of summaryCards(metrics).entries()) {
+  for (const [index, card] of summaryCards(report, metrics).entries()) {
     const x = CONTENT_LEFT + index * (cardWidth + CARD_GAP);
 
     blocks.push(...cardBlocks(card, x, 200, cardWidth));
@@ -987,7 +1135,7 @@ function coverPage(
 }
 
 function withChrome(page: LayoutPage, number: number, total: number, report: ReportData): LayoutPage {
-  const running = `${REPORT_TITLE} · ${periodLine(report)}`;
+  const running = `${REPORT_TITLES[report.kind]} · ${periodLine(report)}`;
 
   const header: LayoutBlock[] = [
     {

@@ -8,6 +8,7 @@
    
 
 import type { ReportAggregate, ReportCategory, ReportDay } from './report-data';
+import type { ReportData } from './report-data';
 
 export interface ReportMetrics {
                                         
@@ -28,6 +29,8 @@ export interface ReportMetrics {
                                                                            
   readonly truncated: boolean;
   readonly days: number;
+  readonly tasks: ReportAggregate['tasks'];
+  readonly runs: ReportAggregate['runs'];
 }
 
    
@@ -57,6 +60,8 @@ export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
     totalEntries: attempts,
     truncated: entries.length < attempts,
     days: breakdown.length,
+    tasks: aggregate.tasks,
+    runs: aggregate.runs,
   };
 }
 
@@ -66,7 +71,51 @@ export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
                                                                             
                                                            
    
-export function observationsOf(metrics: ReportMetrics): readonly string[] {
+export function observationsOf(report: ReportData, metrics: ReportMetrics): readonly string[] {
+  const observations: string[] = [];
+
+  if (report.kind === 'operations' || report.kind === 'combined') {
+    observations.push(...observationsOfTheWork(metrics));
+  }
+
+  if (report.kind === 'usage' || report.kind === 'combined') {
+    observations.push(...observationsOfTheModel(metrics));
+  }
+
+  if (observations.length === 0) {
+    return ['Nothing was recorded in this period.'];
+  }
+
+  return observations;
+}
+
+function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
+  const observations: string[] = [];
+
+  if (metrics.tasks.tasks === 0 && metrics.runs.runs === 0) {
+    return ['No task was made and no workflow was run in this period.'];
+  }
+
+  if (metrics.tasks.tasks > 0) {
+    observations.push(
+      `The account made ${formatWhole(metrics.tasks.tasks)} task${metrics.tasks.tasks === 1 ? '' : 's'}; ${formatWhole(
+        metrics.tasks.open,
+      )} of them are still open.`,
+    );
+  }
+
+  if (metrics.runs.runs > 0) {
+    observations.push(
+      `${formatWhole(metrics.runs.runs)} workflow run${metrics.runs.runs === 1 ? '' : 's'} were made, of which ${formatWhole(
+        metrics.runs.failed,
+      )} failed.`,
+    );
+  }
+
+  return observations;
+}
+
+function observationsOfTheModel(metrics: ReportMetrics): readonly string[] {
   if (metrics.attempts === 0) {
     return ['No classification attempts were recorded in this period.'];
   }
