@@ -7,6 +7,7 @@ import type {
 import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
 
 const EMPTY: ReportData = {
+  kind: 'usage',
   generatedAt: new Date('2026-10-20T12:00:00.000Z'),
   periodFrom: new Date('2026-09-20T12:00:00.000Z'),
   periodTo: new Date('2026-10-21T00:00:00.000Z'),
@@ -30,6 +31,9 @@ const EMPTY: ReportData = {
     breakdown: [],
     topCategories: [],
     entries: [],
+    tasks: { tasks: 0, open: 0, inProgress: 0, done: 0, highPriority: 0, classified: 0 },
+    runs: { runs: 0, completed: 0, failed: 0, running: 0, averageDurationMs: 0, p95DurationMs: 0 },
+    failingNodes: [],
   },
 };
 

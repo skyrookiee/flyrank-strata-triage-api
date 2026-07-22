@@ -31,7 +31,7 @@ describe('the reports, the work and the schedules of an account', () => {
 
   it('makes a report of the period the caller names', async () => {
     const result = await commands.execute(
-      new GenerateReportCommand(owner, false, {
+      new GenerateReportCommand(owner, false, 'usage', {
         from: new Date('2026-10-01T00:00:00.000Z'),
         to: new Date('2026-10-08T00:00:00.000Z'),
         days: null,
@@ -67,7 +67,7 @@ describe('the reports, the work and the schedules of an account', () => {
   });
 
   it('answers with the work of the account', async () => {
-    await commands.execute(new GenerateReportCommand(owner, true, { from: null, to: null, days: 7 }));
+    await commands.execute(new GenerateReportCommand(owner, true, 'usage', { from: null, to: null, days: 7 }));
 
     const page = await queries.execute(new ListJobsQuery(owner, { state: null, page: 1, pageSize: 20 }));
 

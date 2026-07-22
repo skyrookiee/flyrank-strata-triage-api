@@ -15,14 +15,23 @@ describe('the report request', () => {
   }
 
   it('asks for the report of the thirty days when the body is empty', () => {
-    expect(validateReportRequest(undefined)).toEqual({ force: false, period: NO_PERIOD });
-    expect(validateReportRequest(null)).toEqual({ force: false, period: NO_PERIOD });
-    expect(validateReportRequest({})).toEqual({ force: false, period: NO_PERIOD });
+    expect(validateReportRequest(undefined)).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
+    expect(validateReportRequest(null)).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
+    expect(validateReportRequest({})).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
   });
 
   it('accepts a request that forces a new report', () => {
-    expect(validateReportRequest({ force: true })).toEqual({ force: true, period: NO_PERIOD });
-    expect(validateReportRequest({ force: false })).toEqual({ force: false, period: NO_PERIOD });
+    expect(validateReportRequest({ force: true })).toEqual({ force: true, kind: 'usage', period: NO_PERIOD });
+    expect(validateReportRequest({ force: false })).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
+  });
+
+  it('accepts the kind of report the caller names', () => {
+    expect(validateReportRequest({ kind: 'operations' }).kind).toBe('operations');
+    expect(validateReportRequest({ kind: 'combined' }).kind).toBe('combined');
+  });
+
+  it('refuses a kind the service does not make', () => {
+    expect(detailsOf({ kind: 'digest' }).map((detail) => detail.field)).toEqual(['kind']);
   });
 
   it('accepts the period the caller names', () => {
@@ -42,7 +51,7 @@ describe('the report request', () => {
   });
 
   it('refuses a member that is not a field of a report request', () => {
-    const details = detailsOf({ kind: 'usage' });
+    const details = detailsOf({ kind: 'usage', digest: 'a digest' });
 
     expect(details.map((detail) => detail.message)).toEqual(['is not a field of a report request']);
   });
@@ -72,7 +81,7 @@ describe('the report request', () => {
   });
 
   it('names every offending member in one refusal', () => {
-    const details = detailsOf({ force: 'yes', kind: 'usage' });
+    const details = detailsOf({ force: 'yes', kind: 'digest' });
 
     expect(details.map((detail) => detail.field).sort()).toEqual(['force', 'kind']);
   });

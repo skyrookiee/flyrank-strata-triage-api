@@ -62,6 +62,8 @@ describe('the document the library writes', () => {
     const row = await reports.aggregate(owner, FROM, TO);
     const bytes = await new PdfKitReportRenderer().render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: TO.toISOString(),
         periodFrom: FROM.toISOString(),

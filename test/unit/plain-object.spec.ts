@@ -123,10 +123,12 @@ describe('the plain object is one rule', () => {
     expect(validateClassificationOverride(null)).toEqual({});
     expect(validateReportRequest(undefined)).toEqual({
       force: false,
+      kind: 'usage',
       period: { from: null, to: null, days: null },
     });
     expect(validateReportRequest(null)).toEqual({
       force: false,
+      kind: 'usage',
       period: { from: null, to: null, days: null },
     });
   });

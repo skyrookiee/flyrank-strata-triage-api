@@ -65,7 +65,7 @@ describe('the maker of the reports', () => {
   it('reads the period it is asked for', async () => {
     const { maker, aggregate } = aMaker();
 
-    await maker.read('an-owner', PERIOD);
+    await maker.read('an-owner', 'usage', PERIOD);
 
     expect(aggregate).toHaveBeenCalledWith('an-owner', PERIOD.from, PERIOD.to);
   });
@@ -83,6 +83,7 @@ describe('the maker of the reports', () => {
     const { maker, render, write } = aMaker();
 
     const drawn = await maker.draw({
+      kind: 'usage',
       generatedAt: new Date('2026-10-20T12:00:00.000Z'),
       periodFrom: PERIOD.from,
       periodTo: PERIOD.to,
@@ -103,6 +104,23 @@ describe('the maker of the reports', () => {
           outputTokensPerThousand: 0,
           totalTokensPerThousand: 0,
         },
+        tasks: {
+          tasks: 4,
+          open: 2,
+          inProgress: 1,
+          done: 1,
+          highPriority: 1,
+          classified: 3,
+        },
+        runs: {
+          runs: 2,
+          completed: 1,
+          failed: 1,
+          running: 0,
+          averageDurationMs: 1500,
+          p95DurationMs: 2000,
+        },
+        failingNodes: [{ nodeId: 'a-node', failures: 2 }],
         breakdown: [],
         topCategories: [],
         entries: [],

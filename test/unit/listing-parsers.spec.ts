@@ -44,6 +44,6 @@ describe('the fingerprint of the shape of a report', () => {
   });
 
   it('is another for another kind', () => {
-    expect(reportParamsHash('usage', from, to)).not.toBe(reportParamsHash('operations' as never, from, to));
+    expect(reportParamsHash('usage', from, to)).not.toBe(reportParamsHash('operations', from, to));
   });
 });

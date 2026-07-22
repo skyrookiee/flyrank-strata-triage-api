@@ -3,6 +3,7 @@ import request from 'supertest';
 import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/registration.command';
 import { TokenService } from '../../src/capabilities/auth/tokens/token.service';
 import { registerTaskApplication } from '../support/task-application';
+import { readPdfPages } from '../support/pdf-document';
 
 const PASSWORD = 'a-long-enough-password';
 const REPORTS = '/api/v1/reports';
@@ -319,6 +320,37 @@ describe('the report routes', () => {
     expect(exported.status).toBe(404);
   });
 
+  it('makes a report of the work of the account when the caller asks for it', async () => {
+    const credential = await credentialOf('reporter-operations@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ kind: 'operations' });
+    const body = created.body as ReportBody;
+
+    expect(created.status).toBe(201);
+    expect(body.kind).toBe('operations');
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+    const pages = readPdfPages(document.body as Buffer);
+
+    expect(pages.join('\n')).toContain('Workflow runs');
+  });
+
+  it('refuses a kind of report the service does not make', async () => {
+    const credential = await credentialOf('reporter-unknown-kind@example.com');
+
+    const response = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ kind: 'digest' });
+
+    expect(response.status).toBe(400);
+  });
+
   it('answers with the metadata of one report', async () => {
     const credential = await credentialOf('reporter-metadata@example.com');
 
@@ -417,7 +449,7 @@ describe('the report routes', () => {
     const response = await request(application().app.getHttpServer())
       .post(REPORTS)
       .set('authorization', credential)
-      .send({ kind: 'usage' });
+      .send({ digest: 'a digest' });
 
     expect(response.status).toBe(400);
   });

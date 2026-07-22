@@ -94,6 +94,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(accountId, from, to);
     const bytes = await renderer.render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: to.toISOString(),
         periodFrom: from.toISOString(),
@@ -126,6 +128,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(accountId, from, to);
     const bytes = await renderer.render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: to.toISOString(),
         periodFrom: from.toISOString(),
@@ -156,6 +160,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(accountId, from, to);
     const bytes = await renderer.render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: to.toISOString(),
         periodFrom: from.toISOString(),

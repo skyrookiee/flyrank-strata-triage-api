@@ -26,6 +26,9 @@ const AGGREGATE: ReportAggregate = {
     { day: '2026-10-10', attempts: 4, answered: 4, inputTokens: 500, outputTokens: 100 },
     { day: '2026-10-11', attempts: 9, answered: 6, inputTokens: 700, outputTokens: 200 },
   ],
+  tasks: { tasks: 4, open: 2, inProgress: 1, done: 1, highPriority: 1, classified: 3 },
+  runs: { runs: 2, completed: 1, failed: 1, running: 0, averageDurationMs: 1500, p95DurationMs: 2000 },
+  failingNodes: [{ nodeId: 'a-node', failures: 2 }],
   topCategories: [
     { category: 'bug', attempts: 6, inputTokens: 700, outputTokens: 180 },
     { category: 'feature', attempts: 4, inputTokens: 500, outputTokens: 120 },
@@ -87,17 +90,36 @@ describe('the metrics of the report', () => {
       ...AGGREGATE,
       totals: { ...AGGREGATE.totals, attempts: 0, succeeded: 0, repaired: 0, failed: 0 },
       breakdown: [],
+      tasks: {
+        tasks: 4,
+        open: 2,
+        inProgress: 1,
+        done: 1,
+        highPriority: 1,
+        classified: 3,
+      },
+      runs: {
+        runs: 2,
+        completed: 1,
+        failed: 1,
+        running: 0,
+        averageDurationMs: 1500,
+        p95DurationMs: 2000,
+      },
+      failingNodes: [{ nodeId: 'a-node', failures: 2 }],
       topCategories: [],
       entries: [],
     });
 
     expect(metrics.successRate).toBe(0);
     expect(metrics.failureRate).toBe(0);
-    expect(observationsOf(metrics)).toEqual(['No classification attempts were recorded in this period.']);
+    expect(observationsOf({ kind: 'usage' } as never, metrics)).toEqual([
+      'No classification attempts were recorded in this period.',
+    ]);
   });
 
   it('says what the period held', () => {
-    const observations = observationsOf(reportMetrics(AGGREGATE));
+    const observations = observationsOf({ kind: 'usage' } as never, reportMetrics(AGGREGATE));
 
     expect(observations[0]).toContain('11 Oct 2026 was the busiest day');
     expect(observations[1]).toContain('Bug was the most classified category');

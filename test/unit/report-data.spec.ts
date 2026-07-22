@@ -37,6 +37,23 @@ const ROW: ReportAggregateRow = {
     },
   ],
   owner_email: 'demo@example.com',
+  tasks: {
+    tasks: 4,
+    open_tasks: 2,
+    tasks_in_progress: 1,
+    tasks_done: 1,
+    high_priority: 1,
+    classified_tasks: 3,
+  },
+  runs: {
+    runs: 2,
+    completed_runs: 1,
+    failed_runs: 1,
+    running_runs: 0,
+    avg_run_ms: 1500,
+    p95_run_ms: 2000,
+  },
+  failing_nodes: [{ node_id: 'a-node', failures: 2 }],
 };
 
 describe('the report data', () => {
@@ -136,6 +153,9 @@ describe('the report data', () => {
       top_categories: [],
       entries: [],
       owner_email: null,
+      tasks: null,
+      runs: null,
+      failing_nodes: [],
     });
 
     expect(aggregate.totals.attempts).toBe(0);
@@ -147,6 +167,8 @@ describe('the report data', () => {
 
   it('keeps the period with the aggregate the renderer draws', () => {
     const data = toReportData({
+      kind: 'usage',
+
       row: ROW,
       generatedAt: '2026-10-20T12:00:00.000Z',
       periodFrom: '2026-09-20T12:00:00.000Z',
@@ -163,6 +185,8 @@ describe('the report data', () => {
 
   it('reads the stored data back, and refuses what it cannot read', () => {
     const stored = {
+      kind: 'usage',
+
       row: ROW,
       generatedAt: '2026-10-20T12:00:00.000Z',
       periodFrom: '2026-09-20T12:00:00.000Z',

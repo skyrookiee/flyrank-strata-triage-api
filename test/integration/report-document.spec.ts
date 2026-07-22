@@ -53,6 +53,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(owner, FROM, TO);
     const bytes = await new DeterministicReportRenderer().render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: TO.toISOString(),
         periodFrom: FROM.toISOString(),
@@ -125,6 +127,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(other, from, to);
     const bytes = await new DeterministicReportRenderer().render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: to.toISOString(),
         periodFrom: from.toISOString(),
@@ -153,6 +157,8 @@ describe('the report document', () => {
     const row = await reports.aggregate(other, FROM, TO);
     const bytes = await new DeterministicReportRenderer().render(
       toReportData({
+        kind: 'usage',
+
         row,
         generatedAt: TO.toISOString(),
         periodFrom: FROM.toISOString(),

@@ -126,7 +126,7 @@ const PUBLISHED: readonly PublishedRequest[] = [
     name: 'the report',
     schema: reportRequestSchema,
     accepted: REPORT_MEMBERS,
-    body: { force: true, from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z', days: 7 },
+    body: { force: true, kind: 'usage', from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z', days: 7 },
     accepts: (body) => validateReportRequest(body),
   },
   {
