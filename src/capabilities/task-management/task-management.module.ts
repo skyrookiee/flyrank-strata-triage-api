@@ -41,6 +41,7 @@ import { ListWorkflowsHandler } from './queries/list-workflows.handler';
 import { ReadJobHandler } from './queries/read-job.handler';
 import { ReadReportHandler } from './queries/read-report.handler';
 import { ReadReportFileHandler } from './queries/read-report-file.handler';
+import { ReadReportExportHandler } from './queries/read-report-export.handler';
 import { ReadTaskHandler } from './queries/read-task.handler';
 import { ReadWorkflowHandler } from './queries/read-workflow.handler';
 import { ReadWorkflowRunHandler } from './queries/read-workflow-run.handler';
@@ -92,6 +93,7 @@ import { WorkflowsController } from './workflows.controller';
     ReadWorkflowRunHandler,
     ReadReportHandler,
     ReadReportFileHandler,
+    ReadReportExportHandler,
     ReadJobHandler,
   ],
 })

@@ -403,6 +403,13 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
     });
   }
 
+  if (report.reportId !== null) {
+    items.push({
+      kind: 'note',
+      text: `Every attempt of the period is also available as a table of values, at /api/v1/reports/${report.reportId}/export.`,
+    });
+  }
+
   if (report.aggregate.entries.length === 0) {
     items.push({ kind: 'note', text: 'No attempts were recorded in this period.' });
   } else {

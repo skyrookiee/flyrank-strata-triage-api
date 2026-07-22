@@ -10,6 +10,7 @@ import { GenerateReportCommand } from './commands/generate-report.command';
 import { DeleteReportCommand } from './commands/delete-report.command';
 import { ReadReportQuery } from './queries/read-report.query';
 import { ReadReportFileQuery } from './queries/read-report-file.query';
+import { ReadReportExportQuery } from './queries/read-report-export.query';
 import { ListReportsQuery } from './queries/list-reports.query';
 import { validateReportRequest } from './reporting/report-request';
 import { parseReportListing } from './reporting/report-listing';
@@ -89,6 +90,31 @@ export class ReportsController implements OnModuleInit {
     const report = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
 
     return toReportResponse(report);
+  }
+
+  @ApiOperation({ summary: 'Export the attempts of one report as a table of values.' })
+  @ApiResponses(
+    responses(
+      {
+        status: 200,
+        description: 'The attempts of the period of the report, as a table of values.',
+        content: { 'text/csv': { schema: { type: 'string' } } },
+      },
+      PROTECTED_ERROR_CODES,
+    ),
+  )
+  @Get(':id/export')
+  async export(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') reportId: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const exported = await this.queryBus.execute(new ReadReportExportQuery(caller.id, reportId));
+
+    response.status(200);
+    response.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    response.setHeader('Content-Disposition', `attachment; filename="${exported.name}"`);
+    response.send(exported.csv);
   }
 
   @ApiOperation({ summary: 'Remove one report of the calling account.' })

@@ -283,6 +283,42 @@ describe('the report routes', () => {
     expect(created.status).toBe(400);
   });
 
+  it('exports the attempts of a report as a table of values', async () => {
+    const credential = await credentialOf('reporter-export@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const exported = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/export`)
+      .set('authorization', credential);
+
+    expect(exported.status).toBe(200);
+    expect(exported.headers['content-type']).toContain('text/csv');
+    expect(exported.headers['content-disposition']).toContain('.csv');
+    expect(exported.text).toContain('ref,when,status,category,model');
+  });
+
+  it('finds no report of another account to export', async () => {
+    const credential = await credentialOf('reporter-export-owner@example.com');
+    const other = await credentialOf('reporter-export-stranger@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as ReportBody;
+
+    const exported = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/export`)
+      .set('authorization', other);
+
+    expect(exported.status).toBe(404);
+  });
+
   it('answers with the metadata of one report', async () => {
     const credential = await credentialOf('reporter-metadata@example.com');
 
