@@ -1,4 +1,6 @@
-export type ReportKind = 'usage';
+import type { ReportKind } from './report-kind';
+
+export type { ReportKind };
 
 export type ReportState = 'pending' | 'ready';
 

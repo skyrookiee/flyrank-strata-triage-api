@@ -195,7 +195,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     const period = resolveReportPeriod({ from: null, to: null, days: null }, new Date());
 
     const stored = await this.step(job, 1, 'read', fromStoredReport, async () => {
-      return this.maker.readStored(job.ownerId, period);
+      return this.maker.readStored(job.ownerId, 'usage', period);
     });
 
     const drawn = await this.step(job, 2, 'draw', toDrawnDocument, async () => {

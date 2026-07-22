@@ -25,8 +25,8 @@ export class ReportMaker {
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
-  async read(ownerId: string, period: ReportPeriod): Promise<ReportData> {
-    return toReportData(await this.readStored(ownerId, period));
+  async read(ownerId: string, kind: ReportKind, period: ReportPeriod): Promise<ReportData> {
+    return toReportData(await this.readStored(ownerId, kind, period));
   }
 
      
@@ -41,11 +41,12 @@ export class ReportMaker {
     return this.reports.findByDay(ownerId, kind, day, reportParamsHash(kind, period.from, period.to));
   }
 
-  async readStored(ownerId: string, period: ReportPeriod): Promise<StoredReport> {
+  async readStored(ownerId: string, kind: ReportKind, period: ReportPeriod): Promise<StoredReport> {
     const now = new Date();
     const row = await this.aggregates.aggregate(ownerId, period.from, period.to);
 
     return {
+      kind,
       row,
       generatedAt: now.toISOString(),
       periodFrom: period.from.toISOString(),
@@ -66,7 +67,7 @@ export class ReportMaker {
       generatedAt: data.generatedAt.toISOString(),
       periodFrom: data.periodFrom.toISOString(),
       periodTo: data.periodTo.toISOString(),
-      paramsHash: reportParamsHash('usage', data.periodFrom, data.periodTo),
+      paramsHash: reportParamsHash(data.kind, data.periodFrom, data.periodTo),
     };
   }
 

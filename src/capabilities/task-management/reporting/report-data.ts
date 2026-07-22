@@ -1,3 +1,5 @@
+import { isReportKind } from './report-kind';
+import type { ReportKind } from './report-kind';
 import type { UsageRow } from '../../ai-triage/attempts/attempt-mapping';
 import { toUsageCounts } from '../../ai-triage/attempts/attempt-mapping';
 import type { UsageTotals } from '../../ai-triage/usage/usage-totals';
@@ -29,11 +31,37 @@ export interface ReportCategory {
   readonly outputTokens: number;
 }
 
+export interface ReportTaskCounts {
+  readonly tasks: number;
+  readonly open: number;
+  readonly inProgress: number;
+  readonly done: number;
+  readonly highPriority: number;
+  readonly classified: number;
+}
+
+export interface ReportRunCounts {
+  readonly runs: number;
+  readonly completed: number;
+  readonly failed: number;
+  readonly running: number;
+  readonly averageDurationMs: number;
+  readonly p95DurationMs: number;
+}
+
+export interface ReportFailingNode {
+  readonly nodeId: string;
+  readonly failures: number;
+}
+
 export interface ReportAggregate {
   readonly totals: UsageTotals;
   readonly breakdown: readonly ReportDay[];
   readonly topCategories: readonly ReportCategory[];
   readonly entries: readonly ReportEntry[];
+  readonly tasks: ReportTaskCounts;
+  readonly runs: ReportRunCounts;
+  readonly failingNodes: readonly ReportFailingNode[];
 }
 
 export interface ReportPeriod {
@@ -43,12 +71,14 @@ export interface ReportPeriod {
 }
 
 export interface ReportData extends ReportPeriod {
+  readonly kind: ReportKind;
   readonly reportId: string | null;
   readonly owner: string | null;
   readonly aggregate: ReportAggregate;
 }
 
 export interface StoredReport {
+  readonly kind: ReportKind;
   readonly row: ReportAggregateRow;
   readonly generatedAt: string;
   readonly periodFrom: string;
@@ -83,12 +113,38 @@ export interface ReportEntryRow {
   readonly duration_ms: number | null;
 }
 
+export interface ReportTaskCountsRow {
+  readonly tasks: number;
+  readonly open_tasks: number;
+  readonly tasks_in_progress: number;
+  readonly tasks_done: number;
+  readonly high_priority: number;
+  readonly classified_tasks: number;
+}
+
+export interface ReportRunCountsRow {
+  readonly runs: number;
+  readonly completed_runs: number;
+  readonly failed_runs: number;
+  readonly running_runs: number;
+  readonly avg_run_ms: number;
+  readonly p95_run_ms: number;
+}
+
+export interface ReportFailingNodeRow {
+  readonly node_id: string;
+  readonly failures: number;
+}
+
 export interface ReportAggregateRow {
   readonly totals: ReportTotalsRow;
   readonly breakdown: readonly ReportDayRow[];
   readonly top_categories: readonly ReportCategoryRow[];
   readonly entries: readonly ReportEntryRow[];
   readonly owner_email: string | null;
+  readonly tasks: ReportTaskCountsRow | null;
+  readonly runs: ReportRunCountsRow | null;
+  readonly failing_nodes: readonly ReportFailingNodeRow[];
 }
 
 export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
@@ -117,11 +173,18 @@ export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
       outputTokens: entry.output_tokens,
       durationMs: entry.duration_ms,
     })),
+    tasks: toTaskCounts(row.tasks),
+    runs: toRunCounts(row.runs),
+    failingNodes: (row.failing_nodes ?? []).map((node) => ({
+      nodeId: node.node_id,
+      failures: node.failures,
+    })),
   };
 }
 
 export function toReportData(stored: StoredReport): ReportData {
   return {
+    kind: stored.kind,
     generatedAt: new Date(stored.generatedAt),
     periodFrom: new Date(stored.periodFrom),
     periodTo: new Date(stored.periodTo),
@@ -137,6 +200,7 @@ export function fromStoredReport(value: unknown): StoredReport | null {
   }
 
   const stored = value as {
+    kind?: unknown;
     row?: unknown;
     generatedAt?: unknown;
     periodFrom?: unknown;
@@ -174,6 +238,7 @@ export function fromStoredReport(value: unknown): StoredReport | null {
   }
 
   return {
+    kind: typeof stored.kind === 'string' && isReportKind(stored.kind) ? stored.kind : 'usage',
     row: stored.row as ReportAggregateRow,
     generatedAt,
     periodFrom,
@@ -187,6 +252,54 @@ function asMoment(value: unknown): string | null {
   }
 
   return Number.isNaN(new Date(value).getTime()) ? null : value;
+}
+
+const NO_TASKS: ReportTaskCounts = {
+  tasks: 0,
+  open: 0,
+  inProgress: 0,
+  done: 0,
+  highPriority: 0,
+  classified: 0,
+};
+
+const NO_RUNS: ReportRunCounts = {
+  runs: 0,
+  completed: 0,
+  failed: 0,
+  running: 0,
+  averageDurationMs: 0,
+  p95DurationMs: 0,
+};
+
+function toTaskCounts(row: ReportTaskCountsRow | null | undefined): ReportTaskCounts {
+  if (row === null || row === undefined) {
+    return NO_TASKS;
+  }
+
+  return {
+    tasks: row.tasks,
+    open: row.open_tasks,
+    inProgress: row.tasks_in_progress,
+    done: row.tasks_done,
+    highPriority: row.high_priority,
+    classified: row.classified_tasks,
+  };
+}
+
+function toRunCounts(row: ReportRunCountsRow | null | undefined): ReportRunCounts {
+  if (row === null || row === undefined) {
+    return NO_RUNS;
+  }
+
+  return {
+    runs: row.runs,
+    completed: row.completed_runs,
+    failed: row.failed_runs,
+    running: row.running_runs,
+    averageDurationMs: row.avg_run_ms,
+    p95DurationMs: row.p95_run_ms,
+  };
 }
 
 function toDate(value: string): Date {

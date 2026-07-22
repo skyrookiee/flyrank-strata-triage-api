@@ -20,11 +20,11 @@ export class GenerateReportHandler implements ICommandHandler<GenerateReportComm
      
   async execute(command: GenerateReportCommand): Promise<GenerateReportResult> {
     const period = resolveReportPeriod(command.period, new Date());
-    const data = await this.maker.read(command.ownerId, period);
+    const data = await this.maker.read(command.ownerId, command.kind, period);
     const day = data.generatedAt.toISOString().slice(0, 10);
 
     if (!command.force) {
-      const existing = await this.maker.findOfTheShape(command.ownerId, 'usage', day, period);
+      const existing = await this.maker.findOfTheShape(command.ownerId, command.kind, day, period);
 
       if (existing !== null) {
         return { report: existing, created: false };
@@ -32,7 +32,7 @@ export class GenerateReportHandler implements ICommandHandler<GenerateReportComm
     }
 
     const drawn = await this.maker.draw(data);
-    const registration = await this.maker.record(command.ownerId, 'usage', command.force, drawn);
+    const registration = await this.maker.record(command.ownerId, command.kind, command.force, drawn);
 
     return { report: registration.report, created: registration.created };
   }

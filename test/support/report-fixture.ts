@@ -19,6 +19,7 @@ export function entries(count: number): readonly ReportEntry[] {
 
 export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
   return {
+    kind: 'usage',
     generatedAt: new Date('2026-10-20T12:00:00.000Z'),
     periodFrom: new Date('2026-09-20T12:00:00.000Z'),
     periodTo: new Date('2026-10-20T12:00:00.000Z'),
@@ -48,6 +49,23 @@ export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
           outputTokens: 0,
         },
       ],
+      tasks: {
+        tasks: reportEntries.length,
+        open: reportEntries.length,
+        inProgress: 0,
+        done: 0,
+        highPriority: 0,
+        classified: reportEntries.length,
+      },
+      runs: {
+        runs: 0,
+        completed: 0,
+        failed: 0,
+        running: 0,
+        averageDurationMs: 0,
+        p95DurationMs: 0,
+      },
+      failingNodes: [],
       topCategories: [{ category: 'bug', attempts: reportEntries.length, inputTokens: 0, outputTokens: 0 }],
       entries: reportEntries,
     },

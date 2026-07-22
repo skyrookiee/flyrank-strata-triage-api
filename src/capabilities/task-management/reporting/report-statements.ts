@@ -15,6 +15,8 @@ export const MAXIMUM_REPORT_CATEGORIES = 5;
 
 export const MAXIMUM_REPORT_ENTRIES = 200;
 
+export const MAXIMUM_REPORT_FAILING_NODES = 5;
+
    
                                                                 
   
@@ -112,12 +114,44 @@ entries AS (
   WHERE t.owner_id = $1 AND a.created_at >= $2 AND a.created_at < $3
   ORDER BY a.created_at DESC, a.id DESC
   LIMIT $5
+),
+tasks_of_the_period AS (
+  SELECT count(*)::int AS tasks,
+  count(*) FILTER (WHERE status = 'open')::int AS open_tasks,
+  count(*) FILTER (WHERE status = 'in_progress')::int AS tasks_in_progress,
+  count(*) FILTER (WHERE status = 'done')::int AS tasks_done,
+  count(*) FILTER (WHERE priority = 'high')::int AS high_priority,
+  count(*) FILTER (WHERE category IS NOT NULL)::int AS classified_tasks
+  FROM tasks
+  WHERE owner_id = $1 AND created_at >= $2 AND created_at < $3
+),
+runs_of_the_period AS (
+  SELECT count(*)::int AS runs,
+  count(*) FILTER (WHERE state = 'completed')::int AS completed_runs,
+  count(*) FILTER (WHERE state = 'failed')::int AS failed_runs,
+  count(*) FILTER (WHERE state = 'running')::int AS running_runs,
+  coalesce(round(avg(EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000)), 0)::int AS avg_run_ms,
+  coalesce(percentile_disc(0.95) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000), 0)::int AS p95_run_ms
+  FROM workflow_runs
+  WHERE owner_id = $1 AND started_at >= $2 AND started_at < $3
+),
+failing_nodes AS (
+  SELECT s.node_id, count(*)::int AS failures
+  FROM workflow_run_steps s
+  JOIN workflow_runs r ON r.id = s.run_id
+  WHERE r.owner_id = $1 AND r.started_at >= $2 AND r.started_at < $3 AND s.outcome = 'failed'
+  GROUP BY s.node_id
+  ORDER BY failures DESC, s.node_id
+  LIMIT $6
 )
 SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
 (SELECT coalesce(json_agg(to_json(days) ORDER BY day), '[]'::json) FROM days) AS breakdown,
 (SELECT coalesce(json_agg(to_json(categories)), '[]'::json) FROM categories) AS top_categories,
 (SELECT coalesce(json_agg(to_json(entries)), '[]'::json) FROM entries) AS entries,
-(SELECT email FROM owner) AS owner_email`,
-    parameters: [ownerId, from, to, MAXIMUM_REPORT_CATEGORIES, MAXIMUM_REPORT_ENTRIES],
+(SELECT email FROM owner) AS owner_email,
+(SELECT row_to_json(tasks_of_the_period) FROM tasks_of_the_period) AS tasks,
+(SELECT row_to_json(runs_of_the_period) FROM runs_of_the_period) AS runs,
+(SELECT coalesce(json_agg(to_json(failing_nodes)), '[]'::json) FROM failing_nodes) AS failing_nodes`,
+    parameters: [ownerId, from, to, MAXIMUM_REPORT_CATEGORIES, MAXIMUM_REPORT_ENTRIES, MAXIMUM_REPORT_FAILING_NODES],
   };
 }
