@@ -11,6 +11,7 @@ import { TaskRepository } from '../../src/capabilities/task-management/persisten
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { ReportNotFoundError } from '../../src/capabilities/service-runtime/errors/service-error';
 import { buildTestDataSource } from '../support/database';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 describe('the report capability', () => {
   let dataSource: DataSource;
@@ -37,6 +38,7 @@ describe('the report capability', () => {
           render: () => Promise.resolve(Buffer.from('%PDF-1.4 the report')),
         },
         loadConfiguration(),
+        new MetricsService(),
       ),
     );
     read = new ReadReportFileHandler(reports, files);
@@ -100,6 +102,7 @@ describe('the report capability', () => {
           },
         },
         loadConfiguration(),
+        new MetricsService(),
       ),
     );
 

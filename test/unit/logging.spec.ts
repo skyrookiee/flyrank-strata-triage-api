@@ -12,6 +12,7 @@ import {
 import { RequestIdentifierMiddleware } from '../../src/capabilities/service-runtime/logging/request-identifier.middleware';
 import type { IdentifiedRequest } from '../../src/capabilities/service-runtime/logging/request-identifier.middleware';
 import { RequestLoggingMiddleware } from '../../src/capabilities/service-runtime/logging/request-logging.middleware';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 const configuration = parseConfiguration({
   JWT_SECRET: 'a-signing-secret-that-is-long-enough',
@@ -205,7 +206,7 @@ describe('the request logging middleware', () => {
         records.push(record);
       },
     };
-    const middleware = new RequestLoggingMiddleware(logger as never);
+    const middleware = new RequestLoggingMiddleware(logger as never, new MetricsService());
 
     middleware.use(request, response, jest.fn());
     listeners['finish']?.();

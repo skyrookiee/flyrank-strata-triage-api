@@ -76,11 +76,13 @@ describe('the published routes', () => {
   });
 
   it('answers the public routes with the status the contract names', async () => {
-    const root = await callRoute(started().server, PUBLIC_ROUTES[0] as (typeof PUBLIC_ROUTES)[number]);
-    const liveness = await callRoute(started().server, PUBLIC_ROUTES[1] as (typeof PUBLIC_ROUTES)[number]);
-    const readiness = await callRoute(started().server, PUBLIC_ROUTES[2] as (typeof PUBLIC_ROUTES)[number]);
-    const registration = await callRoute(started().server, PUBLIC_ROUTES[3] as (typeof PUBLIC_ROUTES)[number]);
-    const login = await callRoute(started().server, PUBLIC_ROUTES[4] as (typeof PUBLIC_ROUTES)[number]);
+    const publicRoute = (path: string) =>
+      PUBLIC_ROUTES.find((route) => route.path === path) as (typeof PUBLIC_ROUTES)[number];
+    const root = await callRoute(started().server, publicRoute('/api/v1'));
+    const liveness = await callRoute(started().server, publicRoute('/api/v1/health'));
+    const readiness = await callRoute(started().server, publicRoute('/api/v1/health/ready'));
+    const registration = await callRoute(started().server, publicRoute('/api/v1/auth/register'));
+    const login = await callRoute(started().server, publicRoute('/api/v1/auth/login'));
 
     expect(root.status).toBe(200);
     expect(liveness.status).toBe(200);

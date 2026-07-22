@@ -5,6 +5,7 @@ import type { ReportRepository } from '../../src/capabilities/task-management/re
 
 import type { Report } from '../../src/capabilities/task-management/reporting/report';
 import { aServiceConfiguration } from '../support/service-configuration';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 const PERIOD = {
   from: new Date('2026-09-20T00:00:00.000Z'),
@@ -57,6 +58,7 @@ function aMaker(existing: Report | null = null): Harness {
     { findByDay, record } as unknown as ReportRepository,
     { render },
     aServiceConfiguration(),
+    new MetricsService(),
   );
   return { maker, aggregate, write, remove, findByDay, record, render };
 }

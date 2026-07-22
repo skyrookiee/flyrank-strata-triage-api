@@ -14,6 +14,7 @@ import { ReportRepository } from '../../src/capabilities/task-management/reporti
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { buildTestDataSource } from './database';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
    
                                                 
@@ -139,6 +140,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
       reports,
       reportRenderer,
       configuration,
+      new MetricsService(),
     );
 
   const maintenance = new ReportMaintenance(reports, new ReportFileStore(configuration));
