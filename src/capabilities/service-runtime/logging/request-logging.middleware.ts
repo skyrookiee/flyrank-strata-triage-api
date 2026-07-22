@@ -3,6 +3,7 @@ import type { NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Response } from 'express';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { requestPath } from '../errors/request-identifier';
+import { MetricsService } from '../metrics/metrics.service';
 import type { IdentifiedRequest } from './request-identifier.middleware';
 
 function routeTemplate(request: IdentifiedRequest): string {
@@ -18,19 +19,31 @@ function routeTemplate(request: IdentifiedRequest): string {
 
 @Injectable()
 export class RequestLoggingMiddleware implements NestMiddleware {
-  constructor(@InjectPinoLogger() private readonly logger: PinoLogger) {}
+  constructor(
+    @InjectPinoLogger() private readonly logger: PinoLogger,
+    private readonly metrics: MetricsService,
+  ) {}
 
   use(request: IdentifiedRequest, response: Response, next: NextFunction): void {
     const startedAt = process.hrtime.bigint();
 
     response.on('finish', () => {
+      const durationMs = Math.round(Number(process.hrtime.bigint() - startedAt) / 1000) / 1000;
+      const route = routeTemplate(request);
+
       this.logger.info({
         requestId: request.requestId,
-        method: request.method,
-        route: routeTemplate(request),
+        method: request.method ?? 'UNKNOWN',
+        route,
         statusCode: response.statusCode,
-        durationMs: Math.round(Number(process.hrtime.bigint() - startedAt) / 1000) / 1000,
+        durationMs,
         ip: request.ip,
+      });
+
+      this.metrics.count('strata_http_requests_total', 'The requests the service answered.', {
+        method: request.method ?? 'UNKNOWN',
+        route,
+        status: String(response.statusCode),
       });
     });
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
+import { MetricsService } from '../../service-runtime/metrics/metrics.service';
 import { ReportAggregateRepository } from './report-aggregate.repository';
 import { ReportFileStore } from './report-file-store';
 import { REPORT_RENDERER } from './report-renderer';
@@ -23,6 +24,7 @@ export class ReportMaker {
     private readonly reports: ReportRepository,
     @Inject(REPORT_RENDERER) private readonly renderer: ReportRenderer,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
+    private readonly metrics: MetricsService,
   ) {}
 
   async read(ownerId: string, kind: ReportKind, period: ReportPeriod): Promise<ReportData> {
@@ -56,8 +58,16 @@ export class ReportMaker {
 
   async draw(data: ReportData): Promise<DrawnDocument> {
     const id = randomUUID();
+    const startedAt = Date.now();
     const document = await this.renderer.render({ ...data, reportId: id });
     const filePath = await this.files.write(id, document);
+
+    this.metrics.count('strata_reports_drawn_total', 'The reports the service drew.', { kind: data.kind });
+    this.metrics.gauge(
+      'strata_report_draw_milliseconds',
+      'How long the last report took to draw.',
+      Date.now() - startedAt,
+    );
 
     return {
       reportId: id,
