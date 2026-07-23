@@ -280,6 +280,16 @@ export const reportSchema: SchemaObject = {
   },
 };
 
+export const reportEmailRequestSchema: SchemaObject = {
+  type: 'object',
+  properties: {
+    to: {
+      type: 'string',
+      description: 'The address the report is sent to. The address of the account is used when it is not named.',
+    },
+  },
+};
+
 export const reportRequestSchema: SchemaObject = {
   type: 'object',
   properties: {

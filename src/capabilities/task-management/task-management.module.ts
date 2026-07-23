@@ -12,6 +12,7 @@ import { DeleteTaskHandler } from './commands/delete-task.handler';
 import { DeleteReportHandler } from './commands/delete-report.handler';
 import { EnqueueJobHandler } from './commands/enqueue-job.handler';
 import { GenerateReportHandler } from './commands/generate-report.handler';
+import { EmailReportHandler } from './commands/email-report.handler';
 import { CreateScheduleHandler } from './commands/create-schedule.handler';
 import { DeleteScheduleHandler } from './commands/delete-schedule.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
@@ -29,6 +30,7 @@ import { ReportAggregateRepository } from './reporting/report-aggregate.reposito
 import { ReportFileStore } from './reporting/report-file-store';
 import { ReportMaker } from './reporting/report-maker';
 import { ReportMaintenance } from './reporting/report-maintenance';
+import { MAIL_TRANSPORT, MailService, SmtpMailTransport } from './reporting/mail.service';
 import { REPORT_RENDERER } from './reporting/report-renderer';
 import { ReportRepository } from './reporting/report.repository';
 import { ListTaskClassificationsHandler } from './queries/list-task-classifications.handler';
@@ -63,6 +65,9 @@ import { WorkflowsController } from './workflows.controller';
     ReportFileStore,
     ReportMaker,
     ReportMaintenance,
+    MailService,
+    SmtpMailTransport,
+    { provide: MAIL_TRANSPORT, useExisting: SmtpMailTransport },
     JobRepository,
     ScheduleRepository,
     JobWorker,
@@ -77,6 +82,7 @@ import { WorkflowsController } from './workflows.controller';
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
     GenerateReportHandler,
+    EmailReportHandler,
     CreateScheduleHandler,
     DeleteScheduleHandler,
     DeleteReportHandler,

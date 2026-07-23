@@ -84,6 +84,12 @@ export class ScheduleNotFoundError extends ServiceError {
   }
 }
 
+export class MailDisabledError extends ServiceError {
+  constructor() {
+    super('mail_disabled');
+  }
+}
+
 export class MethodNotAllowedError extends ServiceError {
   constructor() {
     super('method_not_allowed');
