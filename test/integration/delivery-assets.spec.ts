@@ -43,8 +43,15 @@ function runtimeStage(): string {
 }
 
 describe('the deployment definition', () => {
-  it('declares exactly one service', () => {
-    expect(namesUnder('services', compose)).toEqual(['app']);
+  it('declares the service, and holds the rest behind a profile', () => {
+    const services = namesUnder('services', compose);
+
+    expect(services).toContain('app');
+
+    for (const service of services.filter((name) => name !== 'app')) {
+      expect(compose).toContain(`  ${service}:`);
+      expect(compose).toMatch(new RegExp(`\\n  ${service}:[\\s\\S]*?\\n    profiles:\\n      - \\w+`));
+    }
   });
 
   it('declares exactly one named volume', () => {

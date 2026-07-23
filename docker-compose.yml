@@ -67,6 +67,12 @@ services:
       - JOB_BACKOFF_MAX_MS
       - JOB_MAX_CONCURRENCY
       - WORKER_ENABLED
+      - MAIL_ENABLED
+      - MAIL_HOST
+      - MAIL_PORT
+      - MAIL_FROM
+      - MAIL_SECURE
+      - PUBLIC_BASE_URL
     volumes:
       - strata-data:/var/lib/postgresql/data
     restart: unless-stopped
