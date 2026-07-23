@@ -48,6 +48,16 @@ export interface ServiceConfiguration {
     readonly storagePath: string;
     readonly retentionDays: number;
   };
+  readonly public: {
+    readonly baseUrl: string;
+  };
+  readonly mail: {
+    readonly enabled: boolean;
+    readonly host: string;
+    readonly port: number;
+    readonly from: string;
+    readonly secure: boolean;
+  };
   readonly jobs: {
     readonly workerEnabled: boolean;
     readonly maintenanceIntervalMs: number;
@@ -229,6 +239,16 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     reporting: {
       storagePath: parsed.REPORT_STORAGE_PATH,
       retentionDays: parsed.REPORT_RETENTION_DAYS,
+    },
+    public: {
+      baseUrl: parsed.PUBLIC_BASE_URL.replace(/\/+$/, ''),
+    },
+    mail: {
+      enabled: parsed.MAIL_ENABLED,
+      host: parsed.MAIL_HOST,
+      port: parsed.MAIL_PORT,
+      from: parsed.MAIL_FROM,
+      secure: parsed.MAIL_SECURE,
     },
     jobs: {
       workerEnabled: parsed.WORKER_ENABLED,

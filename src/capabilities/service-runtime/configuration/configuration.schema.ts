@@ -33,6 +33,14 @@ function flag(fallback: 'true' | 'false') {
     .transform((value) => isOneOf(value, TRUTHY_TOKENS));
 }
 
+function email() {
+  return z
+    .string({ required_error: 'is required' })
+    .min(3, 'must not be empty')
+    .email('must be an email address')
+    .default('strata@example.com');
+}
+
 function switchFlag(fallback: 'true' | 'false') {
   const tokens = ['true', 'false'] as const;
 
@@ -109,6 +117,12 @@ export const environmentSchema = z.object({
   JOB_BACKOFF_MAX_MS: integer(60000, 1, 3_600_000),
   JOB_MAX_CONCURRENCY: integer(2, 1, 32),
   WORKER_ENABLED: flag('true'),
+  MAIL_ENABLED: flag('false'),
+  MAIL_HOST: text('127.0.0.1'),
+  MAIL_PORT: integer(1025, 1, 65_535),
+  MAIL_FROM: email(),
+  MAIL_SECURE: flag('false'),
+  PUBLIC_BASE_URL: text('http://localhost:3000'),
 });
 
 export type ParsedEnvironment = z.infer<typeof environmentSchema>;

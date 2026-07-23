@@ -42,6 +42,12 @@ export const CONFIGURATION_DEFAULTS = {
   JOB_BACKOFF_MAX_MS: '60000',
   JOB_MAX_CONCURRENCY: '2',
   WORKER_ENABLED: 'true',
+  MAIL_ENABLED: 'false',
+  MAIL_HOST: '127.0.0.1',
+  MAIL_PORT: '1025',
+  MAIL_FROM: 'strata@example.com',
+  MAIL_SECURE: 'false',
+  PUBLIC_BASE_URL: 'http://localhost:3000',
 } as const;
 
 export type ConfigurationVariableName = keyof typeof CONFIGURATION_DEFAULTS;
