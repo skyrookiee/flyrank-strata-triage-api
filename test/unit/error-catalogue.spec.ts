@@ -1,8 +1,8 @@
 import { ERROR_CATALOGUE, ERROR_CODES } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 
 describe('the error catalogue', () => {
-  it('holds exactly the twenty one published codes', () => {
-    expect(ERROR_CODES).toHaveLength(21);
+  it('holds exactly the twenty two published codes', () => {
+    expect(ERROR_CODES).toHaveLength(22);
     expect([...ERROR_CODES].sort()).toEqual([
       'ai_disabled',
       'ai_invalid_output',
@@ -13,6 +13,7 @@ describe('the error catalogue', () => {
       'internal_error',
       'invalid_credentials',
       'job_not_found',
+      'mail_disabled',
       'method_not_allowed',
       'payload_too_large',
       'rate_limited',
@@ -38,6 +39,7 @@ describe('the error catalogue', () => {
     expect(ERROR_CATALOGUE.workflow_run_not_found.status).toBe(404);
     expect(ERROR_CATALOGUE.report_file_missing.status).toBe(404);
     expect(ERROR_CATALOGUE.schedule_not_found.status).toBe(404);
+    expect(ERROR_CATALOGUE.mail_disabled.status).toBe(503);
     expect(ERROR_CATALOGUE.job_not_found.status).toBe(404);
     expect(ERROR_CATALOGUE.method_not_allowed.status).toBe(405);
     expect(ERROR_CATALOGUE.email_already_registered.status).toBe(409);

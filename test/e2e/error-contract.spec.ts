@@ -26,6 +26,7 @@ import {
   ReportNotFoundError,
   ReportFileMissingError,
   ScheduleNotFoundError,
+  MailDisabledError,
   JobNotFoundError,
   AiRequestTooLargeError,
 } from '../../src/capabilities/service-runtime/errors/service-error';
@@ -43,6 +44,7 @@ const failures: Record<ErrorCode, () => Error> = {
   report_not_found: () => new ReportNotFoundError(),
   report_file_missing: () => new ReportFileMissingError(),
   schedule_not_found: () => new ScheduleNotFoundError(),
+  mail_disabled: () => new MailDisabledError(),
   job_not_found: () => new JobNotFoundError(),
   method_not_allowed: () => new MethodNotAllowedError(),
   email_already_registered: () => new EmailAlreadyRegisteredError(),

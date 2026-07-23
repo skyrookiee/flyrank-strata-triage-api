@@ -7,6 +7,18 @@ import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 
 const CONFIGURATION = {
+  public: {
+    baseUrl: 'http://localhost:3000',
+  },
+
+  mail: {
+    enabled: false,
+    host: '127.0.0.1',
+    port: 1025,
+    from: 'strata@example.com',
+    secure: false,
+  },
+
   jobs: {
     workerEnabled: true,
     maintenanceIntervalMs: 3_600_000,
