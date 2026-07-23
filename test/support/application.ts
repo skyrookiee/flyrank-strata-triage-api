@@ -11,6 +11,10 @@ import { AI_SETTINGS } from '../../src/capabilities/service-runtime/configuratio
 import type { AiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
 import { API_PREFIX } from '../../src/capabilities/service-runtime/service-identity';
 import { serveOpenApiDocument } from '../../src/capabilities/service-runtime/openapi/openapi-setup';
+import { CONFIGURATION } from '../../src/capabilities/service-runtime/configuration/configuration.module';
+import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import { MAIL_TRANSPORT } from '../../src/capabilities/task-management/reporting/mail.service';
+import type { MailTransport } from '../../src/capabilities/task-management/reporting/mail.service';
 import { PROVIDER_DOUBLE } from './provider-testing.module';
 
 export interface ApplicationOverrides {
@@ -18,6 +22,8 @@ export interface ApplicationOverrides {
   readonly aiSettings?: AiSettings;
   readonly renderer?: ReportRenderer;
   readonly keepTheRealRenderer?: boolean;
+                                                                                
+  readonly mailTransport?: MailTransport;
 }
 
    
@@ -47,6 +53,17 @@ export async function createApplication(
 
   if (overrides.keepTheRealRenderer !== true) {
     builder.overrideProvider(REPORT_RENDERER).useValue(overrides.renderer ?? new DeterministicReportRenderer());
+  }
+
+  if (overrides.mailTransport !== undefined) {
+    builder.overrideProvider(MAIL_TRANSPORT).useValue(overrides.mailTransport);
+
+    const configuration = loadConfiguration();
+
+    builder.overrideProvider(CONFIGURATION).useValue({
+      ...configuration,
+      mail: { ...configuration.mail, enabled: true },
+    });
   }
 
   if (overrides.aiSettings !== undefined) {

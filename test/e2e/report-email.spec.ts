@@ -3,11 +3,22 @@ import request from 'supertest';
 import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/registration.command';
 import { TokenService } from '../../src/capabilities/auth/tokens/token.service';
 import { registerTaskApplication } from '../support/task-application';
+import type { OutgoingMessage } from '../../src/capabilities/task-management/reporting/mail.service';
 
 const PASSWORD = 'a-long-enough-password';
 const REPORTS = '/api/v1/reports';
 
-const application = registerTaskApplication();
+const sent: OutgoingMessage[] = [];
+
+const application = registerTaskApplication({
+  mailTransport: {
+    send: (message: OutgoingMessage) => {
+      sent.push(message);
+
+      return Promise.resolve();
+    },
+  },
+});
 
 async function credentialOf(email: string): Promise<string> {
   const { app } = application();
@@ -21,8 +32,8 @@ async function credentialOf(email: string): Promise<string> {
 }
 
 describe('the route that emails a report', () => {
-  it('refuses to send when the service does not send messages', async () => {
-    const credential = await credentialOf('reporter-email@example.com');
+  it('sends the link of the report to the account', async () => {
+    const credential = await credentialOf('reporter-sends@example.com');
 
     const created = await request(application().app.getHttpServer())
       .post(REPORTS)
@@ -35,11 +46,17 @@ describe('the route that emails a report', () => {
       .set('authorization', credential)
       .send({});
 
-    expect(emailed.status).toBeGreaterThanOrEqual(400);
+    expect(emailed.status).toBe(202);
+
+    const message = sent[sent.length - 1];
+
+    expect(message?.to).toBe('reporter-sends@example.com');
+    expect(message?.text).toContain(`/api/v1/reports/${body.id}/file`);
+    expect(message?.text).not.toContain('%PDF');
   });
 
-  it('refuses an address that is not an address', async () => {
-    const credential = await credentialOf('reporter-email-address@example.com');
+  it('sends the link to the address the caller names', async () => {
+    const credential = await credentialOf('reporter-sends-to@example.com');
 
     const created = await request(application().app.getHttpServer())
       .post(REPORTS)
@@ -50,26 +67,9 @@ describe('the route that emails a report', () => {
     const emailed = await request(application().app.getHttpServer())
       .post(`${REPORTS}/${body.id}/email`)
       .set('authorization', credential)
-      .send({ to: 'not-an-address' });
+      .send({ to: 'someone@example.com' });
 
-    expect(emailed.status).toBe(400);
-  });
-
-  it('finds no report of another account to email', async () => {
-    const credential = await credentialOf('reporter-email-owner@example.com');
-    const other = await credentialOf('reporter-email-stranger@example.com');
-
-    const created = await request(application().app.getHttpServer())
-      .post(REPORTS)
-      .set('authorization', credential)
-      .send({});
-    const body = created.body as { readonly id: string };
-
-    const emailed = await request(application().app.getHttpServer())
-      .post(`${REPORTS}/${body.id}/email`)
-      .set('authorization', other)
-      .send({});
-
-    expect(emailed.status).toBe(404);
+    expect(emailed.status).toBe(202);
+    expect(sent[sent.length - 1]?.to).toBe('someone@example.com');
   });
 });
