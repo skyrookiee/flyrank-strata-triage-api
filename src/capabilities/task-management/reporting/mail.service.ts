@@ -19,33 +19,25 @@ export interface MailTransport {
 
 @Injectable()
 export class SmtpMailTransport implements MailTransport {
-  private transporter: Transporter | null = null;
+  private readonly transporter: Transporter;
+  private readonly from: string;
 
-  constructor(@Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration) {}
+  constructor(@Inject(CONFIGURATION) configuration: ServiceConfiguration) {
+    this.from = configuration.mail.from;
+    this.transporter = createTransport({
+      host: configuration.mail.host,
+      port: configuration.mail.port,
+      secure: configuration.mail.secure,
+    });
+  }
 
   async send(message: OutgoingMessage): Promise<void> {
-    const transporter = this.transport();
-
-    await transporter.sendMail({
-      from: this.configuration.mail.from,
+    await this.transporter.sendMail({
+      from: this.from,
       to: message.to,
       subject: message.subject,
       text: message.text,
     });
-  }
-
-  private transport(): Transporter {
-    if (this.transporter !== null) {
-      return this.transporter;
-    }
-
-    this.transporter = createTransport({
-      host: this.configuration.mail.host,
-      port: this.configuration.mail.port,
-      secure: this.configuration.mail.secure,
-    });
-
-    return this.transporter;
   }
 }
 
