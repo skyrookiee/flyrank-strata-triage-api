@@ -145,7 +145,7 @@ function observationsOfTheModel(metrics: ReportMetrics): readonly string[] {
   );
 
   if (metrics.repairRate > 0) {
-    observations.push(`${formatShare(metrics.repairRate)} of the answers were repaired by a second attempt.`);
+    observations.push(`${formatShare(metrics.repairRate * 100)} of the answers were repaired by a second attempt.`);
   }
 
   observations.push(

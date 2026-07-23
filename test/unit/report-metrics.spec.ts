@@ -127,6 +127,16 @@ describe('the metrics of the report', () => {
     expect(observations[4]).toContain('1.50 s');
   });
 
+  it('says the share of the answers that were repaired', () => {
+    const repaired = reportMetrics({
+      ...AGGREGATE,
+      totals: { ...AGGREGATE.totals, succeeded: 7, repaired: 3, repairRate: 0.3 },
+    });
+    const observations = observationsOf({ kind: 'usage' } as never, repaired);
+
+    expect(observations.join('\n')).toContain('30% of the answers were repaired by a second attempt.');
+  });
+
   it('counts a share of nothing as nothing', () => {
     expect(share(0, 0)).toBe(0);
     expect(share(1, 4)).toBe(25);
