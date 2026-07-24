@@ -1,6 +1,6 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
-import type { TaskChange, TaskField } from '../domain/task-rules';
+import type { DueFilter, TaskChange, TaskField } from '../domain/task-rules';
 import { AMENDMENT_RULES, isTaskAmendmentField, unknownFieldProblem } from '../domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from '../domain/task-values';
 import { TASK_COLUMNS } from './task-mapping';
@@ -14,6 +14,7 @@ export interface TaskListing {
   readonly status?: TaskStatus | null;
   readonly category?: TaskCategory | null;
   readonly priority?: TaskPriority | null;
+  readonly due?: DueFilter | null;
   readonly search?: string | null;
   readonly page: number;
   readonly pageSize: number;
@@ -25,6 +26,24 @@ export interface TaskListingStatements {
 }
 
 export const MAXIMUM_SEARCH_LENGTH = 200;
+
+   
+                                                       
+  
+                                                                           
+                    
+   
+function duePredicate(due: DueFilter): string {
+  if (due === 'overdue') {
+    return `(due_at IS NOT NULL AND due_at < now() AND status <> 'done')`;
+  }
+
+  if (due === 'upcoming') {
+    return `(due_at IS NOT NULL AND due_at >= now() AND status <> 'done')`;
+  }
+
+  return 'due_at IS NULL';
+}
 
 function escapeWildcards(term: string): string {
   return term.replace(/([\\%_])/g, '\\$1');
@@ -99,6 +118,10 @@ export function buildListingStatements(ownerId: string, listing: TaskListing): T
   if (listing.priority !== undefined && listing.priority !== null) {
     parameters.push(listing.priority);
     predicates.push(`priority = $${parameters.length}`);
+  }
+
+  if (listing.due !== undefined && listing.due !== null) {
+    predicates.push(duePredicate(listing.due));
   }
 
   if (listing.search !== undefined && listing.search !== null && listing.search.length > 0) {

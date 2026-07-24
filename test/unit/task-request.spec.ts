@@ -221,6 +221,7 @@ describe('the listing request', () => {
       status: null,
       category: null,
       priority: null,
+      due: null,
       search: null,
       page: 1,
       pageSize: 20,
@@ -233,6 +234,17 @@ describe('the listing request', () => {
     expect(listing.status).toBe('in_progress');
     expect(listing.category).toBe('bug');
     expect(listing.priority).toBe('high');
+  });
+
+  it('carries the filter that says when a task is due', () => {
+    expect(parseTaskListing({ due: 'overdue' }).due).toBe('overdue');
+    expect(parseTaskListing({ due: 'upcoming' }).due).toBe('upcoming');
+    expect(parseTaskListing({ due: 'none' }).due).toBe('none');
+  });
+
+  it('refuses a filter that says when a task is due and that it does not know', () => {
+    expect(fieldsOf(parseTaskListing, { due: 'late' })).toEqual(['due']);
+    expect(detailsOf(parseTaskListing, { due: 'late' })[0]?.message).toBe('must be one of: overdue, upcoming, none');
   });
 
   it('refuses a filter outside the closed set and names it', () => {

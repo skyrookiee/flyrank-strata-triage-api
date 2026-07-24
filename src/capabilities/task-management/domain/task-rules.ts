@@ -159,6 +159,31 @@ function checkArchived(value: TaskValue): FieldCheck<boolean> {
   return { value: false, problem: { field: 'archived', message: 'must be true or false' } };
 }
 
+export const DUE_FILTERS = ['overdue', 'upcoming', 'none'] as const;
+export type DueFilter = (typeof DUE_FILTERS)[number];
+
+   
+                                           
+  
+                                                                             
+                                                                          
+        
+   
+function checkDueFilter(value: TaskValue): FieldCheck<DueFilter | null> {
+  if (value === undefined || value === null) {
+    return { value: null, problem: null };
+  }
+
+  if (typeof value === 'string' && isOneOf(value, DUE_FILTERS)) {
+    return { value, problem: null };
+  }
+
+  return {
+    value: null,
+    problem: { field: 'due', message: `must be one of: ${DUE_FILTERS.join(', ')}` },
+  };
+}
+
 export function unknownFieldProblem(field: string): ErrorDetail {
   return { field, message: 'is not a field of a task' };
 }
@@ -171,6 +196,10 @@ export const FIELD_RULES = {
   category: checkCategory,
   dueAt: checkDueAt,
 } as const satisfies Record<TaskField, TaskRule>;
+
+export const LISTING_RULES = {
+  due: checkDueFilter,
+} as const satisfies Record<'due', TaskRule>;
 
 export const AMENDMENT_RULES = {
   ...FIELD_RULES,

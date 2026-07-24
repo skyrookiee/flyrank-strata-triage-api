@@ -299,7 +299,15 @@ describe('the task ownership isolation', () => {
         pageSize: '50',
       });
 
-      expect(Object.keys(listing).sort()).toEqual(['category', 'page', 'pageSize', 'priority', 'search', 'status']);
+      expect(Object.keys(listing).sort()).toEqual([
+        'category',
+        'due',
+        'page',
+        'pageSize',
+        'priority',
+        'search',
+        'status',
+      ]);
     });
 
     it('refuses a parameter that names an owner', () => {

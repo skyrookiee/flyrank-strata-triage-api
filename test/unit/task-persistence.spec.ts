@@ -124,6 +124,51 @@ describe('the task persistence', () => {
     });
   });
 
+  describe('the listing statement', () => {
+    it('reads the tasks that are late', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: 'overdue',
+        search: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('due_at < now()');
+      expect(statements.count.sql).toContain('due_at < now()');
+    });
+
+    it('reads the tasks that are coming', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: 'upcoming',
+        search: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('due_at >= now()');
+    });
+
+    it('reads the tasks with no date they are due', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: 'none',
+        search: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('due_at IS NULL');
+    });
+  });
+
   describe('the update statement', () => {
     it('writes the status and the timestamp when only the status is named', () => {
       const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'in_progress' }]);

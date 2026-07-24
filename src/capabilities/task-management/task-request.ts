@@ -15,6 +15,7 @@ import type { FieldCheck } from './domain/task-rules';
 import {
   AMENDMENT_RULES,
   FIELD_RULES,
+  LISTING_RULES,
   collectProblems,
   isTaskAmendmentField,
   isTaskField,
@@ -113,7 +114,7 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   return changes;
 }
 
-export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'search', 'page', 'pageSize'] as const;
+export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'due', 'search', 'page', 'pageSize'] as const;
 
 function aFilter<T>(
   query: Record<string, unknown>,
@@ -153,6 +154,7 @@ export function parseTaskListing(query: unknown): TaskListing {
   const status = aFilter(query, 'status', FIELD_RULES.status, problems);
   const category = aFilter(query, 'category', FIELD_RULES.category, problems);
   const priority = aFilter(query, 'priority', FIELD_RULES.priority, problems);
+  const due = aFilter(query, 'due', LISTING_RULES.due, problems);
 
   const searchValue = aSingleValue(query, 'search', problems);
   const search = searchValue === undefined ? null : searchValue;
@@ -164,5 +166,5 @@ export function parseTaskListing(query: unknown): TaskListing {
     throw new ValidationFailedError(problems);
   }
 
-  return { status, category, priority, search, page, pageSize };
+  return { status, category, priority, due, search, page, pageSize };
 }

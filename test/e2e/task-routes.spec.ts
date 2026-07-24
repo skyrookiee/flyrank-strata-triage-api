@@ -20,6 +20,9 @@ interface TaskBody {
   readonly status: string;
   readonly priority: string | null;
   readonly category: string | null;
+  readonly dueAt: string | null;
+  readonly completedAt: string | null;
+  readonly archivedAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -174,6 +177,32 @@ describe('the task routes over HTTP', () => {
       expect(body.status).toBe('in_progress');
       expect(body.priority).toBe('high');
       expect(body.category).toBe('chore');
+    });
+
+    it('answers 201 with the date the task is due', async () => {
+      const body = await createTask({ title: 'Rename the logo', dueAt: '2026-10-21T12:00:00.000Z' });
+
+      expect(body.dueAt).toBe('2026-10-21T12:00:00.000Z');
+    });
+
+    it('answers 201 with no date the task is due when the caller names none', async () => {
+      const body = await createTask({ title: 'Rename the logo' });
+
+      expect(body.dueAt).toBeNull();
+    });
+
+    it('answers 400 with a detail naming the date for a date that is not a moment', async () => {
+      const response = await call('POST', TASKS, { title: 'A task', dueAt: 'not-a-moment' }, `Bearer ${token}`);
+
+      expect(response.status).toBe(400);
+      expect(fieldsOf(await asError(response))).toEqual(['dueAt']);
+    });
+
+    it('answers 400 with a detail naming the date for a date that is not a string', async () => {
+      const response = await call('POST', TASKS, { title: 'A task', dueAt: 42 }, `Bearer ${token}`);
+
+      expect(response.status).toBe(400);
+      expect(fieldsOf(await asError(response))).toEqual(['dueAt']);
     });
 
     it('answers 400 with a detail naming the title for a request with no title', async () => {
@@ -490,11 +519,12 @@ describe('the task routes over HTTP', () => {
         status?: string;
         priority?: string | null;
         category?: string | null;
+        dueAt?: string | null;
         createdAt?: string;
       } = {},
     ): Promise<{ id: string }> {
       const rows = await dataSource.query<{ id: string }[]>(
-        'INSERT INTO tasks (owner_id, title, description, status, priority, category, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $7) RETURNING id',
+        'INSERT INTO tasks (owner_id, title, description, status, priority, category, due_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING id',
         [
           owner,
           title,
@@ -502,6 +532,7 @@ describe('the task routes over HTTP', () => {
           overrides.status ?? 'open',
           overrides.priority ?? null,
           overrides.category ?? null,
+          overrides.dueAt ?? null,
           overrides.createdAt ?? '2026-10-25T09:00:00.000Z',
         ],
       );
@@ -516,6 +547,30 @@ describe('the task routes over HTTP', () => {
 
       return (await response.json()) as PageBody;
     }
+
+    it('answers with the tasks that are late, the tasks that are coming and the tasks with no date', async () => {
+      const owner = await anIsolatedAccount();
+
+      await aStoredTask(owner.id, 'The late task', { dueAt: '2020-10-25T09:00:00.000Z' });
+      await aStoredTask(owner.id, 'The coming task', { dueAt: '2999-10-25T09:00:00.000Z' });
+      await aStoredTask(owner.id, 'The task with no date');
+
+      const late = await aPage('?due=overdue', owner.token);
+      const coming = await aPage('?due=upcoming', owner.token);
+      const undated = await aPage('?due=none', owner.token);
+
+      expect(late.items.map((task) => task.title)).toEqual(['The late task']);
+      expect(coming.items.map((task) => task.title)).toEqual(['The coming task']);
+      expect(undated.items.map((task) => task.title)).toEqual(['The task with no date']);
+    });
+
+    it('refuses a filter that says when a task is due and that it does not know', async () => {
+      const owner = await anIsolatedAccount();
+
+      const response = await call('GET', `${TASKS}?due=late`, undefined, `Bearer ${owner.token}`);
+
+      expect(response.status).toBe(400);
+    });
 
     it('answers 200 with the page envelope and the tasks newest first', async () => {
       const owner = await anIsolatedAccount();

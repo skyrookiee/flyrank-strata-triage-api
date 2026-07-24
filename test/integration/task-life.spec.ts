@@ -9,6 +9,11 @@ import { createApplication } from '../support/application';
 const PASSWORD = 'a-long-enough-password';
 const TASKS = '/api/v1/tasks';
 
+interface PageBody {
+  readonly items: TaskBody[];
+  readonly total: number;
+}
+
 interface TaskBody {
   readonly id: string;
   readonly status: string;
@@ -98,6 +103,30 @@ describe('the life of a task against the database', () => {
     const body = await amend({ archived: false });
 
     expect(body.archivedAt).toBeNull();
+  });
+
+  it('reads the tasks that are late, the tasks that are coming and the tasks with no date', async () => {
+    const listed = await commandBus.execute(new RegisterAccountCommand('due-filter@example.com', PASSWORD));
+    const token = tokens.issue({ id: listed.id, email: 'due-filter@example.com' });
+    const authorization = `Bearer ${token.accessToken}`;
+
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    for (const due of [yesterday, tomorrow, null]) {
+      await request(app.getHttpServer())
+        .post(TASKS)
+        .set('authorization', authorization)
+        .send({ title: 'A task', dueAt: due });
+    }
+
+    const late = await request(app.getHttpServer()).get(`${TASKS}?due=overdue`).set('authorization', authorization);
+    const coming = await request(app.getHttpServer()).get(`${TASKS}?due=upcoming`).set('authorization', authorization);
+    const undated = await request(app.getHttpServer()).get(`${TASKS}?due=none`).set('authorization', authorization);
+
+    expect((late.body as PageBody).total).toBe(1);
+    expect((coming.body as PageBody).total).toBe(1);
+    expect((undated.body as PageBody).total).toBe(1);
   });
 
   it('keeps the date the task is due in the row of the database', async () => {
