@@ -1,4 +1,4 @@
-import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
+import { DeterministicReportRenderer } from '../support/deterministic-report-renderer';
 import { planReport } from '../../src/capabilities/task-management/reporting/report-layout';
 import { PdfKitReportRenderer } from '../../src/capabilities/task-management/reporting/pdfkit-report-renderer';
 import { aReport, entries } from '../support/report-fixture';

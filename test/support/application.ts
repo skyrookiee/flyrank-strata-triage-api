@@ -4,7 +4,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from '../../src/app.module';
 import { PROVIDER_PORT } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ProviderPort } from '../../src/capabilities/ai-triage/provider/provider-port';
-import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
+import { DeterministicReportRenderer } from './deterministic-report-renderer';
 import { REPORT_RENDERER } from '../../src/capabilities/task-management/reporting/report-renderer';
 import type { ReportRenderer } from '../../src/capabilities/task-management/reporting/report-renderer';
 import { AI_SETTINGS } from '../../src/capabilities/service-runtime/configuration/ai-settings';

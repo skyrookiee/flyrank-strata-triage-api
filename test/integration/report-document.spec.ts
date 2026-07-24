@@ -2,7 +2,7 @@ import type { DataSource } from 'typeorm';
 import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
 import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
-import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
+import { DeterministicReportRenderer } from '../support/deterministic-report-renderer';
 import { toReportData } from '../../src/capabilities/task-management/reporting/report-data';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';

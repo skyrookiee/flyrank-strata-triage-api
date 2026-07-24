@@ -2,7 +2,7 @@ import type { DataSource } from 'typeorm';
 import { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
 import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
-import { DeterministicReportRenderer } from '../../src/capabilities/task-management/reporting/deterministic-report-renderer';
+import { DeterministicReportRenderer } from './deterministic-report-renderer';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import type { ReportAggregateRow } from '../../src/capabilities/task-management/reporting/report-data';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
