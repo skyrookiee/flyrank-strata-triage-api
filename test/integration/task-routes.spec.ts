@@ -402,7 +402,9 @@ describe('the task routes against the database', () => {
 
       const body = response.body as TaskBody;
       expect(Object.keys(body).sort()).toEqual([
+        'archivedAt',
         'category',
+        'completedAt',
         'createdAt',
         'description',
         'dueAt',

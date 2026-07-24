@@ -129,9 +129,34 @@ describe('the task persistence', () => {
       const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'in_progress' }]);
 
       expect(statement.sql).toBe(
-        `WITH amended AS (UPDATE tasks SET status = $3, updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond') WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
+        `WITH amended AS (UPDATE tasks SET status = $3, completed_at = NULL, updated_at = GREATEST(now(), updated_at + INTERVAL '1 millisecond') WHERE id = $1 AND owner_id = $2 RETURNING ${TASK_COLUMNS}) SELECT * FROM amended`,
       );
       expect(statement.parameters).toEqual([TASK_ID, OWNER, 'in_progress']);
+    });
+
+    it('keeps the moment the task was finished when the task becomes done', () => {
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'status', value: 'done' }]);
+
+      expect(statement.sql).toContain('completed_at = now()');
+    });
+
+    it('puts the task away when the caller says it is put away', () => {
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'archived', value: true }]);
+
+      expect(statement.sql).toContain('archived_at = now()');
+      expect(statement.parameters).toEqual([TASK_ID, OWNER]);
+    });
+
+    it('takes the task out of the drawer when the caller says it is not put away', () => {
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'archived', value: false }]);
+
+      expect(statement.sql).toContain('archived_at = NULL');
+    });
+
+    it('refuses a putting away that is neither true nor false', () => {
+      expect(() => buildUpdateStatement(TASK_ID, OWNER, [{ field: 'archived', value: 'yes' }])).toThrow(
+        ValidationFailedError,
+      );
     });
 
     it('writes the category and the timestamp when only the category is named', () => {

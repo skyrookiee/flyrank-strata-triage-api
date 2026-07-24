@@ -139,7 +139,9 @@ describe('the task routes over HTTP', () => {
 
       const body = await asTask(response);
       expect(Object.keys(body).sort()).toEqual([
+        'archivedAt',
         'category',
+        'completedAt',
         'createdAt',
         'description',
         'dueAt',
@@ -406,7 +408,9 @@ describe('the task routes over HTTP', () => {
 
       const body = await asTask(response);
       expect(Object.keys(body).sort()).toEqual([
+        'archivedAt',
         'category',
+        'completedAt',
         'createdAt',
         'description',
         'dueAt',

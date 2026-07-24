@@ -9,7 +9,7 @@ import {
 import { refreshRequest } from '../../src/capabilities/auth/refresh/refresh-request';
 import { OVERRIDE_MEMBERS } from '../../src/capabilities/task-management/classification-request';
 import { DECISION_MEMBERS } from '../../src/capabilities/task-management/decision-request';
-import { TASK_FIELDS } from '../../src/capabilities/task-management/domain/task-rules';
+import { TASK_AMENDMENT_FIELDS, TASK_FIELDS } from '../../src/capabilities/task-management/domain/task-rules';
 import { JOB_MEMBERS } from '../../src/capabilities/task-management/jobs/job-request';
 import {
   classificationOverrideSchema,
@@ -62,7 +62,12 @@ export const REQUEST_BODIES: readonly RequestBody[] = [
     accepted: Object.keys(refreshRequest.shape),
   },
   { method: 'POST', path: '/api/v1/tasks', schema: taskCreationSchema, accepted: TASK_FIELDS },
-  { method: 'PATCH', path: '/api/v1/tasks/{id}', schema: taskAmendmentSchema, accepted: TASK_FIELDS },
+  {
+    method: 'PATCH',
+    path: '/api/v1/tasks/{id}',
+    schema: taskAmendmentSchema,
+    accepted: TASK_AMENDMENT_FIELDS,
+  },
   {
     method: 'POST',
     path: '/api/v1/tasks/{id}/classify',

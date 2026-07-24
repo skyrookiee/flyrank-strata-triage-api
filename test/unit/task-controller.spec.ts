@@ -143,7 +143,9 @@ describe('the task endpoints', () => {
       const response = await controller.create(CALLER, { title: 'A task' });
 
       expect(Object.keys(response).sort()).toEqual([
+        'archivedAt',
         'category',
+        'completedAt',
         'createdAt',
         'description',
         'dueAt',
@@ -262,7 +264,9 @@ describe('the task endpoints', () => {
       const response = await controller.read(CALLER, TASK_ID);
 
       expect(Object.keys(response).sort()).toEqual([
+        'archivedAt',
         'category',
+        'completedAt',
         'createdAt',
         'description',
         'dueAt',

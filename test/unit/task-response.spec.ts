@@ -34,7 +34,9 @@ describe('the task representation', () => {
     const response = toTaskResponse(aTask());
 
     expect(Object.keys(response).sort()).toEqual([
+      'archivedAt',
       'category',
+      'completedAt',
       'createdAt',
       'description',
       'dueAt',

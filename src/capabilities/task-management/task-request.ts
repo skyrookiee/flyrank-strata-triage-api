@@ -12,7 +12,14 @@ import {
 } from '../service-runtime/parameters';
 import type { TaskChange, TaskValue } from './domain/task-rules';
 import type { FieldCheck } from './domain/task-rules';
-import { FIELD_RULES, collectProblems, isTaskField, unknownFieldProblem } from './domain/task-rules';
+import {
+  AMENDMENT_RULES,
+  FIELD_RULES,
+  collectProblems,
+  isTaskAmendmentField,
+  isTaskField,
+  unknownFieldProblem,
+} from './domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from './domain/task-values';
 import type { TaskListing } from './persistence/task-statements';
 
@@ -83,14 +90,14 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   const checks: FieldCheck<unknown>[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isTaskField(member)) {
+    if (!isTaskAmendmentField(member)) {
       problems.push(refusedMember(member, 'cannot be updated'));
       continue;
     }
 
     const value = body[member] as TaskValue;
     changes.push({ field: member, value });
-    checks.push(FIELD_RULES[member](value));
+    checks.push(AMENDMENT_RULES[member](value));
   }
 
   problems.push(...collectProblems(checks));

@@ -160,6 +160,20 @@ describe('the update request', () => {
     ]);
   });
 
+  it('puts the task away when the caller says it is put away', () => {
+    const changes = validateTaskAmendment({ archived: true });
+
+    expect(changes).toEqual([{ field: 'archived', value: true }]);
+  });
+
+  it('refuses a putting away that is neither true nor false', () => {
+    expect(fieldsOf(validateTaskAmendment, { archived: 'yes' })).toEqual(['archived']);
+  });
+
+  it('refuses a task that is made already put away', () => {
+    expect(fieldsOf(validateTaskCreation, { title: 'A task', archived: true })).toEqual(['archived']);
+  });
+
   it('names no change at all for a body that names no updatable field', () => {
     expect(() => validateTaskAmendment({})).toThrow(ValidationFailedError);
     expect(fieldsOf(validateTaskAmendment, {})).toEqual(['body']);

@@ -1,7 +1,7 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import type { TaskChange, TaskField } from '../domain/task-rules';
-import { FIELD_RULES, isTaskField, unknownFieldProblem } from '../domain/task-rules';
+import { AMENDMENT_RULES, isTaskAmendmentField, unknownFieldProblem } from '../domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from '../domain/task-values';
 import { TASK_COLUMNS } from './task-mapping';
 
@@ -45,20 +45,29 @@ export function buildUpdateStatement(id: string, ownerId: string, changes: reado
   const values: unknown[] = [];
 
   for (const change of changes) {
-    if (!isTaskField(change.field)) {
+    if (!isTaskAmendmentField(change.field)) {
       problems.push(unknownFieldProblem(change.field));
       continue;
     }
 
-    const checked = FIELD_RULES[change.field](change.value);
+    const checked = AMENDMENT_RULES[change.field](change.value);
 
     if (checked.problem !== null) {
       problems.push(checked.problem);
       continue;
     }
 
+    if (change.field === 'archived') {
+      assignments.push(checked.value === true ? 'archived_at = now()' : 'archived_at = NULL');
+      continue;
+    }
+
     values.push(checked.value);
     assignments.push(`${COLUMN_OF[change.field]} = $${values.length + 2}`);
+
+    if (change.field === 'status') {
+      assignments.push(checked.value === 'done' ? 'completed_at = now()' : 'completed_at = NULL');
+    }
   }
 
   if (problems.length > 0) {

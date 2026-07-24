@@ -14,7 +14,9 @@ const MAXIMUM_BODY_BYTES = 65_536;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TASK_MEMBERS = [
+  'archivedAt',
   'category',
+  'completedAt',
   'createdAt',
   'description',
   'dueAt',

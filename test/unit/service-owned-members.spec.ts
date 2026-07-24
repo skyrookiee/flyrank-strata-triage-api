@@ -1,14 +1,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ValidationFailedError } from '../../src/capabilities/service-runtime/errors/service-error';
+import { SERVICE_OWNED_MEMBERS } from '../../src/capabilities/service-runtime/members';
 import { validateTaskAmendment, validateTaskCreation } from '../../src/capabilities/task-management/task-request';
 import { validateWorkflowRequest } from '../../src/capabilities/task-management/workflow-request';
 import { repositoryRoot } from '../support/repository-root';
 
 const workspaceRoot = repositoryRoot();
 const sourceRoot = join(workspaceRoot, 'src');
-
-const SERVICE_OWNED_MEMBERS = ['id', 'createdAt', 'updatedAt'];
 
 const A_TASK = { title: 'A task' };
 

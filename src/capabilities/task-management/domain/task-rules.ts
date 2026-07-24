@@ -9,12 +9,25 @@ export const MAXIMUM_DESCRIPTION_LENGTH = 4000;
 export const TASK_FIELDS = ['title', 'description', 'status', 'priority', 'category', 'dueAt'] as const;
 export type TaskField = (typeof TASK_FIELDS)[number];
 
+   
+                                              
+  
+                                                                             
+                                           
+   
+export const TASK_AMENDMENT_FIELDS = [...TASK_FIELDS, 'archived'] as const;
+export type TaskAmendmentField = (typeof TASK_AMENDMENT_FIELDS)[number];
+
 export type TaskValue = string | boolean | null | undefined;
 
 export type TaskRule = (value: TaskValue) => FieldCheck<unknown>;
 
 export function isTaskField(member: string): member is TaskField {
   return isOneOf(member, TASK_FIELDS);
+}
+
+export function isTaskAmendmentField(member: string): member is TaskAmendmentField {
+  return isOneOf(member, TASK_AMENDMENT_FIELDS);
 }
 
 export interface TaskChange {
@@ -132,6 +145,20 @@ export function checkDueAt(value: TaskValue): FieldCheck<Date | null> {
   return { value: moment, problem: null };
 }
 
+   
+                                
+  
+                                                                           
+                                                                   
+   
+function checkArchived(value: TaskValue): FieldCheck<boolean> {
+  if (typeof value === 'boolean') {
+    return { value, problem: null };
+  }
+
+  return { value: false, problem: { field: 'archived', message: 'must be true or false' } };
+}
+
 export function unknownFieldProblem(field: string): ErrorDetail {
   return { field, message: 'is not a field of a task' };
 }
@@ -144,6 +171,11 @@ export const FIELD_RULES = {
   category: checkCategory,
   dueAt: checkDueAt,
 } as const satisfies Record<TaskField, TaskRule>;
+
+export const AMENDMENT_RULES = {
+  ...FIELD_RULES,
+  archived: checkArchived,
+} as const satisfies Record<TaskAmendmentField, TaskRule>;
 
 export function collectProblems(checks: readonly FieldCheck<unknown>[]): ErrorDetail[] {
   return checks.flatMap((check) => (check.problem === null ? [] : [check.problem]));

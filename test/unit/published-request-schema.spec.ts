@@ -12,7 +12,7 @@ import {
   validateClassificationOverride,
 } from '../../src/capabilities/task-management/classification-request';
 import { DECISION_MEMBERS, validateDecisionRequest } from '../../src/capabilities/task-management/decision-request';
-import { TASK_FIELDS } from '../../src/capabilities/task-management/domain/task-rules';
+import { TASK_AMENDMENT_FIELDS, TASK_FIELDS } from '../../src/capabilities/task-management/domain/task-rules';
 import { JOB_MEMBERS, validateJobRequest } from '../../src/capabilities/task-management/jobs/job-request';
 import {
   classificationOverrideSchema,
@@ -79,7 +79,7 @@ const PUBLISHED: readonly PublishedRequest[] = [
   {
     name: 'the amendment of a task',
     schema: taskAmendmentSchema,
-    accepted: TASK_FIELDS,
+    accepted: TASK_AMENDMENT_FIELDS,
     body: {
       title: 'Checkout returns 500 on empty cart',
       description: 'A customer with an empty cart sees a 500 from the checkout endpoint.',
@@ -87,6 +87,7 @@ const PUBLISHED: readonly PublishedRequest[] = [
       priority: 'high',
       category: 'bug',
       dueAt: '2026-10-21T12:00:00.000Z',
+      archived: false,
     },
     accepts: (body) => validateTaskAmendment(body),
   },
