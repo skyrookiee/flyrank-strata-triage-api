@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 
@@ -23,6 +23,16 @@ function listFiles(directory) {
   return found;
 }
 
+   
+                                                 
+  
+                                                                             
+                                                                         
+   
+function cleanOutput() {
+  rmSync(join(workspaceRoot, 'dist'), { recursive: true, force: true });
+}
+
 function copyMigrations() {
   const source = join(workspaceRoot, 'src');
   const target = join(workspaceRoot, 'dist');
@@ -37,6 +47,7 @@ function copyMigrations() {
   }
 }
 
+cleanOutput();
 run(join(workspaceRoot, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', 'tsconfig.build.json');
 copyMigrations();
 run(join(workspaceRoot, 'tools', 'check-import-graph.mjs'), join(workspaceRoot, 'src'));
