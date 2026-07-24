@@ -49,6 +49,23 @@ describe('the create request', () => {
     expect(creation.status).toBe('open');
     expect(creation.priority).toBeNull();
     expect(creation.category).toBeNull();
+    expect(creation.dueAt).toBeNull();
+  });
+
+  it('accepts the date the task is due and hands it on', () => {
+    const creation = validateTaskCreation({ title: 'Rename the logo', dueAt: '2026-10-21T12:00:00.000Z' });
+
+    expect(creation.dueAt).toBe('2026-10-21T12:00:00.000Z');
+  });
+
+  it('accepts a task with no date it is due', () => {
+    const creation = validateTaskCreation({ title: 'Rename the logo', dueAt: null });
+
+    expect(creation.dueAt).toBeNull();
+  });
+
+  it('refuses a date that is not a moment and names the field', () => {
+    expect(fieldsOf(validateTaskCreation, { title: 'A task', dueAt: 'not-a-moment' })).toEqual(['dueAt']);
   });
 
   it('refuses a payload with no title and names the field', () => {

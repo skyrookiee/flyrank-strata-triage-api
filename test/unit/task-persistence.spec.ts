@@ -143,6 +143,21 @@ describe('the task persistence', () => {
       expect(statement.parameters).toEqual([TASK_ID, OWNER, 'bug']);
     });
 
+    it('writes the date the task is due', () => {
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'dueAt', value: '2026-10-21T12:00:00.000Z' }]);
+
+      expect(statement.sql).toContain('due_at = $3');
+      expect(statement.parameters[2]).toBeInstanceOf(Date);
+      expect((statement.parameters[2] as Date).toISOString()).toBe('2026-10-21T12:00:00.000Z');
+    });
+
+    it('writes a task with no date it is due as a null', () => {
+      const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'dueAt', value: null }]);
+
+      expect(statement.sql).toContain('due_at = $3');
+      expect(statement.parameters).toEqual([TASK_ID, OWNER, null]);
+    });
+
     it('writes a cleared category as a null', () => {
       const statement = buildUpdateStatement(TASK_ID, OWNER, [{ field: 'category', value: null }]);
 

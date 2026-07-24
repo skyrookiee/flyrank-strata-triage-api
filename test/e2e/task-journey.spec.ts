@@ -13,7 +13,17 @@ const UNKNOWN_ID = '1f0c9d2e-3a4b-4c5d-8e9f-0a1b2c3d4e5f';
 const MAXIMUM_BODY_BYTES = 65_536;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const TASK_MEMBERS = ['category', 'createdAt', 'description', 'id', 'priority', 'status', 'title', 'updatedAt'];
+const TASK_MEMBERS = [
+  'category',
+  'createdAt',
+  'description',
+  'dueAt',
+  'id',
+  'priority',
+  'status',
+  'title',
+  'updatedAt',
+];
 const PAGE_MEMBERS = ['items', 'page', 'pageSize', 'total', 'totalPages'];
 
 const ENVELOPE_MEMBERS = ['code', 'details', 'message', 'path', 'requestId', 'statusCode', 'timestamp'];

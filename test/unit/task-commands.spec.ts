@@ -75,6 +75,7 @@ describe('the task commands', () => {
           status: 'open',
           priority: null,
           category: null,
+          dueAt: null,
         }),
       );
 

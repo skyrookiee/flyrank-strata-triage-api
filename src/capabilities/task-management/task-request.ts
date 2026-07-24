@@ -10,7 +10,7 @@ import {
   aNumber,
   aSingleValue,
 } from '../service-runtime/parameters';
-import type { TaskChange } from './domain/task-rules';
+import type { TaskChange, TaskValue } from './domain/task-rules';
 import type { FieldCheck } from './domain/task-rules';
 import { FIELD_RULES, collectProblems, isTaskField, unknownFieldProblem } from './domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from './domain/task-values';
@@ -22,6 +22,7 @@ export interface TaskCreationRequest {
   readonly status: TaskStatus;
   readonly priority: TaskPriority | null;
   readonly category: TaskCategory | null;
+  readonly dueAt: string | null;
 }
 
 const DEFAULT_STATUS: TaskStatus = 'open';
@@ -43,11 +44,13 @@ export function validateTaskCreation(body: unknown): TaskCreationRequest {
     }
   }
 
+  const dueAt = FIELD_RULES.dueAt(body['dueAt'] as TaskValue);
   const checks: FieldCheck<unknown>[] = [
-    FIELD_RULES.title(body['title'] as string | undefined),
-    FIELD_RULES.description(body['description'] as string | null | undefined),
-    FIELD_RULES.priority(body['priority'] as string | null | undefined),
-    FIELD_RULES.category(body['category'] as string | null | undefined),
+    FIELD_RULES.title(body['title'] as TaskValue),
+    FIELD_RULES.description(body['description'] as TaskValue),
+    FIELD_RULES.priority(body['priority'] as TaskValue),
+    FIELD_RULES.category(body['category'] as TaskValue),
+    dueAt,
   ];
 
   if (body['status'] !== undefined) {
@@ -66,6 +69,7 @@ export function validateTaskCreation(body: unknown): TaskCreationRequest {
     status: body['status'] === undefined ? DEFAULT_STATUS : (body['status'] as TaskStatus),
     priority: body['priority'] === undefined ? null : (body['priority'] as TaskPriority | null),
     category: body['category'] === undefined ? null : (body['category'] as TaskCategory | null),
+    dueAt: dueAt.value === null ? null : dueAt.value.toISOString(),
   };
 }
 
@@ -84,7 +88,7 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
       continue;
     }
 
-    const value = body[member] as string | null | undefined;
+    const value = body[member] as TaskValue;
     changes.push({ field: member, value });
     checks.push(FIELD_RULES[member](value));
   }

@@ -3,7 +3,15 @@ import { ValidationFailedError } from '../../service-runtime/errors/service-erro
 import type { Task } from './task';
 import type { TaskStatus } from './task-values';
 import type { FieldCheck } from './task-rules';
-import { checkCategory, checkDescription, checkPriority, checkStatus, checkTitle, collectProblems } from './task-rules';
+import {
+  checkCategory,
+  checkDescription,
+  checkDueAt,
+  checkPriority,
+  checkStatus,
+  checkTitle,
+  collectProblems,
+} from './task-rules';
 
 export interface TaskCreation {
   readonly ownerId: string;
@@ -12,6 +20,7 @@ export interface TaskCreation {
   readonly status?: string | null;
   readonly priority?: string | null;
   readonly category?: string | null;
+  readonly dueAt?: string | null;
   readonly now: Date;
 }
 
@@ -24,8 +33,9 @@ export function createTask(creation: TaskCreation): Task {
       : checkStatus(creation.status);
   const priority = checkPriority(creation.priority);
   const category = checkCategory(creation.category);
+  const dueAt = checkDueAt(creation.dueAt);
 
-  const problems = collectProblems([title, description, status, priority, category]);
+  const problems = collectProblems([title, description, status, priority, category, dueAt]);
 
   if (problems.length > 0) {
     throw new ValidationFailedError(problems);
@@ -39,7 +49,7 @@ export function createTask(creation: TaskCreation): Task {
     status: status.value,
     priority: priority.value,
     category: category.value,
-    dueAt: null,
+    dueAt: dueAt.value,
     completedAt: null,
     archivedAt: null,
     createdAt: creation.now,

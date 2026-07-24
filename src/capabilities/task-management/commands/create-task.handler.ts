@@ -16,6 +16,7 @@ export class CreateTaskHandler implements ICommandHandler<CreateTaskCommand, Tas
       status: command.creation.status,
       priority: command.creation.priority,
       category: command.creation.category,
+      dueAt: command.creation.dueAt,
       now: new Date(),
     });
   }

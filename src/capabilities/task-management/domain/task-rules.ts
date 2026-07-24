@@ -6,8 +6,12 @@ import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from './task-values';
 export const MAXIMUM_TITLE_LENGTH = 200;
 export const MAXIMUM_DESCRIPTION_LENGTH = 4000;
 
-export const TASK_FIELDS = ['title', 'description', 'status', 'priority', 'category'] as const;
+export const TASK_FIELDS = ['title', 'description', 'status', 'priority', 'category', 'dueAt'] as const;
 export type TaskField = (typeof TASK_FIELDS)[number];
+
+export type TaskValue = string | boolean | null | undefined;
+
+export type TaskRule = (value: TaskValue) => FieldCheck<unknown>;
 
 export function isTaskField(member: string): member is TaskField {
   return isOneOf(member, TASK_FIELDS);
@@ -15,7 +19,7 @@ export function isTaskField(member: string): member is TaskField {
 
 export interface TaskChange {
   readonly field: string;
-  readonly value: string | null | undefined;
+  readonly value: TaskValue;
 }
 
 export interface FieldCheck<T> {
@@ -23,7 +27,7 @@ export interface FieldCheck<T> {
   readonly problem: ErrorDetail | null;
 }
 
-export function checkTitle(value: string | null | undefined): FieldCheck<string> {
+export function checkTitle(value: TaskValue): FieldCheck<string> {
   if (typeof value !== 'string') {
     return { value: '', problem: { field: 'title', message: 'must not be blank' } };
   }
@@ -44,7 +48,7 @@ export function checkTitle(value: string | null | undefined): FieldCheck<string>
   return { value: trimmed, problem: null };
 }
 
-export function checkDescription(value: string | null | undefined): FieldCheck<string> {
+export function checkDescription(value: TaskValue): FieldCheck<string> {
   if (value === undefined || value === null) {
     return { value: '', problem: null };
   }
@@ -63,7 +67,7 @@ export function checkDescription(value: string | null | undefined): FieldCheck<s
   return { value, problem: null };
 }
 
-export function checkStatus(value: string | null | undefined): FieldCheck<TaskStatus> {
+export function checkStatus(value: TaskValue): FieldCheck<TaskStatus> {
   if (typeof value === 'string' && isOneOf(value, TASK_STATUSES)) {
     return { value, problem: null };
   }
@@ -74,7 +78,7 @@ export function checkStatus(value: string | null | undefined): FieldCheck<TaskSt
   };
 }
 
-export function checkPriority(value: string | null | undefined): FieldCheck<TaskPriority | null> {
+export function checkPriority(value: TaskValue): FieldCheck<TaskPriority | null> {
   if (value === undefined || value === null) {
     return { value: null, problem: null };
   }
@@ -89,7 +93,7 @@ export function checkPriority(value: string | null | undefined): FieldCheck<Task
   return { value, problem: null };
 }
 
-export function checkCategory(value: string | null | undefined): FieldCheck<TaskCategory | null> {
+export function checkCategory(value: TaskValue): FieldCheck<TaskCategory | null> {
   if (value === undefined || value === null) {
     return { value: null, problem: null };
   }
@@ -104,6 +108,30 @@ export function checkCategory(value: string | null | undefined): FieldCheck<Task
   return { value, problem: null };
 }
 
+   
+                            
+  
+                                                                            
+                                                                    
+   
+export function checkDueAt(value: TaskValue): FieldCheck<Date | null> {
+  if (value === undefined || value === null) {
+    return { value: null, problem: null };
+  }
+
+  if (typeof value !== 'string') {
+    return { value: null, problem: { field: 'dueAt', message: 'must be a moment' } };
+  }
+
+  const moment = new Date(value);
+
+  if (Number.isNaN(moment.getTime())) {
+    return { value: null, problem: { field: 'dueAt', message: 'must be a moment' } };
+  }
+
+  return { value: moment, problem: null };
+}
+
 export function unknownFieldProblem(field: string): ErrorDetail {
   return { field, message: 'is not a field of a task' };
 }
@@ -114,7 +142,8 @@ export const FIELD_RULES = {
   status: checkStatus,
   priority: checkPriority,
   category: checkCategory,
-} as const satisfies Record<TaskField, (value: string | null | undefined) => FieldCheck<unknown>>;
+  dueAt: checkDueAt,
+} as const satisfies Record<TaskField, TaskRule>;
 
 export function collectProblems(checks: readonly FieldCheck<unknown>[]): ErrorDetail[] {
   return checks.flatMap((check) => (check.problem === null ? [] : [check.problem]));

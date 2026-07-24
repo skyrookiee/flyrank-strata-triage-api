@@ -99,6 +99,7 @@ describe('a task field is checked by one rule', () => {
       status: ['', 'archived', 'open', 'in_progress', 'done'],
       priority: [undefined, null, 'urgent', 'low', 'medium', 'high'],
       category: [undefined, null, 'incident', 'bug', 'chore', 'docs', 'ui-polish', 'feature-request'],
+      dueAt: [undefined, null, 'not-a-moment', '2026-10-21T12:00:00.000Z'],
     };
 
     for (const field of TASK_FIELDS) {

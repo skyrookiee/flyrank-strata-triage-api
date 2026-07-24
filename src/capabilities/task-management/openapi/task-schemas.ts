@@ -12,7 +12,7 @@ import { MAXIMUM_WORKFLOW_NAME_LENGTH } from '../domain/workflow-rules';
 
 export const taskSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'title', 'description', 'status', 'priority', 'category', 'createdAt', 'updatedAt'],
+  required: ['id', 'title', 'description', 'status', 'priority', 'category', 'dueAt', 'createdAt', 'updatedAt'],
   properties: {
     id: { type: 'string', example: '8a2f4c71-1d3e-4a6b-9c05-7e1f2b3c4d59' },
     title: { type: 'string', maxLength: MAXIMUM_TITLE_LENGTH, example: 'Checkout returns 500 on empty cart' },
@@ -24,6 +24,7 @@ export const taskSchema: SchemaObject = {
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
+    dueAt: { type: 'string', format: 'date-time', nullable: true },
     createdAt: { type: 'string', format: 'date-time' },
     updatedAt: { type: 'string', format: 'date-time' },
   },
@@ -55,6 +56,7 @@ export const taskCreationSchema: SchemaObject = {
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
+    dueAt: { type: 'string', format: 'date-time', nullable: true },
   },
 };
 
@@ -67,6 +69,7 @@ export const taskAmendmentSchema: SchemaObject = {
     status: { type: 'string', enum: [...TASK_STATUSES] },
     priority: { type: 'string', nullable: true, enum: [...TASK_PRIORITIES] },
     category: { type: 'string', nullable: true, enum: [...TASK_CATEGORIES] },
+    dueAt: { type: 'string', format: 'date-time', nullable: true },
   },
 };
 

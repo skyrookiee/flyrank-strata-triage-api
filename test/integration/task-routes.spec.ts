@@ -405,6 +405,7 @@ describe('the task routes against the database', () => {
         'category',
         'createdAt',
         'description',
+        'dueAt',
         'id',
         'priority',
         'status',

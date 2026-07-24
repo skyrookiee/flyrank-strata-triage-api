@@ -36,6 +36,7 @@ const COLUMN_OF: Record<TaskField, string> = {
   status: 'status',
   priority: 'priority',
   category: 'category',
+  dueAt: 'due_at',
 };
 
 export function buildUpdateStatement(id: string, ownerId: string, changes: readonly TaskChange[]): TaskStatement {

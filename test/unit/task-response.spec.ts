@@ -30,13 +30,14 @@ function aTask(overrides: Partial<Task> = {}): Task {
 }
 
 describe('the task representation', () => {
-  it('carries exactly the eight members the contract names', () => {
+  it('carries exactly the members the contract names', () => {
     const response = toTaskResponse(aTask());
 
     expect(Object.keys(response).sort()).toEqual([
       'category',
       'createdAt',
       'description',
+      'dueAt',
       'id',
       'priority',
       'status',

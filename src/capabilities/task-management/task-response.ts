@@ -9,6 +9,7 @@ export interface TaskResponse {
   readonly status: TaskStatus;
   readonly priority: TaskPriority | null;
   readonly category: TaskCategory | null;
+  readonly dueAt: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -21,6 +22,7 @@ export function toTaskResponse(task: Task): TaskResponse {
     status: task.status,
     priority: task.priority,
     category: task.category,
+    dueAt: task.dueAt === null ? null : task.dueAt.toISOString(),
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
   };
