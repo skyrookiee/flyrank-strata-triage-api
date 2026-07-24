@@ -55,6 +55,9 @@ function aRow(overrides: Partial<TaskRow> = {}): TaskRow {
     status: 'open',
     priority: null,
     category: null,
+    due_at: null,
+    completed_at: null,
+    archived_at: null,
     created_at: T0,
     updated_at: T0,
     ...overrides,
@@ -115,7 +118,9 @@ describe('the task persistence', () => {
     });
 
     it('names the columns the statements read', () => {
-      expect(TASK_COLUMNS).toBe('id, owner_id, title, description, status, priority, category, created_at, updated_at');
+      expect(TASK_COLUMNS).toBe(
+        'id, owner_id, title, description, status, priority, category, due_at, completed_at, archived_at, created_at, updated_at',
+      );
     });
   });
 
@@ -291,15 +296,15 @@ describe('the task persistence', () => {
   });
 
   describe('the repository', () => {
-    it('inserts the six columns the caller supplied and returns the stored row', async () => {
+    it('inserts the columns the caller supplied and returns the stored row', async () => {
       const { repository, dataSource } = aRepository([[aRow()]]);
 
       const task = await repository.insert({ ownerId: OWNER, title: TITLE, now: T0 });
 
       expect(dataSource.statements[0]?.sql).toBe(
-        `INSERT INTO tasks (owner_id, title, description, status, priority, category) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${TASK_COLUMNS}`,
+        `INSERT INTO tasks (owner_id, title, description, status, priority, category, due_at) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${TASK_COLUMNS}`,
       );
-      expect(dataSource.statements[0]?.parameters).toEqual([OWNER, TITLE, '', 'open', null, null]);
+      expect(dataSource.statements[0]?.parameters).toEqual([OWNER, TITLE, '', 'open', null, null, null]);
       expect(task.id).toBe(TASK_ID);
       expect(task.ownerId).toBe(OWNER);
     });

@@ -37,7 +37,7 @@ export class TaskRepository {
   async insert(creation: TaskCreation, manager?: EntityManager): Promise<Task> {
     const task = createTask(creation);
     const values = toValues(task);
-    const statement = `INSERT INTO tasks (owner_id, title, description, status, priority, category) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${TASK_COLUMNS}`;
+    const statement = `INSERT INTO tasks (owner_id, title, description, status, priority, category, due_at) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${TASK_COLUMNS}`;
     const parameters = [
       values.owner_id,
       values.title,
@@ -45,6 +45,7 @@ export class TaskRepository {
       values.status,
       values.priority,
       values.category,
+      values.due_at,
     ];
 
     const rows =

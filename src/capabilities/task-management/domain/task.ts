@@ -8,6 +8,9 @@ export interface Task {
   readonly status: TaskStatus;
   readonly priority: TaskPriority | null;
   readonly category: TaskCategory | null;
+  readonly dueAt: Date | null;
+  readonly completedAt: Date | null;
+  readonly archivedAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }

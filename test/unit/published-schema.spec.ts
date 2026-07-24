@@ -64,6 +64,9 @@ const TASK: Task = {
   status: 'open',
   priority: 'high',
   category: 'bug',
+  dueAt: null,
+  completedAt: null,
+  archivedAt: null,
   createdAt: T0,
   updatedAt: T1,
 };

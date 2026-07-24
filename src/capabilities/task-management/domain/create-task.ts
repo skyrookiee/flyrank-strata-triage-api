@@ -39,6 +39,9 @@ export function createTask(creation: TaskCreation): Task {
     status: status.value,
     priority: priority.value,
     category: category.value,
+    dueAt: null,
+    completedAt: null,
+    archivedAt: null,
     createdAt: creation.now,
     updatedAt: creation.now,
   };

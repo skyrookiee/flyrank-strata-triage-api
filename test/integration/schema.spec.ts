@@ -2,7 +2,20 @@ import { buildTestDataSource, truncateTestDatabase } from '../support/database';
 
 const EXPECTED_COLUMNS: Record<string, string[]> = {
   users: ['id', 'email', 'password_hash', 'created_at', 'updated_at'],
-  tasks: ['id', 'owner_id', 'title', 'description', 'status', 'priority', 'category', 'created_at', 'updated_at'],
+  tasks: [
+    'id',
+    'owner_id',
+    'title',
+    'description',
+    'status',
+    'priority',
+    'category',
+    'created_at',
+    'updated_at',
+    'due_at',
+    'completed_at',
+    'archived_at',
+  ],
   ai_classifications: [
     'id',
     'task_id',
@@ -30,6 +43,8 @@ const EXPECTED_INDEXES = [
   'tasks_owner_status_idx',
   'tasks_owner_category_idx',
   'tasks_owner_priority_idx',
+  'tasks_owner_due_idx',
+  'tasks_owner_open_idx',
   'ai_classifications_task_created_idx',
   'ai_classifications_created_idx',
 ];
@@ -134,7 +149,7 @@ describe('the migrated schema', () => {
     ]);
   });
 
-  it('holds the seven documented indexes', async () => {
+  it('holds the documented indexes', async () => {
     const indexes = await withDataSource(async (dataSource) => {
       const rows = await dataSource.query<{ indexname: string }[]>(
         "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY indexname",
