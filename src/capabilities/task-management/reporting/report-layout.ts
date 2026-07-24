@@ -31,6 +31,7 @@ import {
   COVER_BAND_HEIGHT,
   HEADER_HEIGHT,
   HEADING_GAP,
+  HEADING_RULE_GAP,
   PAGE,
   STYLES,
   TABLE_HEADER_HEIGHT,
@@ -480,6 +481,13 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
           formatWhole(tasks.classified),
           formatShare(percentOf(tasks.classified, tasks.tasks)),
         ]),
+        row([
+          'With a date they are due',
+          formatWhole(tasks.withADueDate),
+          formatShare(percentOf(tasks.withADueDate, tasks.tasks)),
+        ]),
+        row(['Late', formatWhole(tasks.overdue), formatShare(percentOf(tasks.overdue, tasks.tasks))]),
+        row(['Put away', formatWhole(tasks.archived), formatShare(percentOf(tasks.archived, tasks.tasks))]),
       ]),
     });
   }
@@ -673,7 +681,11 @@ function flowItems(items: readonly ReportItem[]): {
 
   for (const item of items) {
     if (item.kind === 'heading') {
-      if (state.y + STYLES.heading.height + HEADING_GAP > CONTENT_BOTTOM) {
+                                                                          
+                                                                             
+                                                                          
+                       
+      if (state.y + HEADING_GAP + STYLES.heading.height + HEADING_RULE_GAP + STYLES.body.height > CONTENT_BOTTOM) {
         startPage();
       }
 
@@ -698,7 +710,7 @@ function flowItems(items: readonly ReportItem[]): {
         color: COLORS.border,
         lineWidth: 0.6,
       });
-      state.y += 8;
+      state.y += HEADING_RULE_GAP;
       continue;
     }
 

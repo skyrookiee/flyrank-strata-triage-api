@@ -113,6 +113,9 @@ describe('the maker of the reports', () => {
           done: 1,
           highPriority: 1,
           classified: 3,
+          withADueDate: 0,
+          overdue: 0,
+          archived: 0,
         },
         runs: {
           runs: 2,

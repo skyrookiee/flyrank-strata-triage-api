@@ -30,6 +30,20 @@ describe('the work the account did in the period', () => {
       [owner, '2026-10-10T10:00:00.000Z'],
     );
 
+    await dataSource.query(
+      `INSERT INTO tasks (owner_id, title, description, status, priority, category, due_at, created_at)
+       VALUES ($1, 'A task that is late', '', 'open', 'low', NULL, $3, $2),
+              ($1, 'A task that is done and was late', '', 'done', 'low', NULL, $3, $2),
+              ($1, 'A task that is put away', '', 'open', 'low', NULL, NULL, $2)`,
+      [owner, '2026-10-10T10:00:00.000Z', '2020-10-10T10:00:00.000Z'],
+    );
+
+    await dataSource.query('UPDATE tasks SET archived_at = $2 WHERE owner_id = $1 AND title = $3', [
+      owner,
+      '2026-10-12T10:00:00.000Z',
+      'A task that is put away',
+    ]);
+
     const workflow = await dataSource.query<{ id: string }[]>(
       `INSERT INTO workflows (owner_id, name, graph) VALUES ($1, 'A workflow', '{"nodes":[]}'::jsonb) RETURNING id`,
       [owner],
@@ -62,12 +76,20 @@ describe('the work the account did in the period', () => {
   it('counts the tasks the account made and where they stand', async () => {
     const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
 
-    expect(aggregate.tasks.tasks).toBe(3);
-    expect(aggregate.tasks.open).toBe(1);
+    expect(aggregate.tasks.tasks).toBe(6);
+    expect(aggregate.tasks.open).toBe(3);
     expect(aggregate.tasks.inProgress).toBe(1);
-    expect(aggregate.tasks.done).toBe(1);
+    expect(aggregate.tasks.done).toBe(2);
     expect(aggregate.tasks.highPriority).toBe(1);
     expect(aggregate.tasks.classified).toBe(2);
+  });
+
+  it('counts the tasks that are late and the tasks that are put away', async () => {
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.tasks.withADueDate).toBe(2);
+    expect(aggregate.tasks.overdue).toBe(1);
+    expect(aggregate.tasks.archived).toBe(1);
   });
 
   it('counts the runs the account made and how they ended', async () => {

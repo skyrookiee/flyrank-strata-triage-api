@@ -17,9 +17,9 @@ export function entries(count: number): readonly ReportEntry[] {
   return Array.from({ length: count }, (_unused, index) => anEntry(index));
 }
 
-export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
+export function aReport(reportEntries: readonly ReportEntry[], kind: ReportData['kind'] = 'usage'): ReportData {
   return {
-    kind: 'usage',
+    kind,
     generatedAt: new Date('2026-10-20T12:00:00.000Z'),
     periodFrom: new Date('2026-09-20T12:00:00.000Z'),
     periodTo: new Date('2026-10-20T12:00:00.000Z'),
@@ -56,6 +56,9 @@ export function aReport(reportEntries: readonly ReportEntry[]): ReportData {
         done: 0,
         highPriority: 0,
         classified: reportEntries.length,
+        withADueDate: 0,
+        overdue: 0,
+        archived: 0,
       },
       runs: {
         runs: 0,

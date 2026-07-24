@@ -104,6 +104,12 @@ function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
     );
   }
 
+  if (metrics.tasks.overdue > 0) {
+    observations.push(
+      `${formatWhole(metrics.tasks.overdue)} task${metrics.tasks.overdue === 1 ? '' : 's'} of the period are late.`,
+    );
+  }
+
   if (metrics.runs.runs > 0) {
     observations.push(
       `${formatWhole(metrics.runs.runs)} workflow run${metrics.runs.runs === 1 ? '' : 's'} were made, of which ${formatWhole(

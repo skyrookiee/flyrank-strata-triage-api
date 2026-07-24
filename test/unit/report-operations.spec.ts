@@ -27,6 +27,9 @@ const AGGREGATE = {
     done: 3,
     highPriority: 2,
     classified: 5,
+    withADueDate: 0,
+    overdue: 0,
+    archived: 0,
   },
   runs: {
     runs: 4,
@@ -69,6 +72,14 @@ function textOf(plan: { readonly pages: readonly LayoutPage[] }): string {
 }
 
 describe('the report of the work of the account', () => {
+  it('holds the tasks that are late and the tasks that are put away', () => {
+    const text = textOf(planReport(aReport('operations')));
+
+    expect(text).toContain('Late');
+    expect(text).toContain('Put away');
+    expect(text).toContain('With a date they are due');
+  });
+
   it('holds the tasks and the runs of the period', () => {
     const text = textOf(planReport(aReport('operations')));
 
@@ -97,7 +108,17 @@ describe('the report of the work of the account', () => {
   it('says when there was no task and no run', () => {
     const empty = {
       ...AGGREGATE,
-      tasks: { tasks: 0, open: 0, inProgress: 0, done: 0, highPriority: 0, classified: 0 },
+      tasks: {
+        tasks: 0,
+        open: 0,
+        inProgress: 0,
+        done: 0,
+        highPriority: 0,
+        classified: 0,
+        withADueDate: 0,
+        overdue: 0,
+        archived: 0,
+      },
       runs: { runs: 0, completed: 0, failed: 0, running: 0, averageDurationMs: 0, p95DurationMs: 0 },
       failingNodes: [],
     };

@@ -121,7 +121,10 @@ tasks_of_the_period AS (
   count(*) FILTER (WHERE status = 'in_progress')::int AS tasks_in_progress,
   count(*) FILTER (WHERE status = 'done')::int AS tasks_done,
   count(*) FILTER (WHERE priority = 'high')::int AS high_priority,
-  count(*) FILTER (WHERE category IS NOT NULL)::int AS classified_tasks
+  count(*) FILTER (WHERE category IS NOT NULL)::int AS classified_tasks,
+  count(*) FILTER (WHERE due_at IS NOT NULL)::int AS tasks_with_a_due_date,
+  count(*) FILTER (WHERE due_at IS NOT NULL AND due_at < now() AND status <> 'done')::int AS overdue_tasks,
+  count(*) FILTER (WHERE archived_at IS NOT NULL)::int AS archived_tasks
   FROM tasks
   WHERE owner_id = $1 AND created_at >= $2 AND created_at < $3
 ),

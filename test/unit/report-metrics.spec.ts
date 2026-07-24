@@ -26,7 +26,17 @@ const AGGREGATE: ReportAggregate = {
     { day: '2026-10-10', attempts: 4, answered: 4, inputTokens: 500, outputTokens: 100 },
     { day: '2026-10-11', attempts: 9, answered: 6, inputTokens: 700, outputTokens: 200 },
   ],
-  tasks: { tasks: 4, open: 2, inProgress: 1, done: 1, highPriority: 1, classified: 3 },
+  tasks: {
+    tasks: 4,
+    open: 2,
+    inProgress: 1,
+    done: 1,
+    highPriority: 1,
+    classified: 3,
+    withADueDate: 3,
+    overdue: 2,
+    archived: 1,
+  },
   runs: { runs: 2, completed: 1, failed: 1, running: 0, averageDurationMs: 1500, p95DurationMs: 2000 },
   failingNodes: [{ nodeId: 'a-node', failures: 2 }],
   topCategories: [
@@ -97,6 +107,9 @@ describe('the metrics of the report', () => {
         done: 1,
         highPriority: 1,
         classified: 3,
+        withADueDate: 0,
+        overdue: 0,
+        archived: 0,
       },
       runs: {
         runs: 2,
@@ -125,6 +138,12 @@ describe('the metrics of the report', () => {
     expect(observations[1]).toContain('Bug was the most classified category');
     expect(observations[2]).toContain('8 of 10 attempts ended in an answer');
     expect(observations[4]).toContain('1.50 s');
+  });
+
+  it('says how many of the tasks are late', () => {
+    const observations = observationsOf({ kind: 'operations' } as never, reportMetrics(AGGREGATE));
+
+    expect(observations.join('\n')).toContain('2 tasks of the period are late.');
   });
 
   it('says the share of the answers that were repaired', () => {

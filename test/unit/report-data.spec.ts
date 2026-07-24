@@ -44,6 +44,9 @@ const ROW: ReportAggregateRow = {
     tasks_done: 1,
     high_priority: 1,
     classified_tasks: 3,
+    tasks_with_a_due_date: 2,
+    overdue_tasks: 1,
+    archived_tasks: 1,
   },
   runs: {
     runs: 2,

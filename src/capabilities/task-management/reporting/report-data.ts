@@ -38,6 +38,9 @@ export interface ReportTaskCounts {
   readonly done: number;
   readonly highPriority: number;
   readonly classified: number;
+  readonly withADueDate: number;
+  readonly overdue: number;
+  readonly archived: number;
 }
 
 export interface ReportRunCounts {
@@ -120,6 +123,9 @@ export interface ReportTaskCountsRow {
   readonly tasks_done: number;
   readonly high_priority: number;
   readonly classified_tasks: number;
+  readonly tasks_with_a_due_date: number;
+  readonly overdue_tasks: number;
+  readonly archived_tasks: number;
 }
 
 export interface ReportRunCountsRow {
@@ -261,6 +267,9 @@ const NO_TASKS: ReportTaskCounts = {
   done: 0,
   highPriority: 0,
   classified: 0,
+  withADueDate: 0,
+  overdue: 0,
+  archived: 0,
 };
 
 const NO_RUNS: ReportRunCounts = {
@@ -284,6 +293,9 @@ function toTaskCounts(row: ReportTaskCountsRow | null | undefined): ReportTaskCo
     done: row.tasks_done,
     highPriority: row.high_priority,
     classified: row.classified_tasks,
+    withADueDate: row.tasks_with_a_due_date,
+    overdue: row.overdue_tasks,
+    archived: row.archived_tasks,
   };
 }
 
