@@ -19,6 +19,8 @@ const HEADER = ENTRY_COLUMNS.map((column) => column.label);
 
 const TABLE_HEADER_ALLOWANCE = 20;
 
+const HEADING_SIZE = 13;
+
 function textsOf(page: LayoutPage): readonly string[] {
   return page.blocks.filter((block): block is LayoutText => block.kind === 'text').map((block) => block.text);
 }
@@ -166,6 +168,27 @@ describe('the report layout', () => {
       .find((candidate) => candidate.header[0] === 'Ref');
 
     expect(table?.y).toBeGreaterThan(CONTENT_TOP);
+  });
+
+  it('never leaves a heading alone at the foot of a page', () => {
+    const offenders: string[] = [];
+
+    for (let count = 1; count <= 60; count += 1) {
+      const plan = planReport(aReport(entries(count)));
+
+      for (const page of bodyPages(plan)) {
+        const texts = page.blocks.filter(
+          (block): block is LayoutText => block.kind === 'text' && block.y > CONTENT_TOP && block.y < CONTENT_BOTTOM,
+        );
+        const last = texts[texts.length - 1];
+
+        if (last !== undefined && last.size === HEADING_SIZE) {
+          offenders.push(`a report of ${count} attempts`);
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
   });
 
   it('names the page on every page of the report', () => {

@@ -49,6 +49,8 @@ export const TABLE_ROW_HEIGHT = 14;
 
 export const HEADING_GAP = 22;
 
+export const HEADING_RULE_GAP = 8;
+
 export const BLOCK_GAP = 10;
 
 export const COLORS = {
