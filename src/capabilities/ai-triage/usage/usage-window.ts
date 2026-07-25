@@ -13,7 +13,7 @@ export interface UsageBounds {
   readonly to?: Date;
 }
 
-const WINDOW_PARAMETERS = ['from', 'to'] as const;
+export const USAGE_WINDOW_PARAMETERS = ['from', 'to'] as const;
 
 const DEFAULT_WINDOW_DAYS = 30;
 
@@ -29,7 +29,7 @@ export function parseUsageWindow(query: unknown): UsageBounds {
   const problems: ErrorDetail[] = [];
 
   for (const name of Object.keys(query)) {
-    if (!isOneOf(name, WINDOW_PARAMETERS)) {
+    if (!isOneOf(name, USAGE_WINDOW_PARAMETERS)) {
       problems.push({ field: name, message: 'is not a supported parameter' });
     }
   }

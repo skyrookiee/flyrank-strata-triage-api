@@ -1,6 +1,8 @@
 import { Body, Controller, Get, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
+import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
+import { JOB_LISTING_PARAMETERS } from './openapi/query-parameters';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { Response } from 'express';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
@@ -33,6 +35,7 @@ export class JobsController implements OnModuleInit {
   }
 
   @ApiOperation({ summary: 'List the work the calling account admitted, newest first.' })
+  @ApiQueryParameters(JOB_LISTING_PARAMETERS)
   @ApiResponses(
     responses({ status: 200, description: 'A page of work.', schema: jobPageSchema }, PROTECTED_ERROR_CODES),
   )

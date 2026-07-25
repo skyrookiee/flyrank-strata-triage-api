@@ -13,7 +13,7 @@ export interface JobListing {
 
 export const JOB_LISTING_PARAMETERS = ['state', 'page', 'pageSize'] as const;
 
-const STATES: readonly JobState[] = ['pending', 'running', 'done', 'failed'];
+export const JOB_STATES: readonly JobState[] = ['pending', 'running', 'done', 'failed'];
 
    
                                         
@@ -39,8 +39,8 @@ export function parseJobListing(query: unknown): JobListing {
   let state: JobState | null = null;
 
   if (stateValue !== undefined) {
-    if (typeof stateValue !== 'string' || !STATES.includes(stateValue as JobState)) {
-      problems.push({ field: 'state', message: `must be one of ${STATES.join(', ')}` });
+    if (typeof stateValue !== 'string' || !JOB_STATES.includes(stateValue as JobState)) {
+      problems.push({ field: 'state', message: `must be one of ${JOB_STATES.join(', ')}` });
     } else {
       state = stateValue as JobState;
     }

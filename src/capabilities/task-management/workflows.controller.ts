@@ -1,6 +1,8 @@
 import { Body, Controller, Get, HttpCode, OnModuleInit, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
+import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
+import { WORKFLOW_LISTING_PARAMETERS } from './openapi/query-parameters';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
 import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
@@ -63,6 +65,7 @@ export class WorkflowsController implements OnModuleInit {
   }
 
   @ApiOperation({ summary: "List the calling account's workflows." })
+  @ApiQueryParameters(WORKFLOW_LISTING_PARAMETERS)
   @ApiResponses(
     responses({ status: 200, description: 'A page of workflows.', schema: workflowPageSchema }, PROTECTED_ERROR_CODES),
   )

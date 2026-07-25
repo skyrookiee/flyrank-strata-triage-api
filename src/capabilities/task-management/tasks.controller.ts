@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
+import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CurrentCaller } from '../service-runtime/caller/current-caller.decorator';
 import type { CallerIdentity } from '../service-runtime/caller/caller-identity';
@@ -24,6 +25,7 @@ import { parseTaskListing, validateTaskAmendment, validateTaskCreation } from '.
 import { toTaskPageResponse, toTaskResponse } from './task-response';
 import type { TaskPageResponse, TaskResponse } from './task-response';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import { TASK_LISTING_PARAMETERS } from './openapi/query-parameters';
 import {
   classificationEnvelopeSchema,
   classificationHistorySchema,
@@ -140,6 +142,7 @@ export class TasksController implements OnModuleInit {
   }
 
   @ApiOperation({ summary: "List the calling account's tasks." })
+  @ApiQueryParameters(TASK_LISTING_PARAMETERS)
   @ApiResponses(
     responses({ status: 200, description: 'A page of tasks.', schema: taskPageSchema }, PROTECTED_ERROR_CODES),
   )

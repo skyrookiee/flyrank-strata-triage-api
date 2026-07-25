@@ -24,6 +24,7 @@ interface Operation {
     readonly required?: boolean;
     readonly content?: Record<string, { readonly schema?: { readonly properties?: Record<string, unknown> } }>;
   };
+  readonly parameters?: readonly { readonly name?: string; readonly description?: string }[];
   readonly responses?: Record<string, unknown>;
 }
 
@@ -110,6 +111,23 @@ describe('the OpenAPI document', () => {
 
     expect(properties.sort()).toEqual(['category', 'description', 'dueAt', 'priority', 'status', 'title']);
     expect(operation?.requestBody?.required).toBe(true);
+  });
+
+  it('names the parameters the listing of the tasks takes, so the filters can be driven from the browser', async () => {
+    const document = await theDocument();
+    const operation = document.paths['/api/v1/tasks']?.['get'];
+    const parameters = (operation?.parameters ?? []).map((parameter) => parameter.name);
+
+    expect(parameters.sort()).toEqual([
+      'archived',
+      'category',
+      'due',
+      'page',
+      'pageSize',
+      'priority',
+      'search',
+      'status',
+    ]);
   });
 
   it('names the refusals a route can answer with', async () => {

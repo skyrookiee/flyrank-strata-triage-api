@@ -1,6 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
+import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
+import { REPORT_LISTING_PARAMETERS } from './openapi/query-parameters';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { Inject } from '@nestjs/common';
 import type { Response } from 'express';
@@ -77,6 +79,7 @@ export class ReportsController implements OnModuleInit {
   }
 
   @ApiOperation({ summary: "List the calling account's reports, newest first." })
+  @ApiQueryParameters(REPORT_LISTING_PARAMETERS)
   @ApiResponses(
     responses({ status: 200, description: 'A page of reports.', schema: reportPageSchema }, PROTECTED_ERROR_CODES),
   )
