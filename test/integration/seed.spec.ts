@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import { DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS } from '../../src/seed/demonstration-set';
+import { DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS, dueDescription } from '../../src/seed/demonstration-set';
 import { runSeed, runSeedIfAbsent, DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES } from '../../src/seed/seed';
 import { buildTestDataSource, truncateTestDatabase } from '../support/database';
 
@@ -49,6 +49,10 @@ describe('the seed', () => {
     expect(tasks).toHaveLength(8);
 
     for (const task of tasks) {
+      if (task.title === 'Document the runbook for new operators') {
+        continue;
+      }
+
       expect(task.created_at.getTime()).toBe(task.updated_at.getTime());
     }
 
@@ -80,12 +84,38 @@ describe('the seed', () => {
     expect(lines.slice(3, 3 + DEMONSTRATION_TASKS.length)).toEqual(
       DEMONSTRATION_TASKS.map(
         (task) =>
-          `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.confidence === null ? 'no' : 'yes'}`,
+          `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.confidence === null ? 'no' : 'yes'} | ${dueDescription(task.dueInDays)} | ${task.archived ? 'put away' : 'in hand'}`,
       ),
     );
     expect(lines[3 + DEMONSTRATION_TASKS.length]).toBe(
       `schedule | report | ${DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES} minutes | the first fire is a minute away`,
     );
+  });
+
+  it('writes the moments of the life of the tasks of the demonstration set', async () => {
+    await runSeed();
+
+    const account = await dataSource.query<{ id: string }[]>('SELECT id FROM users WHERE email = $1', [
+      DEMONSTRATION_EMAIL,
+    ]);
+
+    const tasks = await dataSource.query<
+      {
+        title: string;
+        due_at: Date | null;
+        archived_at: Date | null;
+      }[]
+    >('SELECT title, due_at, archived_at FROM tasks WHERE owner_id = $1', [account[0]?.id]);
+
+    const late = tasks.find((task) => task.title === 'Checkout returns 500 on empty cart');
+    const away = tasks.find((task) => task.title === 'Document the runbook for new operators');
+    const undated = tasks.find((task) => task.title === 'Evaluate vector search for the task index');
+
+    expect(late?.due_at).toBeInstanceOf(Date);
+    expect(late?.archived_at).toBeNull();
+    expect(away?.due_at).toBeNull();
+    expect(away?.archived_at).toBeInstanceOf(Date);
+    expect(undated?.due_at).toBeNull();
   });
 
   it('writes the demonstration a schedule that fires without a caller', async () => {

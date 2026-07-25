@@ -6,8 +6,12 @@ import { UserRepository } from '../capabilities/auth/accounts/user.repository';
 import { PasswordService } from '../capabilities/auth/password/password.service';
 import { TaskRepository } from '../capabilities/task-management/persistence/task.repository';
 import { loadPromptAsset } from '../capabilities/ai-triage/prompt/prompt-asset';
-import type { Task } from '../capabilities/task-management/domain/task';
-import { DEMONSTRATION_DEFAULT_MODEL, DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS } from './demonstration-set';
+import {
+  DEMONSTRATION_DEFAULT_MODEL,
+  DEMONSTRATION_EMAIL,
+  DEMONSTRATION_TASKS,
+  dueDescription,
+} from './demonstration-set';
 
 export const REQUIRED_TABLES = ['users', 'tasks', 'ai_classifications', 'job_schedules'] as const;
 
@@ -23,6 +27,8 @@ export interface SeededTask {
   readonly priority: string;
   readonly category: string;
   readonly classified: boolean;
+  readonly dueInDays: number | null;
+  readonly archived: boolean;
 }
 
 export interface SeedSummary {
@@ -54,25 +60,18 @@ export function generatePassword(): string {
   return password;
 }
 
-async function ownedTasks(tasks: TaskRepository, ownerId: string): Promise<readonly Task[]> {
-  const found: Task[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const listing = await tasks.list(ownerId, {
-      status: null,
-      category: null,
-      priority: null,
-      search: null,
-      page,
-      pageSize: 100,
-    });
-
-    if (listing.items.length === 0) {
-      return found;
-    }
-
-    found.push(...listing.items);
+   
+                                              
+  
+                                                                         
+                                               
+   
+export function dueDate(now: Date, days: number | null): string | null {
+  if (days === null) {
+    return null;
   }
+
+  return new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 }
 
    
@@ -97,9 +96,11 @@ export async function seedDemonstrationSet(dataSource: DataSource, model: string
       ? await users.insert(DEMONSTRATION_EMAIL, hash)
       : await users.replacePasswordHash(existing.id, hash);
 
-  for (const task of await ownedTasks(tasks, account.id)) {
-    await tasks.delete(account.id, task.id);
-  }
+                                                                      
+                                                                            
+                                                                       
+                                  
+  await dataSource.query('DELETE FROM tasks WHERE owner_id = $1', [account.id]);
 
   const now = new Date();
   const promptVersion = loadPromptAsset().version;
@@ -114,10 +115,15 @@ export async function seedDemonstrationSet(dataSource: DataSource, model: string
           status: demonstration.status,
           priority: demonstration.priority,
           category: demonstration.category,
+          dueAt: dueDate(now, demonstration.dueInDays),
           now,
         },
         manager,
       );
+
+      if (demonstration.archived) {
+        await tasks.update(account.id, task.id, [{ field: 'archived', value: true }], manager);
+      }
 
       if (demonstration.confidence === null) {
         continue;
@@ -157,6 +163,8 @@ export async function seedDemonstrationSet(dataSource: DataSource, model: string
       priority: task.priority,
       category: task.category,
       classified: task.confidence !== null,
+      dueInDays: task.dueInDays,
+      archived: task.archived,
     })),
   };
 }
@@ -166,7 +174,7 @@ export function formatSummary(summary: SeedSummary): readonly string[] {
 
   for (const task of summary.tasks) {
     lines.push(
-      `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.classified ? 'yes' : 'no'}`,
+      `${task.title} | ${task.status} | ${task.priority} | ${task.category} | ${task.classified ? 'yes' : 'no'} | ${dueDescription(task.dueInDays)} | ${task.archived ? 'put away' : 'in hand'}`,
     );
   }
 

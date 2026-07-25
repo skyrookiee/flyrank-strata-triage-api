@@ -13,6 +13,27 @@ export interface DemonstrationTask {
   readonly confidence: number | null;
   readonly reason: string | null;
   readonly suggestedLabels: readonly string[] | null;
+                                                                               
+  readonly dueInDays: number | null;
+  readonly archived: boolean;
+}
+
+   
+                                
+  
+                                                                         
+                                               
+   
+export function dueDescription(days: number | null): string {
+  if (days === null) {
+    return 'no date';
+  }
+
+  if (days < 0) {
+    return days === -1 ? '1 day ago' : `${-days} days ago`;
+  }
+
+  return days === 1 ? 'in 1 day' : `in ${days} days`;
 }
 
 export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
@@ -26,6 +47,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: 0.92,
     reason: 'The cart totals endpoint returns null for zero-item carts, which the payment deploy introduced.',
     suggestedLabels: ['payments', 'checkout'],
+    dueInDays: -2,
+    archived: false,
   },
   {
     title: 'Add SSO login with SAML',
@@ -36,6 +59,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: 0.85,
     reason: 'The service has no route that exchanges a signed assertion for a session.',
     suggestedLabels: ['authentication', 'sso'],
+    dueInDays: 5,
+    archived: false,
   },
   {
     title: 'Upgrade the PostgreSQL driver to 4.x',
@@ -46,6 +71,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: 0.78,
     reason: 'The driver is two majors behind and its statements have not been checked against 4.x.',
     suggestedLabels: ['dependencies', 'database'],
+    dueInDays: null,
+    archived: false,
   },
   {
     title: 'Evaluate vector search for the task index',
@@ -57,6 +84,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: null,
     reason: null,
     suggestedLabels: null,
+    dueInDays: null,
+    archived: false,
   },
   {
     title: 'Move the billing service to the new gateway',
@@ -67,6 +96,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: null,
     reason: null,
     suggestedLabels: null,
+    dueInDays: -14,
+    archived: false,
   },
   {
     title: 'Flaky test in the payments suite',
@@ -77,6 +108,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: null,
     reason: null,
     suggestedLabels: null,
+    dueInDays: 1,
+    archived: false,
   },
   {
     title: 'Document the runbook for new operators',
@@ -87,6 +120,8 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: null,
     reason: null,
     suggestedLabels: null,
+    dueInDays: null,
+    archived: true,
   },
   {
     title: 'Investigate slow task listing',
@@ -97,5 +132,7 @@ export const DEMONSTRATION_TASKS: readonly DemonstrationTask[] = [
     confidence: null,
     reason: null,
     suggestedLabels: null,
+    dueInDays: 9,
+    archived: false,
   },
 ];
