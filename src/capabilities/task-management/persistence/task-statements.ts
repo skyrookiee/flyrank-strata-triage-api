@@ -15,6 +15,7 @@ export interface TaskListing {
   readonly category?: TaskCategory | null;
   readonly priority?: TaskPriority | null;
   readonly due?: DueFilter | null;
+  readonly archived?: boolean | null;
   readonly search?: string | null;
   readonly page: number;
   readonly pageSize: number;
@@ -123,6 +124,10 @@ export function buildListingStatements(ownerId: string, listing: TaskListing): T
   if (listing.due !== undefined && listing.due !== null) {
     predicates.push(duePredicate(listing.due));
   }
+
+                                                                              
+                                                                             
+  predicates.push(listing.archived === true ? 'archived_at IS NOT NULL' : 'archived_at IS NULL');
 
   if (listing.search !== undefined && listing.search !== null && listing.search.length > 0) {
     parameters.push(`%${escapeWildcards(listing.search.slice(0, MAXIMUM_SEARCH_LENGTH))}%`);

@@ -197,6 +197,40 @@ describe('the life of a task over HTTP', () => {
     expect((undated.body as PageBody).total).toBe(1);
   });
 
+  it('keeps a task that is put away out of the listing of the tasks in hand', async () => {
+    const credential = await credentialOf('life-hidden@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(TASKS)
+      .set('authorization', credential)
+      .send({ title: 'A task' });
+    const task = created.body as TaskBody;
+
+    await request(application().app.getHttpServer())
+      .patch(`${TASKS}/${task.id}`)
+      .set('authorization', credential)
+      .send({ archived: true });
+
+    const inHand = await request(application().app.getHttpServer()).get(TASKS).set('authorization', credential);
+    const away = await request(application().app.getHttpServer())
+      .get(`${TASKS}?archived=true`)
+      .set('authorization', credential);
+
+    expect((inHand.body as PageBody).total).toBe(0);
+    expect((away.body as PageBody).total).toBe(1);
+  });
+
+  it('refuses a filter that says whether a task is put away and that it does not know', async () => {
+    const credential = await credentialOf('life-bad-archived-filter@example.com');
+
+    const listed = await request(application().app.getHttpServer())
+      .get(`${TASKS}?archived=maybe`)
+      .set('authorization', credential);
+
+    expect(listed.status).toBe(400);
+    expect(fieldsOf(listed.body as ErrorBody)).toEqual(['archived']);
+  });
+
   it('refuses a filter that says when a task is due and that it does not know', async () => {
     const credential = await credentialOf('life-bad-filter@example.com');
 

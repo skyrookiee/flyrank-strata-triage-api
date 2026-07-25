@@ -222,6 +222,7 @@ describe('the listing request', () => {
       category: null,
       priority: null,
       due: null,
+      archived: null,
       search: null,
       page: 1,
       pageSize: 20,
@@ -240,6 +241,16 @@ describe('the listing request', () => {
     expect(parseTaskListing({ due: 'overdue' }).due).toBe('overdue');
     expect(parseTaskListing({ due: 'upcoming' }).due).toBe('upcoming');
     expect(parseTaskListing({ due: 'none' }).due).toBe('none');
+  });
+
+  it('carries the filter that says whether a task is put away', () => {
+    expect(parseTaskListing({ archived: 'true' }).archived).toBe(true);
+    expect(parseTaskListing({ archived: 'false' }).archived).toBe(false);
+  });
+
+  it('refuses a filter that says whether a task is put away and that it does not know', () => {
+    expect(fieldsOf(parseTaskListing, { archived: 'maybe' })).toEqual(['archived']);
+    expect(detailsOf(parseTaskListing, { archived: 'maybe' })[0]?.message).toBe('must be true or false');
   });
 
   it('refuses a filter that says when a task is due and that it does not know', () => {

@@ -300,6 +300,7 @@ describe('the task ownership isolation', () => {
       });
 
       expect(Object.keys(listing).sort()).toEqual([
+        'archived',
         'category',
         'due',
         'page',

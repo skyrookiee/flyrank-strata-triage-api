@@ -159,6 +159,28 @@ function checkArchived(value: TaskValue): FieldCheck<boolean> {
   return { value: false, problem: { field: 'archived', message: 'must be true or false' } };
 }
 
+   
+                              
+  
+                                                                             
+                                                     
+   
+function checkArchivedFilter(value: TaskValue): FieldCheck<boolean | null> {
+  if (value === undefined || value === null) {
+    return { value: null, problem: null };
+  }
+
+  if (value === 'true') {
+    return { value: true, problem: null };
+  }
+
+  if (value === 'false') {
+    return { value: false, problem: null };
+  }
+
+  return { value: null, problem: { field: 'archived', message: 'must be true or false' } };
+}
+
 export const DUE_FILTERS = ['overdue', 'upcoming', 'none'] as const;
 export type DueFilter = (typeof DUE_FILTERS)[number];
 
@@ -199,7 +221,8 @@ export const FIELD_RULES = {
 
 export const LISTING_RULES = {
   due: checkDueFilter,
-} as const satisfies Record<'due', TaskRule>;
+  archived: checkArchivedFilter,
+} as const satisfies Record<'due' | 'archived', TaskRule>;
 
 export const AMENDMENT_RULES = {
   ...FIELD_RULES,

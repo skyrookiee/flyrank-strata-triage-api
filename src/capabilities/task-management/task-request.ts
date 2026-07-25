@@ -114,7 +114,16 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   return changes;
 }
 
-export const LISTING_PARAMETERS = ['status', 'category', 'priority', 'due', 'search', 'page', 'pageSize'] as const;
+export const LISTING_PARAMETERS = [
+  'status',
+  'category',
+  'priority',
+  'due',
+  'archived',
+  'search',
+  'page',
+  'pageSize',
+] as const;
 
 function aFilter<T>(
   query: Record<string, unknown>,
@@ -155,6 +164,7 @@ export function parseTaskListing(query: unknown): TaskListing {
   const category = aFilter(query, 'category', FIELD_RULES.category, problems);
   const priority = aFilter(query, 'priority', FIELD_RULES.priority, problems);
   const due = aFilter(query, 'due', LISTING_RULES.due, problems);
+  const archived = aFilter(query, 'archived', LISTING_RULES.archived, problems);
 
   const searchValue = aSingleValue(query, 'search', problems);
   const search = searchValue === undefined ? null : searchValue;
@@ -166,5 +176,5 @@ export function parseTaskListing(query: unknown): TaskListing {
     throw new ValidationFailedError(problems);
   }
 
-  return { status, category, priority, due, search, page, pageSize };
+  return { status, category, priority, due, archived, search, page, pageSize };
 }

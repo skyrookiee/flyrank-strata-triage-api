@@ -154,6 +154,36 @@ describe('the task persistence', () => {
       expect(statements.page.sql).toContain('due_at >= now()');
     });
 
+    it('reads the tasks that are in hand', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: null,
+        archived: null,
+        search: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('archived_at IS NULL');
+    });
+
+    it('reads the tasks that were put away', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: null,
+        archived: true,
+        search: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('archived_at IS NOT NULL');
+    });
+
     it('reads the tasks with no date they are due', () => {
       const statements = buildListingStatements(OWNER, {
         status: null,
