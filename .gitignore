@@ -12,7 +12,6 @@ dist/
 dist-evaluation/
 dist-measurement/
 dist-live/
-dist-closure/
 dist-rematch/
 coverage/
 tmp/
