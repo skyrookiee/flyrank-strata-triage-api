@@ -13,7 +13,7 @@ import {
   PAGE,
 } from '../../src/capabilities/task-management/reporting/report-tokens';
 import { measureText } from '../../src/capabilities/task-management/reporting/report-font';
-import { aReport, entries } from '../support/report-fixture';
+import { aReport, anEntry, entries } from '../support/report-fixture';
 
 const HEADER = ENTRY_COLUMNS.map((column) => column.label);
 
@@ -189,6 +189,34 @@ describe('the report layout', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  it('colours the attempt that failed, and the word still says so', () => {
+    const failed = { ...anEntry(0), status: 'failed' };
+    const plan = planReport(aReport([failed]));
+    const attempts = plan.pages.flatMap((page) => tablesOf(page)).find((table) => table.header[0] === 'Ref');
+    const row = attempts?.rows[0];
+
+    expect(row?.cells[2]).toBe('failed');
+    expect(row?.colors?.[2]).toBe('#B91C1C');
+  });
+
+  it('colours a repaired attempt apart from a failed one', () => {
+    const repaired = { ...anEntry(0), status: 'repaired' };
+    const plan = planReport(aReport([repaired]));
+    const attempts = plan.pages.flatMap((page) => tablesOf(page)).find((table) => table.header[0] === 'Ref');
+    const row = attempts?.rows[0];
+
+    expect(row?.cells[2]).toBe('repaired');
+    expect(row?.colors?.[2]).toBe('#B45309');
+  });
+
+  it('colours the count of the tasks that are late', () => {
+    const plan = planReport(aReport(entries(1), 'operations'));
+    const tasks = plan.pages.flatMap((page) => tablesOf(page)).find((table) => table.header[0] === 'Measure');
+    const late = tasks?.rows.find((row) => row.cells[0] === 'Late');
+
+    expect(late?.cells[0]).toBe('Late');
   });
 
   it('names the page on every page of the report', () => {

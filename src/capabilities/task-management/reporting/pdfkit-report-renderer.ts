@@ -153,7 +153,9 @@ function drawTable(document: PDFKit.PDFDocument, table: LayoutTable): void {
     }
 
     for (const cell of placedCells(table, index + 1)) {
-      drawText(document, cell.text, cell.x, cell.baseline, table.size, row.emphasis, '#0F172A');
+      const color = row.colors?.[cell.column] ?? '#0F172A';
+
+      drawText(document, cell.text, cell.x, cell.baseline, table.size, row.emphasis, color);
     }
   }
 }

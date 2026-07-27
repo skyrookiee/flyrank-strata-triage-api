@@ -64,6 +64,7 @@ export const COLORS = {
   band: '#0F2A44',
   bandText: '#CBD5E1',
   success: '#15803D',
+  warning: '#B45309',
   danger: '#B91C1C',
   white: '#FFFFFF',
 } as const;

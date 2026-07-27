@@ -103,6 +103,14 @@ export interface LayoutRow {
   readonly cells: readonly string[];
   readonly height: number;
   readonly emphasis: boolean;
+     
+                             
+    
+                                                                        
+                                                                         
+                                      
+     
+  readonly colors?: readonly (string | null)[];
 }
 
 export interface LayoutTable {
@@ -202,6 +210,8 @@ export interface MetricCard {
   readonly label: string;
   readonly value: string;
   readonly caption: string | null;
+                                                                                  
+  readonly color?: string | null;
 }
 
 export interface ChartBar {
@@ -486,7 +496,10 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
           formatWhole(tasks.withADueDate),
           formatShare(percentOf(tasks.withADueDate, tasks.tasks)),
         ]),
-        row(['Late', formatWhole(tasks.overdue), formatShare(percentOf(tasks.overdue, tasks.tasks))]),
+        row(
+          ['Late', formatWhole(tasks.overdue), formatShare(percentOf(tasks.overdue, tasks.tasks))],
+          [null, tasks.overdue > 0 ? COLORS.danger : null, null],
+        ),
         row(['Put away', formatWhole(tasks.archived), formatShare(percentOf(tasks.archived, tasks.tasks))]),
       ]),
     });
@@ -505,7 +518,10 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
       rows: preparedRows(MEASURE_COLUMNS, [
         row(['Runs made', formatWhole(runs.runs), '100%']),
         row(['Completed', formatWhole(runs.completed), formatShare(percentOf(runs.completed, runs.runs))]),
-        row(['Failed', formatWhole(runs.failed), formatShare(percentOf(runs.failed, runs.runs))]),
+        row(
+          ['Failed', formatWhole(runs.failed), formatShare(percentOf(runs.failed, runs.runs))],
+          [null, runs.failed > 0 ? COLORS.danger : null, null],
+        ),
         row(['Still running', formatWhole(runs.running), formatShare(percentOf(runs.running, runs.runs))]),
         row(['Average run', formatDuration(runs.averageDurationMs), '-']),
         row(['95th percentile', formatDuration(runs.p95DurationMs), '-']),
@@ -593,6 +609,24 @@ function closingItems(report: ReportData): readonly ReportItem[] {
   return items;
 }
 
+   
+                                 
+  
+                                                                            
+                                                               
+   
+function answerRateColor(rate: number): string | null {
+  if (rate >= 90) {
+    return COLORS.success;
+  }
+
+  if (rate < 70) {
+    return COLORS.danger;
+  }
+
+  return null;
+}
+
 function summaryCards(report: ReportData, metrics: ReportMetrics): readonly MetricCard[] {
   const { tasks, runs } = report.aggregate;
 
@@ -610,13 +644,23 @@ function summaryCards(report: ReportData, metrics: ReportMetrics): readonly Metr
       { label: 'Attempts', value: formatWhole(metrics.attempts), caption: 'of the model' },
       { label: 'Tasks', value: formatWhole(tasks.tasks), caption: 'made in the period' },
       { label: 'Runs', value: formatWhole(runs.runs), caption: 'of the workflows' },
-      { label: 'Answered', value: formatShare(metrics.successRate), caption: `${formatWhole(metrics.usable)} answers` },
+      {
+        label: 'Answered',
+        value: formatShare(metrics.successRate),
+        caption: `${formatWhole(metrics.usable)} answers`,
+        color: answerRateColor(metrics.successRate),
+      },
     ];
   }
 
   return [
     { label: 'Attempts', value: formatWhole(metrics.attempts), caption: `${formatWhole(metrics.days)} days` },
-    { label: 'Answered', value: formatShare(metrics.successRate), caption: `${formatWhole(metrics.usable)} answers` },
+    {
+      label: 'Answered',
+      value: formatShare(metrics.successRate),
+      caption: `${formatWhole(metrics.usable)} answers`,
+      color: answerRateColor(metrics.successRate),
+    },
     { label: 'Tokens', value: formatWhole(metrics.totalTokens), caption: 'in and out' },
     { label: '95th percentile', value: formatDuration(metrics.p95DurationMs), caption: 'per attempt' },
   ];
@@ -630,8 +674,8 @@ function percentOf(part: number, whole: number): number {
   return (part / whole) * 100;
 }
 
-function row(cells: readonly string[]): LayoutRow {
-  return { cells, height: TABLE_ROW_HEIGHT, emphasis: false };
+function row(cells: readonly string[], colors?: readonly (string | null)[]): LayoutRow {
+  return { cells, height: TABLE_ROW_HEIGHT, emphasis: false, ...(colors === undefined ? {} : { colors }) };
 }
 
 function emphasisRow(cells: readonly string[]): LayoutRow {
@@ -646,21 +690,48 @@ function preparedRows(columns: readonly ReportColumn[], rows: readonly LayoutRow
     const lines = cells.reduce((most, cell) => Math.max(most, cell.split('\n').length), 1);
     const height = Math.max(row.height, lines * TABLE_LINE_HEIGHT + 3);
 
-    return { cells, height, emphasis: row.emphasis };
+    return {
+      cells,
+      height,
+      emphasis: row.emphasis,
+      ...(row.colors === undefined ? {} : { colors: row.colors }),
+    };
   });
 }
 
+   
+                                         
+  
+                                                                              
+                                                                          
+                             
+   
+function statusColor(status: string): string | null {
+  if (status === 'failed') {
+    return COLORS.danger;
+  }
+
+  if (status === 'repaired') {
+    return COLORS.warning;
+  }
+
+  return null;
+}
+
 function entryRow(entry: ReportEntry): LayoutRow {
-  return row([
-    entry.id.slice(0, 8),
-    formatMomentShort(entry.createdAt),
-    entry.status,
-    entry.category ?? 'uncategorised',
-    entry.model,
-    entry.inputTokens === null ? '-' : formatWhole(entry.inputTokens),
-    entry.outputTokens === null ? '-' : formatWhole(entry.outputTokens),
-    entry.durationMs === null ? '-' : formatWhole(entry.durationMs),
-  ]);
+  return row(
+    [
+      entry.id.slice(0, 8),
+      formatMomentShort(entry.createdAt),
+      entry.status,
+      entry.category ?? 'uncategorised',
+      entry.model,
+      entry.inputTokens === null ? '-' : formatWhole(entry.inputTokens),
+      entry.outputTokens === null ? '-' : formatWhole(entry.outputTokens),
+      entry.durationMs === null ? '-' : formatWhole(entry.durationMs),
+    ],
+    [null, null, statusColor(entry.status), null, null, null, null],
+  );
 }
 
 function periodLine(report: ReportData): string {
@@ -921,7 +992,7 @@ function cardBlocks(card: MetricCard, x: number, y: number, width: number): read
       y: baselineOf(y + 28, STYLES.metricValue),
       size: STYLES.metricValue.size,
       bold: STYLES.metricValue.bold,
-      color: STYLES.metricValue.color,
+      color: card.color ?? STYLES.metricValue.color,
     },
   ];
 
