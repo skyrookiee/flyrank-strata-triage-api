@@ -150,7 +150,7 @@ export interface ReportMetadata {
 export const DAY_COLUMNS: readonly ReportColumn[] = [
   { label: 'Day', width: 120, align: 'left' },
   { label: 'Attempts', width: 70, align: 'right' },
-  { label: 'Success', width: 75, align: 'right' },
+  { label: 'Answered', width: 75, align: 'right' },
   { label: 'Tokens in', width: 125, align: 'right' },
   { label: 'Tokens out', width: 125, align: 'right' },
 ];
@@ -164,20 +164,20 @@ export const CATEGORY_COLUMNS: readonly ReportColumn[] = [
 ];
 
 export const ENTRY_COLUMNS: readonly ReportColumn[] = [
-  { label: 'Ref', width: 58, align: 'left' },
-  { label: 'When (UTC)', width: 88, align: 'left' },
-  { label: 'Status', width: 54, align: 'left' },
-  { label: 'Category', width: 84, align: 'left' },
-  { label: 'Model', width: 99, align: 'left' },
-  { label: 'In', width: 42, align: 'right' },
-  { label: 'Out', width: 42, align: 'right' },
-  { label: 'ms', width: 48, align: 'right' },
+  { label: 'Ref', width: 52, align: 'left' },
+  { label: 'When (UTC)', width: 86, align: 'left' },
+  { label: 'Status', width: 46, align: 'left' },
+  { label: 'Category', width: 74, align: 'left' },
+  { label: 'Model', width: 104, align: 'left' },
+  { label: 'Tokens in', width: 48, align: 'right' },
+  { label: 'Tokens out', width: 54, align: 'right' },
+  { label: 'Time (ms)', width: 51, align: 'right' },
 ];
 
 export const MEASURE_COLUMNS: readonly ReportColumn[] = [
   { label: 'Measure', width: 245, align: 'left' },
   { label: 'Count', width: 135, align: 'right' },
-  { label: 'Share', width: 135, align: 'right' },
+  { label: 'Share of the total', width: 135, align: 'right' },
 ];
 
 export const NODE_COLUMNS: readonly ReportColumn[] = [
@@ -322,7 +322,13 @@ export function placedCells(table: LayoutTable, row: number): readonly PlacedCel
 
     for (const [line, text] of lines.entries()) {
       const width = measureText(text, table.size, bold);
-      const x = definition?.align === 'right' ? left + (definition?.width ?? 0) - width : left;
+      const room = (definition?.width ?? 0) - (bold ? CELL_PADDING * 2 : 0);
+      const x =
+        definition?.align === 'right'
+          ? left + (definition?.width ?? 0) - width - (bold ? CELL_PADDING : 0)
+          : left + (bold ? CELL_PADDING : 0);
+
+      void room;
 
       placed.push({ column, text, x, baseline: baseline + line * TABLE_LINE_HEIGHT });
     }

@@ -1,5 +1,9 @@
 import {
+  CATEGORY_COLUMNS,
+  DAY_COLUMNS,
   ENTRY_COLUMNS,
+  MEASURE_COLUMNS,
+  NODE_COLUMNS,
   planReport,
   readableStep,
 } from '../../src/capabilities/task-management/reporting/report-layout';
@@ -221,6 +225,23 @@ describe('the report layout', () => {
     const late = tasks?.rows.find((row) => row.cells[0] === 'Late');
 
     expect(late?.cells[0]).toBe('Late');
+  });
+
+  it('keeps every table inside the margin', () => {
+    for (const columns of [DAY_COLUMNS, CATEGORY_COLUMNS, ENTRY_COLUMNS, MEASURE_COLUMNS, NODE_COLUMNS]) {
+      const width = columns.reduce((total, column) => total + column.width, 0);
+
+      expect(CONTENT_LEFT + width).toBeLessThanOrEqual(CONTENT_RIGHT);
+      expect(CONTENT_LEFT + width).toBeGreaterThan(CONTENT_RIGHT - 1);
+    }
+  });
+
+  it('gives every column a header that fits inside it', () => {
+    for (const columns of [DAY_COLUMNS, CATEGORY_COLUMNS, ENTRY_COLUMNS, MEASURE_COLUMNS, NODE_COLUMNS]) {
+      for (const column of columns) {
+        expect(measureText(column.label, 7.5, true)).toBeLessThanOrEqual(column.width - 8);
+      }
+    }
   });
 
   it('puts the three facts worth remembering on the cover', () => {
