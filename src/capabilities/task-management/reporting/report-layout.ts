@@ -1011,6 +1011,32 @@ function cardBlocks(card: MetricCard, x: number, y: number, width: number): read
   return blocks;
 }
 
+   
+                                             
+  
+                                                                        
+                                                                             
+                                                                       
+                                     
+   
+export function readableStep(peak: number): number {
+  if (peak <= 4) {
+    return 1;
+  }
+
+  const magnitude = 10 ** Math.floor(Math.log10(peak / 4));
+
+  for (const factor of [1, 2, 5]) {
+    const step = factor * magnitude;
+
+    if (peak / step <= 4) {
+      return step;
+    }
+  }
+
+  return 10 * magnitude;
+}
+
 function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock[] {
   const blocks: LayoutBlock[] = [];
   const plotLeft = CONTENT_LEFT + 34;
@@ -1018,10 +1044,37 @@ function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock
   const plotTop = y + 14;
   const plotBottom = y + CHART_HEIGHT - 18;
   const peak = bars.reduce((highest, bar) => Math.max(highest, bar.value), 0);
-  const scale = peak === 0 ? 0 : (plotBottom - plotTop) / peak;
+  const step = readableStep(peak);
+  const top = peak === 0 ? 0 : Math.ceil(peak / step) * step;
+  const scale = top === 0 ? 0 : (plotBottom - plotTop) / top;
   const slot = bars.length === 0 ? 0 : (plotRight - plotLeft) / bars.length;
   const barWidth = Math.max(1, Math.min(16, slot - 2));
   const every = Math.max(1, Math.ceil(bars.length / 10));
+
+  for (let value = step; value <= top; value += step) {
+    const line = plotBottom - value * scale;
+    const label = formatWhole(value);
+
+    blocks.push({
+      kind: 'line',
+      x1: plotLeft,
+      y1: line,
+      x2: plotRight,
+      y2: line,
+      color: COLORS.border,
+      lineWidth: 0.6,
+    });
+
+    blocks.push({
+      kind: 'text',
+      text: label,
+      x: plotLeft - 6 - measureText(label, STYLES.coverMeta.size, false),
+      y: line + 3,
+      size: STYLES.coverMeta.size,
+      bold: false,
+      color: COLORS.faint,
+    });
+  }
 
   blocks.push({
     kind: 'line',
@@ -1043,7 +1096,7 @@ function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock
       y: plotBottom - height,
       width: barWidth,
       height: Math.max(height, 0.5),
-      fill: COLORS.accent,
+      fill: bar.value === peak && peak > 0 ? COLORS.accent : COLORS.accentTint,
       stroke: null,
       lineWidth: 0,
     });
@@ -1061,10 +1114,12 @@ function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock
     }
   }
 
+  const peakLabel = peak === 0 ? 'no attempts' : `peak ${formatWhole(peak)}`;
+
   blocks.push({
     kind: 'text',
-    text: peak === 0 ? 'no attempts' : `peak ${formatWhole(peak)}`,
-    x: CONTENT_LEFT,
+    text: peakLabel,
+    x: plotRight - measureText(peakLabel, STYLES.coverMeta.size, false),
     y: plotTop - 4,
     size: STYLES.coverMeta.size,
     bold: false,

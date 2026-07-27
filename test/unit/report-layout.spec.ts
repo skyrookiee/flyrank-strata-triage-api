@@ -1,4 +1,8 @@
-import { ENTRY_COLUMNS, planReport } from '../../src/capabilities/task-management/reporting/report-layout';
+import {
+  ENTRY_COLUMNS,
+  planReport,
+  readableStep,
+} from '../../src/capabilities/task-management/reporting/report-layout';
 import type {
   LayoutPage,
   LayoutPlan,
@@ -217,6 +221,24 @@ describe('the report layout', () => {
     const late = tasks?.rows.find((row) => row.cells[0] === 'Late');
 
     expect(late?.cells[0]).toBe('Late');
+  });
+
+  it('draws the scale of the activity chart', () => {
+    const plan = planReport(aReport(entries(3)));
+    const page = firstPage(plan);
+    const labels = textsOf(page).filter((text) => /^(0|10|20|30|40)$/.test(text));
+
+    expect(labels.length).toBeGreaterThan(0);
+  });
+
+  it('steps the scale in numbers a reader can count in', () => {
+    expect(readableStep(0)).toBe(1);
+    expect(readableStep(3)).toBe(1);
+    expect(readableStep(5)).toBe(2);
+    expect(readableStep(24)).toBe(10);
+    expect(readableStep(35)).toBe(10);
+    expect(readableStep(140)).toBe(50);
+    expect(readableStep(1400)).toBe(500);
   });
 
   it('names the page on every page of the report', () => {
