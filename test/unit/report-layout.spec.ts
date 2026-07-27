@@ -227,6 +227,22 @@ describe('the report layout', () => {
     expect(late?.cells[0]).toBe('Late');
   });
 
+  it('never leaves a table header alone at the foot of a page', () => {
+    for (let count = 1; count <= 60; count += 1) {
+      const plan = planReport(aReport(entries(count)));
+
+      for (const page of plan.pages) {
+        const last = page.blocks[page.blocks.length - 1];
+
+        if (last === undefined || last.kind !== 'table') {
+          continue;
+        }
+
+        expect(last.rows.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('keeps every table inside the margin', () => {
     for (const columns of [DAY_COLUMNS, CATEGORY_COLUMNS, ENTRY_COLUMNS, MEASURE_COLUMNS, NODE_COLUMNS]) {
       const width = columns.reduce((total, column) => total + column.width, 0);
