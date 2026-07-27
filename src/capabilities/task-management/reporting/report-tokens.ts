@@ -58,7 +58,6 @@ export const COLORS = {
   muted: '#64748B',
   faint: '#94A3B8',
   accent: '#2563EB',
-  accentSoft: '#DBEAFE',
   surface: '#F8FAFC',
   headerFill: '#EEF3F9',
   border: '#E2E8F0',
