@@ -31,6 +31,20 @@ export interface ReportMetrics {
   readonly days: number;
   readonly tasks: ReportAggregate['tasks'];
   readonly runs: ReportAggregate['runs'];
+  readonly comparison: ReportComparison;
+}
+
+   
+                                                     
+  
+                                                                         
+                                                                        
+                      
+   
+export interface ReportComparison {
+  readonly previousAttempts: number;
+  readonly attemptChange: number | null;
+  readonly empty: boolean;
 }
 
    
@@ -41,7 +55,7 @@ export interface ReportMetrics {
                                                   
    
 export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
-  const { totals, breakdown, topCategories, entries } = aggregate;
+  const { totals, previous, breakdown, topCategories, entries } = aggregate;
   const attempts = totals.attempts;
   const usable = totals.succeeded + totals.repaired;
 
@@ -62,7 +76,26 @@ export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
     days: breakdown.length,
     tasks: aggregate.tasks,
     runs: aggregate.runs,
+    comparison: {
+      previousAttempts: previous.attempts,
+      attemptChange: change(attempts, previous.attempts),
+      empty: previous.attempts === 0,
+    },
   };
+}
+
+   
+                                          
+  
+                                                                         
+                                             
+   
+function change(current: number, previous: number): number | null {
+  if (previous === 0) {
+    return null;
+  }
+
+  return ((current - previous) / previous) * 100;
 }
 
    
@@ -87,6 +120,30 @@ export function observationsOf(report: ReportData, metrics: ReportMetrics): read
   }
 
   return observations;
+}
+
+   
+                                                     
+  
+                                                                      
+                                                            
+   
+function comparisonOf(metrics: ReportMetrics): string | null {
+  const change = metrics.comparison.attemptChange;
+
+  if (change === null) {
+    return null;
+  }
+
+  const rounded = Math.round(Math.abs(change));
+
+  if (rounded === 0) {
+    return null;
+  }
+
+  const direction = change > 0 ? 'more' : 'fewer';
+
+  return `The period held ${rounded}% ${direction} attempts than the period before.`;
 }
 
 function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
@@ -122,11 +179,17 @@ function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
 }
 
 function observationsOfTheModel(metrics: ReportMetrics): readonly string[] {
+  const observations: string[] = [];
+
+  const comparison = comparisonOf(metrics);
+
+  if (comparison !== null) {
+    observations.push(comparison);
+  }
+
   if (metrics.attempts === 0) {
     return ['No classification attempts were recorded in this period.'];
   }
-
-  const observations: string[] = [];
 
   if (metrics.busiestDay !== null) {
     observations.push(

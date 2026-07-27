@@ -22,6 +22,20 @@ const AGGREGATE: ReportAggregate = {
     outputTokensPerThousand: 30,
     totalTokensPerThousand: 150,
   },
+  previous: {
+    attempts: 10,
+    succeeded: 7,
+    repaired: 1,
+    failed: 2,
+    inputTokens: 1200,
+    outputTokens: 300,
+    avgDurationMs: 1500,
+    p95DurationMs: 2400,
+    repairRate: 0.13,
+    inputTokensPerThousand: 120,
+    outputTokensPerThousand: 30,
+    totalTokensPerThousand: 150,
+  },
   breakdown: [
     { day: '2026-10-10', attempts: 4, answered: 4, inputTokens: 500, outputTokens: 100 },
     { day: '2026-10-11', attempts: 9, answered: 6, inputTokens: 700, outputTokens: 200 },
@@ -138,6 +152,28 @@ describe('the metrics of the report', () => {
     expect(observations[1]).toContain('Bug was the most classified category');
     expect(observations[2]).toContain('8 of 10 attempts ended in an answer');
     expect(observations[4]).toContain('1.50 s');
+  });
+
+  it('compares the period with the window before it', () => {
+    const metrics = reportMetrics({ ...AGGREGATE, previous: { ...AGGREGATE.totals, attempts: 8 } });
+
+    expect(metrics.comparison.previousAttempts).toBe(8);
+    expect(metrics.comparison.attemptChange).toBeCloseTo(25);
+    expect(metrics.comparison.empty).toBe(false);
+  });
+
+  it('has no share to compare with when the window before held nothing', () => {
+    const metrics = reportMetrics({ ...AGGREGATE, previous: { ...AGGREGATE.totals, attempts: 0 } });
+
+    expect(metrics.comparison.attemptChange).toBeNull();
+    expect(metrics.comparison.empty).toBe(true);
+  });
+
+  it('says the period held fewer attempts than the period before', () => {
+    const metrics = reportMetrics({ ...AGGREGATE, previous: { ...AGGREGATE.totals, attempts: 20 } });
+    const observations = observationsOf({ kind: 'usage' } as never, metrics);
+
+    expect(observations.join('\n')).toContain('The period held 50% fewer attempts than the period before.');
   });
 
   it('says how many of the tasks are late', () => {

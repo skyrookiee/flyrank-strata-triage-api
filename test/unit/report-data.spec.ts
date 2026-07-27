@@ -16,6 +16,16 @@ const ROW: ReportAggregateRow = {
     avg_duration_ms: 150,
     p95_duration_ms: 400,
   },
+  previous: {
+    attempts: 6,
+    succeeded: 3,
+    repaired: 2,
+    failed: 1,
+    input_tokens: 1200,
+    output_tokens: 300,
+    avg_duration_ms: 150,
+    p95_duration_ms: 400,
+  },
   breakdown: [
     { day: '2026-10-10', attempts: 4, answered: 3, input_tokens: 900, output_tokens: 200 },
     { day: '2026-10-11', attempts: 2, answered: 2, input_tokens: 300, output_tokens: 100 },
@@ -143,6 +153,16 @@ describe('the report data', () => {
   it('reports an account with no attempt as empty lists and zeroed totals', () => {
     const aggregate = toReportAggregate({
       totals: {
+        attempts: 0,
+        succeeded: 0,
+        repaired: 0,
+        failed: 0,
+        input_tokens: 0,
+        output_tokens: 0,
+        avg_duration_ms: 0,
+        p95_duration_ms: 0,
+      },
+      previous: {
         attempts: 0,
         succeeded: 0,
         repaired: 0,

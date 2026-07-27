@@ -223,6 +223,29 @@ describe('the report layout', () => {
     expect(late?.cells[0]).toBe('Late');
   });
 
+  it('carries the comparison with the period before on the card', () => {
+    const report = aReport(entries(3));
+    const plan = planReport(report);
+    const page = bodyPages(plan)[0];
+
+    expect(textsOf(page ?? firstPage(plan)).join('\n')).toContain('the same as before');
+  });
+
+  it('says how much fewer the period held than the period before', () => {
+    const report = aReport(entries(3));
+    const fewer = {
+      ...report,
+      aggregate: {
+        ...report.aggregate,
+        previous: { ...report.aggregate.previous, attempts: report.aggregate.totals.attempts * 2 },
+      },
+    };
+    const plan = planReport(fewer);
+    const page = bodyPages(plan)[0];
+
+    expect(textsOf(page ?? firstPage(plan)).join('\n')).toContain('50% fewer than before');
+  });
+
   it('draws the scale of the activity chart', () => {
     const plan = planReport(aReport(entries(3)));
     const page = firstPage(plan);

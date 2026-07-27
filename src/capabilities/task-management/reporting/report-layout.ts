@@ -212,6 +212,7 @@ export interface MetricCard {
   readonly caption: string | null;
                                                                                   
   readonly color?: string | null;
+  readonly delta?: string | null;
 }
 
 export interface ChartBar {
@@ -627,6 +628,29 @@ function answerRateColor(rate: number): string | null {
   return null;
 }
 
+   
+                                                                
+  
+                                                                          
+                                                                        
+   
+function attemptDelta(metrics: ReportMetrics): string | null {
+  const change = metrics.comparison.attemptChange;
+
+  if (change === null) {
+    return metrics.comparison.empty ? 'nothing before' : null;
+  }
+
+  const rounded = Math.round(Math.abs(change));
+  const direction = change > 0 ? 'more' : 'fewer';
+
+  if (rounded === 0) {
+    return 'the same as before';
+  }
+
+  return `${rounded}% ${direction} than before`;
+}
+
 function summaryCards(report: ReportData, metrics: ReportMetrics): readonly MetricCard[] {
   const { tasks, runs } = report.aggregate;
 
@@ -654,7 +678,12 @@ function summaryCards(report: ReportData, metrics: ReportMetrics): readonly Metr
   }
 
   return [
-    { label: 'Attempts', value: formatWhole(metrics.attempts), caption: `${formatWhole(metrics.days)} days` },
+    {
+      label: 'Attempts',
+      value: formatWhole(metrics.attempts),
+      caption: `${formatWhole(metrics.days)} days`,
+      delta: attemptDelta(metrics),
+    },
     {
       label: 'Answered',
       value: formatShare(metrics.successRate),
@@ -995,6 +1024,18 @@ function cardBlocks(card: MetricCard, x: number, y: number, width: number): read
       color: card.color ?? STYLES.metricValue.color,
     },
   ];
+
+  if (card.delta !== undefined && card.delta !== null) {
+    blocks.push({
+      kind: 'text',
+      text: card.delta,
+      x: x + 12,
+      y: y + CARD_HEIGHT - 24,
+      size: STYLES.coverMeta.size,
+      bold: false,
+      color: COLORS.muted,
+    });
+  }
 
   if (card.caption !== null) {
     blocks.push({

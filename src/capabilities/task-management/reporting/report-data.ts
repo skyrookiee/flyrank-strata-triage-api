@@ -59,6 +59,7 @@ export interface ReportFailingNode {
 
 export interface ReportAggregate {
   readonly totals: UsageTotals;
+  readonly previous: UsageTotals;
   readonly breakdown: readonly ReportDay[];
   readonly topCategories: readonly ReportCategory[];
   readonly entries: readonly ReportEntry[];
@@ -144,6 +145,7 @@ export interface ReportFailingNodeRow {
 
 export interface ReportAggregateRow {
   readonly totals: ReportTotalsRow;
+  readonly previous: ReportTotalsRow | null;
   readonly breakdown: readonly ReportDayRow[];
   readonly top_categories: readonly ReportCategoryRow[];
   readonly entries: readonly ReportEntryRow[];
@@ -156,6 +158,7 @@ export interface ReportAggregateRow {
 export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
   return {
     totals: toUsageTotals(toUsageCounts(row.totals)),
+    previous: toUsageTotals(toUsageCounts(row.previous ?? row.totals)),
     breakdown: row.breakdown.map((day) => ({
       day: day.day,
       attempts: day.attempts,

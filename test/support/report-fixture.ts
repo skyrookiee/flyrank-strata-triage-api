@@ -40,6 +40,20 @@ export function aReport(reportEntries: readonly ReportEntry[], kind: ReportData[
         outputTokensPerThousand: 0,
         totalTokensPerThousand: 0,
       },
+      previous: {
+        attempts: reportEntries.length,
+        succeeded: reportEntries.length,
+        repaired: 0,
+        failed: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        avgDurationMs: 0,
+        p95DurationMs: 0,
+        repairRate: 0,
+        inputTokensPerThousand: 0,
+        outputTokensPerThousand: 0,
+        totalTokensPerThousand: 0,
+      },
       breakdown: [
         {
           day: '2026-10-20',

@@ -35,7 +35,7 @@ export const CONTENT_BOTTOM = 780;
                                                                            
 export const HEADER_HEIGHT = 44;
 
-export const CARD_HEIGHT = 66;
+export const CARD_HEIGHT = 82;
 
 export const CARD_GAP = 8;
 

@@ -197,6 +197,31 @@ describe('the report aggregate', () => {
     expect(aggregate.entries).toHaveLength(1);
   });
 
+  it('counts the window before the period as well', async () => {
+    const owner = await anAccount('report-previous@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-09-20T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-09-25T10:00:00.000Z' });
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.totals.attempts).toBe(1);
+    expect(aggregate.previous.attempts).toBe(2);
+  });
+
+  it('counts no window before when there was none', async () => {
+    const owner = await anAccount('report-no-previous@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, { status: 'success', createdAt: '2026-10-10T10:00:00.000Z' });
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.previous.attempts).toBe(0);
+  });
+
   it('reports an account with no attempt as zeroed totals and empty lists', async () => {
     const owner = await anAccount('report-empty@example.com');
 
