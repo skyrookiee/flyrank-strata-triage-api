@@ -1170,6 +1170,35 @@ function chartBlocks(bars: readonly ChartBar[], y: number): readonly LayoutBlock
   return blocks;
 }
 
+   
+                                            
+  
+                                                                            
+                                                                              
+                                           
+   
+function coverFacts(report: ReportData, metrics: ReportMetrics): string | null {
+  if (report.kind === 'operations') {
+    const facts = [`${formatWhole(metrics.tasks.tasks)} tasks`, `${formatWhole(metrics.runs.runs)} runs`];
+
+    if (metrics.tasks.overdue > 0) {
+      facts.push(`${formatWhole(metrics.tasks.overdue)} late`);
+    }
+
+    return facts.join(' · ');
+  }
+
+  if (metrics.attempts === 0) {
+    return null;
+  }
+
+  return [
+    `${formatWhole(metrics.attempts)} attempts`,
+    `${formatShare(metrics.successRate)} answered`,
+    `${formatWhole(metrics.totalTokens)} tokens`,
+  ].join(' · ');
+}
+
 function coverPage(
   report: ReportData,
   metrics: ReportMetrics,
@@ -1218,6 +1247,20 @@ function coverPage(
     bold: STYLES.coverSubtitle.bold,
     color: STYLES.coverSubtitle.color,
   });
+
+  const facts = coverFacts(report, metrics);
+
+  if (facts !== null) {
+    blocks.push({
+      kind: 'text',
+      text: facts,
+      x: CONTENT_LEFT,
+      y: baselineOf(134, STYLES.coverSubtitle),
+      size: STYLES.coverSubtitle.size,
+      bold: STYLES.coverSubtitle.bold,
+      color: STYLES.coverSubtitle.color,
+    });
+  }
 
   const cardWidth = (CONTENT_WIDTH - 3 * CARD_GAP) / 4;
 

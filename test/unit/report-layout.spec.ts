@@ -223,6 +223,15 @@ describe('the report layout', () => {
     expect(late?.cells[0]).toBe('Late');
   });
 
+  it('puts the three facts worth remembering on the cover', () => {
+    const plan = planReport(aReport(entries(3)));
+    const text = textsOf(firstPage(plan)).join('\n');
+
+    expect(text).toContain('3 attempts');
+    expect(text).toContain('answered');
+    expect(text).toContain('tokens');
+  });
+
   it('carries the comparison with the period before on the card', () => {
     const report = aReport(entries(3));
     const plan = planReport(report);
