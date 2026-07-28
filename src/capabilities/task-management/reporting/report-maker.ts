@@ -56,8 +56,8 @@ export class ReportMaker {
     };
   }
 
-  async draw(data: ReportData): Promise<DrawnDocument> {
-    const id = randomUUID();
+  async draw(data: ReportData, knownId?: string): Promise<DrawnDocument> {
+    const id = knownId ?? randomUUID();
     const startedAt = Date.now();
     const document = await this.renderer.render({ ...data, reportId: id });
     const filePath = await this.files.write(id, document);
@@ -112,6 +112,35 @@ export class ReportMaker {
     });
 
     return registration.report;
+  }
+
+     
+                                                                     
+    
+                                                                        
+                                                                            
+     
+  async admittedStored(ownerId: string, reportId: string): Promise<StoredReport | null> {
+    const report = await this.reports.findById(ownerId, reportId);
+
+    if (report === null) {
+      return null;
+    }
+
+    const now = new Date();
+    const row = await this.aggregates.aggregate(ownerId, report.periodFrom, report.periodTo);
+
+    return {
+      kind: report.kind,
+      row,
+      generatedAt: now.toISOString(),
+      periodFrom: report.periodFrom.toISOString(),
+      periodTo: report.periodTo.toISOString(),
+    };
+  }
+
+  async complete(reportId: string, drawn: DrawnDocument): Promise<void> {
+    await this.reports.markReady(reportId, drawn.filePath, drawn.byteSize);
   }
 
   async record(ownerId: string, kind: ReportKind, forced: boolean, drawn: DrawnDocument): Promise<ReportRegistration> {

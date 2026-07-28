@@ -89,6 +89,19 @@ export class ReportRepository {
     return rows.map(toReport);
   }
 
+     
+                                                 
+    
+                                                                          
+                                                                            
+     
+  async markReady(id: string, filePath: string, byteSize: number): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE reports SET state = 'ready', failure_reason = NULL, file_path = $2, byte_size = $3 WHERE id = $1`,
+      [id, filePath, byteSize],
+    );
+  }
+
   async markExpired(id: string): Promise<void> {
     await this.dataSource.query(`UPDATE reports SET state = 'expired' WHERE id = $1`, [id]);
   }

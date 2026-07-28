@@ -1,4 +1,5 @@
 import type { Job, JobName, JobPayload, JobResult, JobState, JobStep } from './job';
+import { isReportKind } from '../reporting/report-kind';
 
 export const JOB_COLUMNS = [
   'id',
@@ -88,9 +89,15 @@ function toPayload(value: unknown): JobPayload {
     return { kind: 'usage', force: false };
   }
 
-  const payload = value as { force?: unknown };
+  const payload = value as { kind?: unknown; force?: unknown; reportId?: unknown };
+  const kind = typeof payload.kind === 'string' && isReportKind(payload.kind) ? payload.kind : 'usage';
+  const reportId = typeof payload.reportId === 'string' ? payload.reportId : undefined;
 
-  return { kind: 'usage', force: payload.force === true };
+  return {
+    kind,
+    force: payload.force === true,
+    ...(reportId === undefined ? {} : { reportId }),
+  };
 }
 
 function toResult(value: unknown): JobResult | null {

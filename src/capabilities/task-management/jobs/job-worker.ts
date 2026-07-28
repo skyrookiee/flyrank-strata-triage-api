@@ -192,6 +192,12 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async runReportJob(job: Job): Promise<JobResult> {
+    const admitted = job.payload.reportId;
+
+    if (admitted !== undefined) {
+      return this.runAdmittedReportJob(job, admitted);
+    }
+
     const period = resolveReportPeriod({ from: null, to: null, days: null }, new Date());
 
     const stored = await this.step(job, 1, 'read', fromStoredReport, async () => {
@@ -206,6 +212,37 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       const registration = await this.maker.record(job.ownerId, job.payload.kind, job.payload.force, drawn);
 
       return registration.report.id;
+    });
+
+    return { reportId };
+  }
+
+     
+                                           
+    
+                                                                          
+                                                                           
+                      
+     
+  private async runAdmittedReportJob(job: Job, reportId: string): Promise<JobResult> {
+    const stored = await this.step(job, 1, 'read', fromStoredReport, async () => {
+      const admitted = await this.maker.admittedStored(job.ownerId, reportId);
+
+      if (admitted === null) {
+        throw new Error(`the report ${reportId} that the job was asked to draw is gone`);
+      }
+
+      return admitted;
+    });
+
+    const drawn = await this.step(job, 2, 'draw', toDrawnDocument, async () => {
+      return this.maker.draw(toReportData(stored), reportId);
+    });
+
+    await this.step(job, 3, 'record', toReportId, async () => {
+      await this.maker.complete(reportId, drawn);
+
+      return reportId;
     });
 
     return { reportId };
