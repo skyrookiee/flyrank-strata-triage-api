@@ -11,13 +11,15 @@ export interface ReportRequest {
   readonly force: boolean;
   readonly kind: ReportKind;
   readonly period: ReportPeriodRequest;
+                                                                                  
+  readonly later: boolean;
 }
 
-export const REPORT_MEMBERS = ['force', 'kind', ...REPORT_PERIOD_MEMBERS] as const;
+export const REPORT_MEMBERS = ['force', 'kind', 'later', ...REPORT_PERIOD_MEMBERS] as const;
 
 export function validateReportRequest(body: unknown): ReportRequest {
   if (body === undefined || body === null) {
-    return { force: false, kind: 'usage', period: { from: null, to: null, days: null } };
+    return { force: false, kind: 'usage', period: { from: null, to: null, days: null }, later: false };
   }
 
   if (!isPlainObject(body)) {
@@ -38,6 +40,12 @@ export function validateReportRequest(body: unknown): ReportRequest {
     problems.push({ field: 'force', message: 'must be true or false' });
   }
 
+  const later = body['later'];
+
+  if (later !== undefined && typeof later !== 'boolean') {
+    problems.push({ field: 'later', message: 'must be true or false' });
+  }
+
   const kindValue = body['kind'];
   let kind: ReportKind = 'usage';
 
@@ -53,5 +61,5 @@ export function validateReportRequest(body: unknown): ReportRequest {
     throw new ValidationFailedError(problems);
   }
 
-  return { force: force === true, kind, period: parseReportPeriod(body) };
+  return { force: force === true, kind, period: parseReportPeriod(body), later: later === true };
 }

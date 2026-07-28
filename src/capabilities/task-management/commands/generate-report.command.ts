@@ -6,6 +6,7 @@ import type { ReportPeriodRequest } from '../reporting/report-period';
 export interface GenerateReportResult {
   readonly report: Report;
   readonly created: boolean;
+  readonly pending: boolean;
 }
 
 export class GenerateReportCommand extends Command<GenerateReportResult> {
@@ -14,6 +15,7 @@ export class GenerateReportCommand extends Command<GenerateReportResult> {
     public readonly force: boolean,
     public readonly kind: ReportKind = 'usage',
     public readonly period: ReportPeriodRequest = { from: null, to: null, days: null },
+    public readonly later: boolean = false,
   ) {
     super();
   }

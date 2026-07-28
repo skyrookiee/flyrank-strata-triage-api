@@ -327,6 +327,11 @@ export const reportRequestSchema: SchemaObject = {
   type: 'object',
   properties: {
     force: { type: 'boolean', description: 'Whether a report that already exists is written again.' },
+    later: {
+      type: 'boolean',
+      description:
+        'Whether the report is drawn by the worker. The answer comes at once, and the report is ready when it is drawn.',
+    },
     kind: {
       type: 'string',
       enum: ['usage', 'operations', 'combined'],

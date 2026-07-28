@@ -15,14 +15,47 @@ describe('the report request', () => {
   }
 
   it('asks for the report of the thirty days when the body is empty', () => {
-    expect(validateReportRequest(undefined)).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
-    expect(validateReportRequest(null)).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
-    expect(validateReportRequest({})).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
+    expect(validateReportRequest(undefined)).toEqual({
+      force: false,
+      kind: 'usage',
+      period: NO_PERIOD,
+      later: false,
+    });
+    expect(validateReportRequest(null)).toEqual({
+      force: false,
+      kind: 'usage',
+      period: NO_PERIOD,
+      later: false,
+    });
+    expect(validateReportRequest({})).toEqual({
+      force: false,
+      kind: 'usage',
+      period: NO_PERIOD,
+      later: false,
+    });
   });
 
   it('accepts a request that forces a new report', () => {
-    expect(validateReportRequest({ force: true })).toEqual({ force: true, kind: 'usage', period: NO_PERIOD });
-    expect(validateReportRequest({ force: false })).toEqual({ force: false, kind: 'usage', period: NO_PERIOD });
+    expect(validateReportRequest({ force: true })).toEqual({
+      force: true,
+      kind: 'usage',
+      period: NO_PERIOD,
+      later: false,
+    });
+    expect(validateReportRequest({ force: false })).toEqual({
+      force: false,
+      kind: 'usage',
+      period: NO_PERIOD,
+      later: false,
+    });
+  });
+
+  it('accepts the wish that the report is drawn later', () => {
+    expect(validateReportRequest({ later: true }).later).toBe(true);
+  });
+
+  it('refuses a wish that is not a wish', () => {
+    expect(() => validateReportRequest({ later: 'yes' })).toThrow(ValidationFailedError);
   });
 
   it('accepts the kind of report the caller names', () => {

@@ -7,6 +7,7 @@ export type JobName = 'report';
 export interface JobPayload {
   readonly kind: ReportKind;
   readonly force: boolean;
+  readonly reportId?: string;
 }
 
 export interface JobResult {

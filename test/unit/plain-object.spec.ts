@@ -125,11 +125,13 @@ describe('the plain object is one rule', () => {
       force: false,
       kind: 'usage',
       period: { from: null, to: null, days: null },
+      later: false,
     });
     expect(validateReportRequest(null)).toEqual({
       force: false,
       kind: 'usage',
       period: { from: null, to: null, days: null },
+      later: false,
     });
   });
 

@@ -81,6 +81,39 @@ export class ReportMaker {
     };
   }
 
+     
+                                                     
+    
+                                                                          
+                                                                             
+                                                                    
+     
+  async admit(ownerId: string, kind: ReportKind, forced: boolean, data: ReportData): Promise<Report> {
+    const id = randomUUID();
+    const createdAt = new Date(data.generatedAt);
+    const periodFrom = new Date(data.periodFrom);
+    const periodTo = new Date(data.periodTo);
+
+    const registration = await this.reports.record({
+      id,
+      ownerId,
+      kind,
+      day: data.generatedAt.toISOString().slice(0, 10),
+      periodFrom,
+      periodTo,
+      expiresAt: new Date(createdAt.getTime() + this.configuration.reporting.retentionDays * 24 * 60 * 60 * 1000),
+      paramsHash: reportParamsHash(kind, periodFrom, periodTo),
+      forced,
+      filePath: '',
+      byteSize: 0,
+      state: 'pending',
+      failureReason: null,
+      createdAt,
+    });
+
+    return registration.report;
+  }
+
   async record(ownerId: string, kind: ReportKind, forced: boolean, drawn: DrawnDocument): Promise<ReportRegistration> {
     const createdAt = new Date(drawn.generatedAt);
     const registration = await this.reports.record({

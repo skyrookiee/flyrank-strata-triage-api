@@ -70,8 +70,15 @@ export class ReportsController implements OnModuleInit {
   ): Promise<ReportResponseBody> {
     const request = validateReportRequest(body);
     const result = await this.commandBus.execute(
-      new GenerateReportCommand(caller.id, request.force, request.kind, request.period),
+      new GenerateReportCommand(caller.id, request.force, request.kind, request.period, request.later),
     );
+
+    if (result.pending) {
+      response.status(202);
+      response.setHeader('Retry-After', '2');
+
+      return toReportResponse(result.report);
+    }
 
     response.status(result.created ? 201 : 200);
 

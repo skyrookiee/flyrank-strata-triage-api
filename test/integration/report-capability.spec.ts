@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { GenerateReportHandler } from '../../src/capabilities/task-management/commands/generate-report.handler';
+import { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import { GenerateReportCommand } from '../../src/capabilities/task-management/commands/generate-report.command';
 import { ReadReportFileHandler } from '../../src/capabilities/task-management/queries/read-report-file.handler';
 import { ReadReportFileQuery } from '../../src/capabilities/task-management/queries/read-report-file.query';
@@ -40,6 +41,8 @@ describe('the report capability', () => {
         loadConfiguration(),
         new MetricsService(),
       ),
+      new JobRepository(dataSource),
+      loadConfiguration(),
     );
     read = new ReadReportFileHandler(reports, files);
 
@@ -79,6 +82,25 @@ describe('the report capability', () => {
     expect(result.report.ownerId).toBe(owner);
   });
 
+  it('admits a report that the worker draws, and gives the work to the worker', async () => {
+    const fresh = await anAccount('report-admitted@example.com');
+
+    const result = await generate.execute(new GenerateReportCommand(fresh, false, 'usage', undefined, true));
+
+    expect(result.pending).toBe(true);
+    expect(result.report.state).toBe('pending');
+    expect(result.report.byteSize).toBe(0);
+
+    const jobs = await dataSource.query<{ payload: { reportId: string }; state: string }[]>(
+      'SELECT payload, state FROM background_jobs WHERE owner_id = $1',
+      [fresh],
+    );
+
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.state).toBe('pending');
+    expect((jobs[0]?.payload as { reportId: string }).reportId).toBe(result.report.id);
+  });
+
   it('answers a second request of the day with the report that holds it', async () => {
     const first = await generate.execute(new GenerateReportCommand(owner, false));
     const second = await generate.execute(new GenerateReportCommand(owner, false));
@@ -104,6 +126,8 @@ describe('the report capability', () => {
         loadConfiguration(),
         new MetricsService(),
       ),
+      new JobRepository(dataSource),
+      loadConfiguration(),
     );
 
     await counting.execute(new GenerateReportCommand(fresh, false));
