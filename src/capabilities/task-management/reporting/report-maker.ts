@@ -143,6 +143,13 @@ export class ReportMaker {
     await this.reports.markReady(reportId, drawn.filePath, drawn.byteSize);
   }
 
+     
+                                                                                
+     
+  async fail(reportId: string, reason: string): Promise<void> {
+    await this.reports.markFailed(reportId, reason);
+  }
+
   async record(ownerId: string, kind: ReportKind, forced: boolean, drawn: DrawnDocument): Promise<ReportRegistration> {
     const createdAt = new Date(drawn.generatedAt);
     const registration = await this.reports.record({

@@ -175,6 +175,15 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
      
   private async afterFailure(job: Job, error: unknown): Promise<void> {
     const reason = describe(error);
+    const admitted = job.payload.reportId;
+
+    if (admitted !== undefined) {
+      try {
+        await this.maker.fail(admitted, reason);
+      } catch (recordingError) {
+        this.logger.error(`the failure of a report could not be recorded: ${describe(recordingError)}`);
+      }
+    }
 
     try {
       if (job.attempts < job.maxAttempts) {

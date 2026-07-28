@@ -102,6 +102,16 @@ export class ReportRepository {
     );
   }
 
+     
+                                                     
+    
+                                                                           
+                                                                           
+     
+  async markFailed(id: string, reason: string): Promise<void> {
+    await this.dataSource.query(`UPDATE reports SET state = 'failed', failure_reason = $2 WHERE id = $1`, [id, reason]);
+  }
+
   async markExpired(id: string): Promise<void> {
     await this.dataSource.query(`UPDATE reports SET state = 'expired' WHERE id = $1`, [id]);
   }
