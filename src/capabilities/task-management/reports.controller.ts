@@ -106,8 +106,16 @@ export class ReportsController implements OnModuleInit {
     ),
   )
   @Get(':id')
-  async read(@CurrentCaller() caller: CallerIdentity, @Param('id') reportId: string): Promise<ReportResponseBody> {
+  async read(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') reportId: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<ReportResponseBody> {
     const report = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
+
+    if (report.state === 'pending') {
+      response.setHeader('Retry-After', '2');
+    }
 
     return toReportResponse(report);
   }

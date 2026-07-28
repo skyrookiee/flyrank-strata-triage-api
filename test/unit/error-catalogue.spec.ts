@@ -1,8 +1,8 @@
 import { ERROR_CATALOGUE, ERROR_CODES } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 
 describe('the error catalogue', () => {
-  it('holds exactly the twenty two published codes', () => {
-    expect(ERROR_CODES).toHaveLength(22);
+  it('holds exactly the twenty three published codes', () => {
+    expect(ERROR_CODES).toHaveLength(23);
     expect([...ERROR_CODES].sort()).toEqual([
       'ai_disabled',
       'ai_invalid_output',
@@ -19,6 +19,7 @@ describe('the error catalogue', () => {
       'rate_limited',
       'report_file_missing',
       'report_not_found',
+      'report_not_ready',
       'route_not_found',
       'schedule_not_found',
       'task_not_found',
@@ -59,9 +60,15 @@ describe('the error catalogue', () => {
     expect(ERROR_CATALOGUE.task_not_found.message).toBe('Task not found.');
   });
 
-  it('marks only the four recoverable codes as retryable', () => {
+  it('marks only the five recoverable codes as retryable', () => {
     const retryable = ERROR_CODES.filter((code) => ERROR_CATALOGUE[code].retryable);
 
-    expect(retryable.sort()).toEqual(['ai_disabled', 'ai_provider_timeout', 'ai_provider_unavailable', 'rate_limited']);
+    expect(retryable.sort()).toEqual([
+      'ai_disabled',
+      'ai_provider_timeout',
+      'ai_provider_unavailable',
+      'rate_limited',
+      'report_not_ready',
+    ]);
   });
 });

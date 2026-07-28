@@ -18,6 +18,11 @@ export const ERROR_CATALOGUE = {
   workflow_not_found: { status: 404, message: 'Workflow not found.', retryable: false },
   workflow_run_not_found: { status: 404, message: 'Workflow run not found.', retryable: false },
   report_not_found: { status: 404, message: 'Report not found.', retryable: false },
+  report_not_ready: {
+    status: 409,
+    message: 'The report is still being drawn.',
+    retryable: true,
+  },
   report_file_missing: {
     status: 404,
     message: 'The file of the report is no longer held.',

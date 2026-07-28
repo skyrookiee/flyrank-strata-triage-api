@@ -1,6 +1,10 @@
 import { QueryHandler } from '@nestjs/cqrs';
 import type { IQueryHandler } from '@nestjs/cqrs';
-import { ReportFileMissingError, ReportNotFoundError } from '../../service-runtime/errors/service-error';
+import {
+  ReportFileMissingError,
+  ReportNotFoundError,
+  ReportNotReadyError,
+} from '../../service-runtime/errors/service-error';
 import { isReportIdentifier } from '../reporting/report-identifier';
 import { ReportFileStore } from '../reporting/report-file-store';
 import { ReportRepository } from '../reporting/report.repository';
@@ -23,6 +27,10 @@ export class ReadReportFileHandler implements IQueryHandler<ReadReportFileQuery,
 
     if (report === null) {
       throw new ReportNotFoundError();
+    }
+
+    if (report.state === 'pending') {
+      throw new ReportNotReadyError();
     }
 
     if (!(await this.files.exists(report.id))) {

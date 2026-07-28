@@ -15,6 +15,7 @@ interface ReportBody {
   readonly file: string;
   readonly generatedAt: string;
   readonly byteSize: number;
+  readonly state: string;
   readonly period: {
     readonly from: string;
     readonly to: string;
@@ -56,6 +57,40 @@ describe('the report routes', () => {
     expect(body.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(body.file).toBe(`/api/v1/reports/${body.id}/file`);
     expect(body.byteSize).toBeGreaterThan(0);
+  });
+
+  it('answers at once with a report that is still being drawn', async () => {
+    const credential = await credentialOf('reporter-later@example.com');
+
+    const response = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ later: true });
+
+    expect(response.status).toBe(202);
+    expect(response.headers['retry-after']).toBe('2');
+
+    const body = response.body as ReportBody;
+
+    expect(body.state).toBe('pending');
+    expect(body.byteSize).toBe(0);
+  });
+
+  it('says that the document of a report that is still being drawn is not there yet', async () => {
+    const credential = await credentialOf('reporter-later-file@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ later: true });
+    const body = created.body as ReportBody;
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+
+    expect(document.status).toBe(409);
+    expect((document.body as { code: string }).code).toBe('report_not_ready');
   });
 
   it('serves the document by the link the answer carries', async () => {
