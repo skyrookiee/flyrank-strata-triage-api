@@ -282,7 +282,7 @@ export const workflowRunRequestSchema: SchemaObject = {
 
 export const reportSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'kind', 'day', 'period', 'file', 'generatedAt', 'byteSize'],
+  required: ['id', 'kind', 'day', 'period', 'file', 'generatedAt', 'byteSize', 'state', 'expiresAt'],
   properties: {
     id: { type: 'string' },
     kind: { type: 'string', example: 'usage' },
@@ -299,6 +299,12 @@ export const reportSchema: SchemaObject = {
     file: { type: 'string', description: 'The path the report file was written to.' },
     generatedAt: { type: 'string', format: 'date-time' },
     byteSize: { type: 'integer' },
+    state: {
+      type: 'string',
+      enum: ['pending', 'ready', 'failed', 'expired'],
+      description: 'The state of the report.',
+    },
+    expiresAt: { type: 'string', format: 'date-time', description: 'The moment the document is let go.' },
   },
 };
 

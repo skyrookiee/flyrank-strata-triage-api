@@ -29,17 +29,21 @@ describe('the report response', () => {
     expect(response.byteSize).toBe(4096);
     expect(response.period.from).toBe('2026-09-20T00:00:00.000Z');
     expect(response.period.to).toBe('2026-10-21T00:00:00.000Z');
+    expect(response.state).toBe('ready');
+    expect(response.expiresAt).toBe('2027-01-19T00:00:00.000Z');
   });
 
   it('never carries the document itself', () => {
     expect(Object.keys(toReportResponse(REPORT)).sort()).toEqual([
       'byteSize',
       'day',
+      'expiresAt',
       'file',
       'generatedAt',
       'id',
       'kind',
       'period',
+      'state',
     ]);
   });
 });

@@ -15,6 +15,8 @@ export interface ReportResponseBody {
   readonly file: string;
   readonly generatedAt: string;
   readonly byteSize: number;
+  readonly state: string;
+  readonly expiresAt: string;
 }
 
 export function toReportResponse(report: Report): ReportResponseBody {
@@ -29,6 +31,8 @@ export function toReportResponse(report: Report): ReportResponseBody {
     file: `/${API_PREFIX}/reports/${report.id}/file`,
     generatedAt: report.createdAt.toISOString(),
     byteSize: report.byteSize,
+    state: report.state,
+    expiresAt: report.expiresAt.toISOString(),
   };
 }
 
