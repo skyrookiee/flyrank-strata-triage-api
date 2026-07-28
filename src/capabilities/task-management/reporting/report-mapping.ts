@@ -13,6 +13,7 @@ export const REPORT_COLUMNS = [
   'file_path',
   'byte_size',
   'state',
+  'failure_reason',
   'created_at',
 ] as const;
 
@@ -29,6 +30,7 @@ export interface ReportRow {
   readonly file_path: string;
   readonly byte_size: number;
   readonly state: string;
+  readonly failure_reason: string | null;
   readonly created_at: Date;
 }
 
@@ -52,6 +54,7 @@ export function toReport(row: ReportRow): Report {
     filePath: row.file_path,
     byteSize: row.byte_size,
     state: row.state as ReportState,
+    failureReason: row.failure_reason,
     createdAt: row.created_at,
   };
 }

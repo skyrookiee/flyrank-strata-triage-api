@@ -16,6 +16,7 @@ const REPORT: Report = {
   filePath: '/tmp/a-report.pdf',
   byteSize: 8,
   state: 'ready',
+  failureReason: null,
   createdAt: new Date('2026-10-20T12:00:00.000Z'),
 };
 

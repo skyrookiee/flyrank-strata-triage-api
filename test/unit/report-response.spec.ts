@@ -14,6 +14,7 @@ const REPORT: Report = {
   filePath: '/var/lib/postgresql/data/strata-reports/0d2f6a1c-1111-2222-3333-444455556666.pdf',
   byteSize: 4096,
   state: 'ready',
+  failureReason: null,
   createdAt: new Date('2026-10-20T12:00:00.000Z'),
 };
 
@@ -38,6 +39,7 @@ describe('the report response', () => {
       'byteSize',
       'day',
       'expiresAt',
+      'failureReason',
       'file',
       'generatedAt',
       'id',

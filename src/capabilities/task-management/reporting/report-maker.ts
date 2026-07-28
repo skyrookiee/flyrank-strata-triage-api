@@ -96,6 +96,7 @@ export class ReportMaker {
       filePath: drawn.filePath,
       byteSize: drawn.byteSize,
       state: 'ready',
+      failureReason: null,
       createdAt,
     });
 

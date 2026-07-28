@@ -55,6 +55,7 @@ describe('the record of a report', () => {
       filePath: REPORT_ROW.file_path,
       byteSize: REPORT_ROW.byte_size,
       state: 'ready',
+      failureReason: null,
       createdAt: REPORT_ROW.created_at,
     });
 
@@ -83,6 +84,7 @@ describe('the record of a report', () => {
         filePath: REPORT_ROW.file_path,
         byteSize: REPORT_ROW.byte_size,
         state: 'ready',
+        failureReason: null,
         createdAt: REPORT_ROW.created_at,
       }),
     ).rejects.toThrow(QueryFailedError);

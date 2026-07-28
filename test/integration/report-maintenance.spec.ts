@@ -46,6 +46,7 @@ describe('the housekeeping of the service', () => {
       filePath: files.pathFor('5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b'),
       byteSize: 8,
       state: 'ready',
+      failureReason: null,
       createdAt: new Date('2026-10-20T12:00:00.000Z'),
     });
 
@@ -92,6 +93,7 @@ describe('the housekeeping of the service', () => {
       filePath: files.pathFor(kept),
       byteSize: 8,
       state: 'ready',
+      failureReason: null,
       createdAt: new Date('2026-10-20T12:00:00.000Z'),
     });
     await files.write(kept, Buffer.from('%PDF-1.4 the report'));

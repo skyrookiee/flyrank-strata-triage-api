@@ -17,6 +17,8 @@ export interface ReportResponseBody {
   readonly byteSize: number;
   readonly state: string;
   readonly expiresAt: string;
+                                                                         
+  readonly failureReason: string | null;
 }
 
 export function toReportResponse(report: Report): ReportResponseBody {
@@ -33,6 +35,7 @@ export function toReportResponse(report: Report): ReportResponseBody {
     byteSize: report.byteSize,
     state: report.state,
     expiresAt: report.expiresAt.toISOString(),
+    failureReason: report.failureReason,
   };
 }
 

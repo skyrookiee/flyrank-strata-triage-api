@@ -2,7 +2,7 @@ import type { ReportKind } from './report-kind';
 
 export type { ReportKind };
 
-export type ReportState = 'pending' | 'ready';
+export type ReportState = 'pending' | 'ready' | 'failed' | 'expired';
 
 export interface Report {
   readonly id: string;
@@ -17,5 +17,7 @@ export interface Report {
   readonly filePath: string;
   readonly byteSize: number;
   readonly state: ReportState;
+                                                                         
+  readonly failureReason: string | null;
   readonly createdAt: Date;
 }

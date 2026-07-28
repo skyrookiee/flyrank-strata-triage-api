@@ -282,7 +282,7 @@ export const workflowRunRequestSchema: SchemaObject = {
 
 export const reportSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'kind', 'day', 'period', 'file', 'generatedAt', 'byteSize', 'state', 'expiresAt'],
+  required: ['id', 'kind', 'day', 'period', 'file', 'generatedAt', 'byteSize', 'state', 'expiresAt', 'failureReason'],
   properties: {
     id: { type: 'string' },
     kind: { type: 'string', example: 'usage' },
@@ -305,6 +305,11 @@ export const reportSchema: SchemaObject = {
       description: 'The state of the report.',
     },
     expiresAt: { type: 'string', format: 'date-time', description: 'The moment the document is let go.' },
+    failureReason: {
+      type: 'string',
+      nullable: true,
+      description: 'Why the document could not be drawn, when it could not be drawn.',
+    },
   },
 };
 
