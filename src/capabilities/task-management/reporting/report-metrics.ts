@@ -123,6 +123,45 @@ export function observationsOf(report: ReportData, metrics: ReportMetrics): read
 }
 
    
+                                  
+  
+                                                                              
+                                                                             
+                                                                
+   
+export function attentionOf(report: ReportData, metrics: ReportMetrics): readonly string[] {
+  const lines: string[] = [];
+  const aboutWork = report.kind === 'operations' || report.kind === 'combined';
+  const aboutModel = report.kind === 'usage' || report.kind === 'combined';
+
+  if (aboutWork && metrics.tasks.overdue > 0) {
+    lines.push(
+      `${formatWhole(metrics.tasks.overdue)} of the tasks are late, and ${formatWhole(
+        metrics.tasks.withADueDate,
+      )} of them carry a date at all.`,
+    );
+  }
+
+  if (aboutWork && metrics.runs.failed > 0) {
+    lines.push(`${formatWhole(metrics.runs.failed)} of the ${formatWhole(metrics.runs.runs)} workflow runs failed.`);
+  }
+
+  if (aboutModel && metrics.attempts > 0 && metrics.failureRate >= 0.05) {
+    lines.push(
+      `${formatWhole(metrics.attempts - metrics.usable)} of the ${formatWhole(
+        metrics.attempts,
+      )} attempts failed, which is ${formatShare(metrics.failureRate)} of the period.`,
+    );
+  }
+
+  if (aboutModel && metrics.repairRate >= 0.1) {
+    lines.push(`${formatShare(metrics.repairRate * 100)} of the answers were repaired by a second attempt.`);
+  }
+
+  return lines;
+}
+
+   
                                                      
   
                                                                       

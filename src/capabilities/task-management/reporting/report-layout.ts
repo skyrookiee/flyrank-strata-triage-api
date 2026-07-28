@@ -15,7 +15,15 @@
 import type { ReportData, ReportEntry } from './report-data';
 import type { ReportKind } from './report-kind';
 import { measureText, toPrintable, wrapText } from './report-font';
-import { dayOf, formatDuration, formatShare, formatWhole, observationsOf, reportMetrics } from './report-metrics';
+import {
+  attentionOf,
+  dayOf,
+  formatDuration,
+  formatShare,
+  formatWhole,
+  observationsOf,
+  reportMetrics,
+} from './report-metrics';
 import type { ReportMetrics } from './report-metrics';
 import {
   BLOCK_GAP,
@@ -378,6 +386,16 @@ function reportItems(report: ReportData, metrics: ReportMetrics): readonly Repor
 
   for (const observation of observationsOf(report, metrics)) {
     items.push({ kind: 'text', text: `- ${observation}`, style: STYLES.body });
+  }
+
+  const attention = attentionOf(report, metrics);
+
+  if (attention.length > 0) {
+    items.push({ kind: 'heading', text: 'What to look at' });
+
+    for (const line of attention) {
+      items.push({ kind: 'text', text: `- ${line}`, style: STYLES.body });
+    }
   }
 
   if (holdsUsage(report.kind)) {

@@ -1,4 +1,5 @@
 import {
+  attentionOf,
   formatDuration,
   formatShare,
   observationsOf,
@@ -174,6 +175,31 @@ describe('the metrics of the report', () => {
     const observations = observationsOf({ kind: 'usage' } as never, metrics);
 
     expect(observations.join('\n')).toContain('The period held 50% fewer attempts than the period before.');
+  });
+
+  it('says what a reader should attend to', () => {
+    const metrics = reportMetrics({
+      ...AGGREGATE,
+      tasks: { ...AGGREGATE.tasks, overdue: 3, withADueDate: 7 },
+      runs: { ...AGGREGATE.runs, failed: 2 },
+    });
+
+    const report = { kind: 'operations' } as never;
+    const lines = attentionOf(report, metrics).join('\n');
+
+    expect(lines).toContain('3 of the tasks are late');
+    expect(lines).toContain('2 of the 2 workflow runs failed');
+  });
+
+  it('has nothing to attend to when the period held nothing', () => {
+    const metrics = reportMetrics({
+      ...AGGREGATE,
+      totals: { ...AGGREGATE.totals, attempts: 0, succeeded: 0, repaired: 0, failed: 0, repairRate: 0 },
+      tasks: { ...AGGREGATE.tasks, overdue: 0 },
+      runs: { ...AGGREGATE.runs, failed: 0 },
+    });
+
+    expect(attentionOf({ kind: 'operations' } as never, metrics)).toEqual([]);
   });
 
   it('says how many of the tasks are late', () => {
