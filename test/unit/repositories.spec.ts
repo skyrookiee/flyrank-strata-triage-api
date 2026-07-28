@@ -19,6 +19,7 @@ const REPORT_ROW = {
 };
 
 const SCHEDULE_ROW = {
+  cron: null,
   id: '7c3d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f',
   owner_id: '11111111-2222-3333-4444-555555555555',
   name: 'report',
@@ -142,7 +143,8 @@ describe('the repository of the schedules', () => {
 
     expect(schedule.id).toBe(SCHEDULE_ROW.id);
     expect(schedule.intervalMinutes).toBe(1440);
-    expect(String(query.mock.calls[0]?.[0])).toContain('make_interval(mins => $3)');
+    expect(String(query.mock.calls[0]?.[0])).toContain('cron, next_fire_at');
+    expect(query.mock.calls[0]?.[1]).toEqual([SCHEDULE_ROW.owner_id, 'report', 1440, null, expect.any(Date)]);
   });
 
   it('reads the schedules of the account', async () => {

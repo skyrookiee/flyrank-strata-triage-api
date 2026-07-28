@@ -408,23 +408,37 @@ export const jobSchema: SchemaObject = {
 
 export const scheduleRequestSchema: SchemaObject = {
   type: 'object',
-  required: ['name', 'intervalMinutes'],
+  required: ['name'],
   properties: {
     name: { type: 'string', example: 'report' },
     intervalMinutes: {
       type: 'integer',
+      nullable: true,
       description: 'The minutes between two fires of the schedule.',
+    },
+    cron: {
+      type: 'string',
+      nullable: true,
+      example: '0 8 * * 1',
+      description:
+        'The clock the schedule fires on: minute, hour, day of the month, month, day of the week, in UTC. The schedule names either the minutes or the clock, never both.',
     },
   },
 };
 
 export const scheduleSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'name', 'intervalMinutes', 'nextFireAt', 'createdAt'],
+  required: ['id', 'name', 'intervalMinutes', 'cron', 'nextFireAt', 'createdAt'],
   properties: {
     id: { type: 'string' },
     name: { type: 'string', example: 'report' },
-    intervalMinutes: { type: 'integer' },
+    intervalMinutes: { type: 'integer', nullable: true },
+    cron: {
+      type: 'string',
+      nullable: true,
+      example: '0 8 * * 1',
+      description: 'The clock the schedule fires on, when it names one.',
+    },
     nextFireAt: { type: 'string', format: 'date-time' },
     createdAt: { type: 'string', format: 'date-time' },
   },

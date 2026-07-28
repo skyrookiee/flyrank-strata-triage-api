@@ -10,7 +10,8 @@ export interface Schedule {
   readonly id: string;
   readonly ownerId: string;
   readonly name: string;
-  readonly intervalMinutes: number;
+  readonly intervalMinutes: number | null;
+  readonly cron: string | null;
   readonly nextFireAt: Date;
   readonly createdAt: Date;
 }

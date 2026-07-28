@@ -10,7 +10,8 @@ const SCHEDULES = '/api/v1/job-schedules';
 interface ScheduleBody {
   readonly id: string;
   readonly name: string;
-  readonly intervalMinutes: number;
+  readonly intervalMinutes: number | null;
+  readonly cron: string | null;
   readonly nextFireAt: string;
 }
 
@@ -47,6 +48,48 @@ describe('the schedule routes', () => {
     expect(body.name).toBe('report');
     expect(body.intervalMinutes).toBe(1440);
     expect(new Date(body.nextFireAt).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('makes a schedule that names a clock, and answers with it', async () => {
+    const credential = await credentialOf('schedule-cron@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', cron: '0 8 * * 1' });
+
+    expect(created.status).toBe(201);
+
+    const body = created.body as ScheduleBody;
+
+    expect(body.cron).toBe('0 8 * * 1');
+    expect(body.intervalMinutes).toBeNull();
+    expect(new Date(body.nextFireAt).getUTCDay()).toBe(1);
+    expect(new Date(body.nextFireAt).getUTCHours()).toBe(8);
+  });
+
+  it('refuses a schedule that names both a number of minutes and a clock', async () => {
+    const credential = await credentialOf('schedule-both@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', intervalMinutes: 60, cron: '0 8 * * 1' });
+
+    expect(created.status).toBe(400);
+    expect((created.body as ErrorBody).code).toBe('validation_failed');
+  });
+
+  it('refuses a clock it cannot read', async () => {
+    const credential = await credentialOf('schedule-unreadable@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', cron: 'every Monday' });
+
+    expect(created.status).toBe(400);
+    expect((created.body as ErrorBody).code).toBe('validation_failed');
   });
 
   it('answers with the schedules of the account', async () => {

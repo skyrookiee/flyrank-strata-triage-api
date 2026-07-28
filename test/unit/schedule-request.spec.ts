@@ -16,7 +16,32 @@ describe('the schedule request', () => {
     expect(validateScheduleRequest({ name: 'report', intervalMinutes: 1440 })).toEqual({
       name: 'report',
       intervalMinutes: 1440,
+      cron: null,
     });
+  });
+
+  it('accepts the clock the schedule names', () => {
+    expect(validateScheduleRequest({ name: 'report', cron: '0 8 * * 1' })).toEqual({
+      name: 'report',
+      intervalMinutes: null,
+      cron: '0 8 * * 1',
+    });
+  });
+
+  it('refuses a schedule that names both a number of minutes and a clock', () => {
+    expect(detailsOf({ name: 'report', intervalMinutes: 60, cron: '0 8 * * 1' }).map((detail) => detail.field)).toEqual(
+      ['cron'],
+    );
+  });
+
+  it('refuses a clock it cannot read', () => {
+    expect(detailsOf({ name: 'report', cron: 'every Monday' }).map((detail) => detail.field)).toEqual(['cron']);
+  });
+
+  it('refuses a schedule that names neither a number of minutes nor a clock', () => {
+    expect(detailsOf({ name: 'report', intervalMinutes: 0 }).map((detail) => detail.field)).toEqual([
+      'intervalMinutes',
+    ]);
   });
 
   it('refuses a body that is not an object', () => {
@@ -25,9 +50,9 @@ describe('the schedule request', () => {
   });
 
   it('refuses a member that is not a field of a schedule request', () => {
-    expect(detailsOf({ name: 'report', intervalMinutes: 60, cron: '* * * * *' }).map((detail) => detail.field)).toEqual(
-      ['cron'],
-    );
+    expect(
+      detailsOf({ name: 'report', intervalMinutes: 60, digest: 'a digest' }).map((detail) => detail.field),
+    ).toEqual(['digest']);
   });
 
   it('refuses a schedule with no name', () => {
@@ -48,7 +73,9 @@ describe('the schedule request', () => {
     expect(detailsOf({ name: 'report', intervalMinutes: '60' }).map((detail) => detail.field)).toEqual([
       'intervalMinutes',
     ]);
-    expect(detailsOf({ name: 'report' }).map((detail) => detail.field)).toEqual(['intervalMinutes']);
+    expect(detailsOf({ name: 'report', intervalMinutes: 0 }).map((detail) => detail.field)).toEqual([
+      'intervalMinutes',
+    ]);
   });
 
   it('refuses an interval that is longer than the service will keep', () => {

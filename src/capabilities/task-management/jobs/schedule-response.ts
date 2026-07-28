@@ -4,7 +4,8 @@ import type { Schedule, ScheduleFire } from './job-schedule';
 export interface ScheduleResponseBody {
   readonly id: string;
   readonly name: string;
-  readonly intervalMinutes: number;
+  readonly intervalMinutes: number | null;
+  readonly cron: string | null;
   readonly nextFireAt: string;
   readonly createdAt: string;
 }
@@ -14,6 +15,7 @@ export function toScheduleResponse(schedule: Schedule): ScheduleResponseBody {
     id: schedule.id,
     name: schedule.name,
     intervalMinutes: schedule.intervalMinutes,
+    cron: schedule.cron,
     nextFireAt: schedule.nextFireAt.toISOString(),
     createdAt: schedule.createdAt.toISOString(),
   };

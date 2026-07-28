@@ -55,7 +55,7 @@ export class SchedulesController implements OnModuleInit {
   ): Promise<ScheduleResponseBody> {
     const request = validateScheduleRequest(body);
     const schedule = await this.commandBus.execute(
-      new CreateScheduleCommand(caller.id, request.name, request.intervalMinutes),
+      new CreateScheduleCommand(caller.id, request.name, request.intervalMinutes, request.cron),
     );
 
     response.setHeader('Location', scheduleLocation(schedule.id));

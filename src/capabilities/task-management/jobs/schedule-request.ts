@@ -2,13 +2,15 @@ import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
 import { isPlainObject } from '../../service-runtime/plain-object';
 import { isOneOf } from '../../service-runtime/names';
+import { parseCron } from './cron';
 
 export interface ScheduleRequest {
   readonly name: string;
-  readonly intervalMinutes: number;
+  readonly intervalMinutes: number | null;
+  readonly cron: string | null;
 }
 
-export const SCHEDULE_MEMBERS = ['name', 'intervalMinutes'] as const;
+export const SCHEDULE_MEMBERS = ['name', 'intervalMinutes', 'cron'] as const;
 
 export const SCHEDULE_NAMES = ['report'] as const;
 
@@ -42,22 +44,53 @@ export function validateScheduleRequest(body: unknown): ScheduleRequest {
   }
 
   const interval = body['intervalMinutes'];
+  const cron = body['cron'];
+  let intervalMinutes: number | null = null;
+  let expression: string | null = null;
 
-  if (
-    typeof interval !== 'number' ||
-    !Number.isInteger(interval) ||
-    interval < 1 ||
-    interval > MAXIMUM_SCHEDULE_INTERVAL_MINUTES
-  ) {
+  if (interval === undefined && cron === undefined) {
     problems.push({
       field: 'intervalMinutes',
-      message: `must be a whole number of minutes between 1 and ${MAXIMUM_SCHEDULE_INTERVAL_MINUTES}`,
+      message: 'must name the minutes between the fires or the clock they happen on',
     });
+  }
+
+  if (interval !== undefined && cron !== undefined) {
+    problems.push({ field: 'cron', message: 'must not be named with intervalMinutes' });
+  }
+
+  if (interval !== undefined) {
+    if (
+      typeof interval !== 'number' ||
+      !Number.isInteger(interval) ||
+      interval < 1 ||
+      interval > MAXIMUM_SCHEDULE_INTERVAL_MINUTES
+    ) {
+      problems.push({
+        field: 'intervalMinutes',
+        message: `must be a whole number of minutes between 1 and ${MAXIMUM_SCHEDULE_INTERVAL_MINUTES}`,
+      });
+    } else {
+      intervalMinutes = interval;
+    }
+  }
+
+  if (cron !== undefined) {
+    const parsed = typeof cron === 'string' ? parseCron(cron) : null;
+
+    if (parsed === null) {
+      problems.push({
+        field: 'cron',
+        message: 'must be five fields: minute, hour, day of the month, month, day of the week',
+      });
+    } else {
+      expression = parsed.text;
+    }
   }
 
   if (problems.length > 0) {
     throw new ValidationFailedError(problems);
   }
 
-  return { name: name as string, intervalMinutes: interval as number };
+  return { name: name as string, intervalMinutes, cron: expression };
 }

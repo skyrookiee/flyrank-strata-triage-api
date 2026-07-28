@@ -9,6 +9,6 @@ export class CreateScheduleHandler implements ICommandHandler<CreateScheduleComm
   constructor(private readonly schedules: ScheduleRepository) {}
 
   execute(command: CreateScheduleCommand): Promise<Schedule> {
-    return this.schedules.create(command.ownerId, command.name, command.intervalMinutes);
+    return this.schedules.create(command.ownerId, command.name, command.intervalMinutes, command.cron);
   }
 }

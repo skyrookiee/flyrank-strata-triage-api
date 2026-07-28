@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { Schedule, ScheduleFire } from './job-schedule';
 import { JobRepository } from './job.repository';
+import { nextFire, parseCron } from './cron';
 
 const SCHEDULES_PER_LOOK = 10;
 
@@ -9,7 +10,8 @@ interface ScheduleRow {
   readonly id: string;
   readonly owner_id: string;
   readonly name: string;
-  readonly interval_minutes: number;
+  readonly interval_minutes: number | null;
+  readonly cron: string | null;
   readonly next_fire_at: Date;
   readonly created_at: Date;
 }
@@ -40,12 +42,17 @@ export class ScheduleRepository {
                                                                            
                                                                       
      
-  async create(ownerId: string, name: string, intervalMinutes: number): Promise<Schedule> {
+  async create(
+    ownerId: string,
+    name: string,
+    intervalMinutes: number | null,
+    cron: string | null = null,
+  ): Promise<Schedule> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `INSERT INTO job_schedules (owner_id, name, interval_minutes, next_fire_at)
-       VALUES ($1, $2, $3, now() + make_interval(mins => $3))
-       RETURNING id, owner_id, name, interval_minutes, next_fire_at, created_at`,
-      [ownerId, name, intervalMinutes],
+      `INSERT INTO job_schedules (owner_id, name, interval_minutes, cron, next_fire_at)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, owner_id, name, interval_minutes, cron, next_fire_at, created_at`,
+      [ownerId, name, intervalMinutes, cron, this.firstFire(intervalMinutes, cron)],
     );
     const row = rows[0];
 
@@ -58,7 +65,7 @@ export class ScheduleRepository {
 
   async list(ownerId: string): Promise<readonly Schedule[]> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `SELECT id, owner_id, name, interval_minutes, next_fire_at, created_at
+      `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at, created_at
          FROM job_schedules
         WHERE owner_id = $1
         ORDER BY created_at DESC, id DESC`,
@@ -70,7 +77,7 @@ export class ScheduleRepository {
 
   async findById(ownerId: string, id: string): Promise<Schedule | null> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `SELECT id, owner_id, name, interval_minutes, next_fire_at, created_at
+      `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at, created_at
          FROM job_schedules
         WHERE owner_id = $1 AND id = $2`,
       [ownerId, id],
@@ -103,26 +110,22 @@ export class ScheduleRepository {
   async fireDue(startedAt: Date, maxAttempts: number): Promise<readonly ScheduleFire[]> {
     return this.dataSource.transaction(async (manager) => {
       const rows = await manager.query<FiredScheduleRow[]>(
-        `WITH due AS (
-             SELECT id, owner_id, interval_minutes, next_fire_at
-               FROM job_schedules
-              WHERE next_fire_at <= now()
-              ORDER BY next_fire_at
-              FOR UPDATE SKIP LOCKED
-              LIMIT ${SCHEDULES_PER_LOOK}
-         ), fired AS (
-             UPDATE job_schedules s
-                SET next_fire_at = s.next_fire_at + make_interval(mins => s.interval_minutes)
-               FROM due
-              WHERE s.id = due.id
-             RETURNING s.id, s.owner_id, s.name, s.interval_minutes, due.next_fire_at AS due_at
-         )
-         SELECT id, owner_id, name, interval_minutes, due_at FROM fired`,
+        `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at AS due_at
+           FROM job_schedules
+          WHERE next_fire_at <= now()
+          ORDER BY next_fire_at
+          FOR UPDATE SKIP LOCKED
+          LIMIT ${SCHEDULES_PER_LOOK}`,
       );
 
       const fires: ScheduleFire[] = [];
 
       for (const row of rows) {
+        await manager.query('UPDATE job_schedules SET next_fire_at = $2 WHERE id = $1', [
+          row.id,
+          this.nextFireOf(row.interval_minutes, row.cron, row.due_at),
+        ]);
+
         const job = await this.jobs.enqueue(
           row.owner_id,
           'report',
@@ -149,6 +152,43 @@ export class ScheduleRepository {
 
       return fires;
     });
+  }
+
+     
+                                                   
+    
+                                                                          
+                                                                        
+                                                  
+     
+  private firstFire(intervalMinutes: number | null, cron: string | null): Date {
+    if (intervalMinutes !== null) {
+      return new Date(Date.now() + intervalMinutes * 60_000);
+    }
+
+    return this.nextFireOf(null, cron, new Date());
+  }
+
+     
+                                                              
+    
+                                                                             
+                                                                          
+                                         
+     
+  private nextFireOf(intervalMinutes: number | null, cron: string | null, dueAt: Date): Date {
+    if (intervalMinutes !== null) {
+      return new Date(dueAt.getTime() + intervalMinutes * 60_000);
+    }
+
+    const expression = parseCron(cron ?? '');
+    const next = expression === null ? null : nextFire(expression, dueAt);
+
+    if (next === null) {
+      throw new Error('the schedule names a clock that never fires');
+    }
+
+    return next;
   }
 
   async firesOf(scheduleId: string): Promise<readonly ScheduleFire[]> {
@@ -181,6 +221,7 @@ function toSchedule(row: ScheduleRow): Schedule {
     ownerId: row.owner_id,
     name: row.name,
     intervalMinutes: row.interval_minutes,
+    cron: row.cron,
     nextFireAt: row.next_fire_at,
     createdAt: row.created_at,
   };
