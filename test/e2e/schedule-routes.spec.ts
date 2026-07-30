@@ -12,6 +12,7 @@ interface ScheduleBody {
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly nextFireInWords: string;
   readonly nextFireAt: string;
 }
 
@@ -47,6 +48,7 @@ describe('the schedule routes', () => {
 
     expect(body.name).toBe('report');
     expect(body.intervalMinutes).toBe(1440);
+    expect(body.nextFireInWords).toBe('every 1440 minutes');
     expect(new Date(body.nextFireAt).getTime()).toBeGreaterThan(Date.now());
   });
 
@@ -64,6 +66,7 @@ describe('the schedule routes', () => {
 
     expect(body.cron).toBe('0 8 * * 1');
     expect(body.intervalMinutes).toBeNull();
+    expect(body.nextFireInWords).toBe('every Monday at 08:00');
     expect(new Date(body.nextFireAt).getUTCDay()).toBe(1);
     expect(new Date(body.nextFireAt).getUTCHours()).toBe(8);
   });

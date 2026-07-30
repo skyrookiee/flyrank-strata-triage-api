@@ -428,7 +428,7 @@ export const scheduleRequestSchema: SchemaObject = {
 
 export const scheduleSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'name', 'intervalMinutes', 'cron', 'nextFireAt', 'createdAt'],
+  required: ['id', 'name', 'intervalMinutes', 'cron', 'nextFireInWords', 'nextFireAt', 'createdAt'],
   properties: {
     id: { type: 'string' },
     name: { type: 'string', example: 'report' },
@@ -438,6 +438,11 @@ export const scheduleSchema: SchemaObject = {
       nullable: true,
       example: '0 8 * * 1',
       description: 'The clock the schedule fires on, when it names one.',
+    },
+    nextFireInWords: {
+      type: 'string',
+      example: 'every Monday at 08:00',
+      description: 'What the schedule says about itself, in words.',
     },
     nextFireAt: { type: 'string', format: 'date-time' },
     createdAt: { type: 'string', format: 'date-time' },

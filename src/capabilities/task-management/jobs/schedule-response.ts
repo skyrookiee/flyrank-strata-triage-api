@@ -1,11 +1,13 @@
 import { API_PREFIX } from '../../service-runtime/service-identity';
 import type { Schedule, ScheduleFire } from './job-schedule';
+import { describeSchedule } from './schedule-words';
 
 export interface ScheduleResponseBody {
   readonly id: string;
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly nextFireInWords: string;
   readonly nextFireAt: string;
   readonly createdAt: string;
 }
@@ -16,6 +18,7 @@ export function toScheduleResponse(schedule: Schedule): ScheduleResponseBody {
     name: schedule.name,
     intervalMinutes: schedule.intervalMinutes,
     cron: schedule.cron,
+    nextFireInWords: describeSchedule(schedule.intervalMinutes, schedule.cron),
     nextFireAt: schedule.nextFireAt.toISOString(),
     createdAt: schedule.createdAt.toISOString(),
   };
