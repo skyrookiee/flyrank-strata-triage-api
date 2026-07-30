@@ -61,6 +61,7 @@ const EMPTY: ReportData = {
     runs: { runs: 0, completed: 0, failed: 0, running: 0, averageDurationMs: 0, p95DurationMs: 0 },
     failingNodes: [],
     lateTasks: [],
+    taskDays: [],
   },
 };
 

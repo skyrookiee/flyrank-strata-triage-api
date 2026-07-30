@@ -70,6 +70,7 @@ const ROW: ReportAggregateRow = {
   },
   failing_nodes: [{ node_id: 'a-node', failures: 2 }],
   late_tasks: [],
+  tasks_by_day: [],
 };
 
 describe('the report data', () => {
@@ -184,6 +185,7 @@ describe('the report data', () => {
       runs: null,
       failing_nodes: [],
       late_tasks: [],
+      tasks_by_day: [],
     });
 
     expect(aggregate.totals.attempts).toBe(0);

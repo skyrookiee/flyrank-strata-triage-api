@@ -144,6 +144,7 @@ describe('the maker of the reports', () => {
         },
         failingNodes: [{ nodeId: 'a-node', failures: 2 }],
         lateTasks: [],
+        taskDays: [],
         breakdown: [],
         topCategories: [],
         entries: [],

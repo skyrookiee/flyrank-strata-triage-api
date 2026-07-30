@@ -171,6 +171,14 @@ late_tasks AS (
   ORDER BY due_at ASC
   LIMIT $9
 ),
+tasks_by_day AS (
+  SELECT date_trunc('day', created_at AT TIME ZONE 'UTC')::date AS day,
+    count(*)::int AS tasks
+  FROM tasks
+  WHERE owner_id = $1 AND created_at >= $2 AND created_at < $3
+  GROUP BY 1
+  ORDER BY day
+),
 tasks_finished_in_the_period AS (
   SELECT count(*)::int AS tasks_finished
   FROM tasks
@@ -203,6 +211,7 @@ SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
 (SELECT email FROM owner) AS owner_email,
 (SELECT row_to_json(tasks_of_the_period) FROM tasks_of_the_period) AS tasks,
 (SELECT row_to_json(tasks_finished_in_the_period) FROM tasks_finished_in_the_period) AS tasks_finished,
+(SELECT coalesce(json_agg(to_json(tasks_by_day)), '[]'::json) FROM tasks_by_day) AS tasks_by_day,
 (SELECT row_to_json(runs_of_the_period) FROM runs_of_the_period) AS runs,
 (SELECT coalesce(json_agg(to_json(failing_nodes)), '[]'::json) FROM failing_nodes) AS failing_nodes,
 (SELECT coalesce(json_agg(to_json(late_tasks)), '[]'::json) FROM late_tasks) AS late_tasks`,

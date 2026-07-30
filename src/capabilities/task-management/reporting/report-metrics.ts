@@ -7,7 +7,7 @@
                                                                  
    
 
-import type { ReportAggregate, ReportCategory, ReportDay } from './report-data';
+import type { ReportAggregate, ReportCategory, ReportDay, ReportTaskDay } from './report-data';
 import type { ReportData } from './report-data';
 
 export interface ReportMetrics {
@@ -32,6 +32,7 @@ export interface ReportMetrics {
   readonly tasks: ReportAggregate['tasks'];
   readonly runs: ReportAggregate['runs'];
   readonly comparison: ReportComparison;
+  readonly taskDays: readonly ReportTaskDay[];
 }
 
    
@@ -81,6 +82,7 @@ export function reportMetrics(aggregate: ReportAggregate): ReportMetrics {
       attemptChange: change(attempts, previous.attempts),
       empty: previous.attempts === 0,
     },
+    taskDays: aggregate.taskDays,
   };
 }
 
@@ -200,6 +202,12 @@ function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
     );
   }
 
+  if (metrics.tasks.finished > 0) {
+    observations.push(
+      `${formatWhole(metrics.tasks.finished)} task${metrics.tasks.finished === 1 ? '' : 's'} were finished in the period.`,
+    );
+  }
+
   if (metrics.tasks.overdue > 0) {
     observations.push(
       `${formatWhole(metrics.tasks.overdue)} task${metrics.tasks.overdue === 1 ? '' : 's'} of the period are late.`,
@@ -214,7 +222,31 @@ function observationsOfTheWork(metrics: ReportMetrics): readonly string[] {
     );
   }
 
+  const busiest = busiestDayOf(metrics);
+
+  if (busiest !== null) {
+    observations.push(
+      `${dayOf(busiest.day)} was the busiest day of the work, with ${formatWhole(busiest.tasks)} tasks made.`,
+    );
+  }
+
   return observations;
+}
+
+   
+                               
+  
+                                                                           
+                                                                         
+   
+function busiestDayOf(metrics: ReportMetrics): { readonly day: string; readonly tasks: number } | null {
+  const days = metrics.taskDays;
+
+  if (days.length === 0) {
+    return null;
+  }
+
+  return days.reduce((busiest, day) => (day.tasks > busiest.tasks ? day : busiest));
 }
 
 function observationsOfTheModel(metrics: ReportMetrics): readonly string[] {

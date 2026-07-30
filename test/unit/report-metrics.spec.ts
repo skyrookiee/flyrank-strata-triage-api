@@ -58,6 +58,7 @@ const AGGREGATE: ReportAggregate = {
   runs: { runs: 2, completed: 1, failed: 1, running: 0, averageDurationMs: 1500, p95DurationMs: 2000 },
   failingNodes: [{ nodeId: 'a-node', failures: 2 }],
   lateTasks: [],
+  taskDays: [],
   topCategories: [
     { category: 'bug', attempts: 6, inputTokens: 700, outputTokens: 180 },
     { category: 'feature', attempts: 4, inputTokens: 500, outputTokens: 120 },
@@ -142,6 +143,7 @@ describe('the metrics of the report', () => {
       },
       failingNodes: [{ nodeId: 'a-node', failures: 2 }],
       lateTasks: [],
+      taskDays: [],
       topCategories: [],
       entries: [],
     });
@@ -207,6 +209,24 @@ describe('the metrics of the report', () => {
     });
 
     expect(attentionOf({ kind: 'operations' } as never, metrics)).toEqual([]);
+  });
+
+  it('says what the period held of the work', () => {
+    const metrics = reportMetrics({
+      ...AGGREGATE,
+      tasks: { ...AGGREGATE.tasks, tasks: 6, finished: 2, overdue: 3 },
+      runs: { ...AGGREGATE.runs, runs: 4, failed: 1 },
+      taskDays: [
+        { day: '2026-10-19', tasks: 2 },
+        { day: '2026-10-20', tasks: 5 },
+      ],
+    });
+    const lines = observationsOf({ kind: 'operations' } as never, metrics).join('\n');
+
+    expect(lines).toContain('2 tasks were finished in the period');
+    expect(lines).toContain('3 tasks of the period are late');
+    expect(lines).toContain('4 workflow runs were made, of which 1 failed');
+    expect(lines).toContain('20 Oct 2026 was the busiest day of the work, with 5 tasks made');
   });
 
   it('writes a span of time in the unit a person reads', () => {

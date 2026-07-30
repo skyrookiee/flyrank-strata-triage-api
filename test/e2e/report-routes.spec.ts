@@ -375,6 +375,36 @@ describe('the report routes', () => {
     expect(pages.join('\n')).toContain('Workflow runs');
   });
 
+  it('names the work of the account in the report of the work', async () => {
+    const credential = await credentialOf('reporter-operations-work@example.com');
+
+    await request(application().app.getHttpServer()).post('/api/v1/tasks').set('authorization', credential).send({
+      title: 'A task that is late',
+      description: 'A body',
+      dueAt: '2020-10-29T12:00:00.000Z',
+    });
+    await request(application().app.getHttpServer()).post('/api/v1/tasks').set('authorization', credential).send({
+      title: 'A task that is in hand',
+      description: 'A body',
+    });
+
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ kind: 'operations' });
+    const body = created.body as ReportBody;
+
+    expect(created.status).toBe(201);
+
+    const document = await request(application().app.getHttpServer())
+      .get(`/api/v1/reports/${body.id}/file`)
+      .set('authorization', credential);
+    const pages = readPdfPages(document.body as Buffer);
+
+    expect(pages.join('\n')).toContain('The tasks that are late');
+    expect(pages.join('\n')).toContain('In hand');
+  });
+
   it('refuses a kind of report the service does not make', async () => {
     const credential = await credentialOf('reporter-unknown-kind@example.com');
 

@@ -57,6 +57,7 @@ const AGGREGATE = {
   },
   failingNodes: [{ nodeId: 'a-node', failures: 3 }],
   lateTasks: [],
+  taskDays: [],
 };
 
 function aReport(kind: 'usage' | 'operations' | 'combined', aggregate = AGGREGATE): ReportData {
@@ -141,6 +142,7 @@ describe('the report of the work of the account', () => {
       runs: { runs: 0, completed: 0, failed: 0, running: 0, averageDurationMs: 0, p95DurationMs: 0 },
       failingNodes: [],
       lateTasks: [],
+      taskDays: [],
     };
     const text = textOf(planReport(aReport('operations', empty)));
 

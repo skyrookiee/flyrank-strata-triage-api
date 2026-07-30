@@ -47,6 +47,17 @@ describe('the report aggregate', () => {
     return task.id;
   }
 
+  async function aTaskMadeOn(ownerId: string, title: string, createdAt: string): Promise<string> {
+    const rows = await dataSource.query<{ id: string }[]>(
+      `INSERT INTO tasks (owner_id, title, description, status, priority, created_at)
+       VALUES ($1, $2, 'A body', 'open', 'medium', $3)
+       RETURNING id`,
+      [ownerId, title, createdAt],
+    );
+
+    return (rows[0] as { id: string }).id;
+  }
+
   async function aTaskFinishedIn(
     ownerId: string,
     title: string,
@@ -174,6 +185,22 @@ describe('the report aggregate', () => {
 
     expect(breakdown[0]?.attempts).toBe(3);
     expect(breakdown[0]?.answered).toBe(2);
+  });
+
+  it('counts the tasks of each day of the period', async () => {
+    const owner = await anAccount('report-task-days@example.com');
+
+    await aTaskMadeOn(owner, 'A task of the first day', '2026-10-10T12:00:00.000Z');
+    await aTaskMadeOn(owner, 'Another task of the first day', '2026-10-10T18:00:00.000Z');
+    await aTaskMadeOn(owner, 'A task of the second day', '2026-10-11T12:00:00.000Z');
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.taskDays).toHaveLength(2);
+    expect(aggregate.taskDays[0]?.day).toBe('2026-10-10');
+    expect(aggregate.taskDays[0]?.tasks).toBe(2);
+    expect(aggregate.taskDays[1]?.day).toBe('2026-10-11');
+    expect(aggregate.taskDays[1]?.tasks).toBe(1);
   });
 
   it('counts the tasks that were finished in the period, not the ones that are done', async () => {

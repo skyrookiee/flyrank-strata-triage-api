@@ -86,6 +86,7 @@ export function aReport(reportEntries: readonly ReportEntry[], kind: ReportData[
       },
       failingNodes: [],
       lateTasks: [],
+      taskDays: [],
       topCategories: [{ category: 'bug', attempts: reportEntries.length, inputTokens: 0, outputTokens: 0 }],
       entries: reportEntries,
     },
