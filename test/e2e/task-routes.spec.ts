@@ -548,6 +548,29 @@ describe('the task routes over HTTP', () => {
       return (await response.json()) as PageBody;
     }
 
+    it('answers in the order the caller names, with a task with no date last', async () => {
+      const owner = await anIsolatedAccount();
+
+      await aStoredTask(owner.id, 'The task that is due last', { dueAt: '2999-12-25T09:00:00.000Z' });
+      await aStoredTask(owner.id, 'The task that is due first', { dueAt: '2020-10-25T09:00:00.000Z' });
+      await aStoredTask(owner.id, 'The task with no date');
+
+      const byDue = await aPage('?sort=due', owner.token);
+
+      expect(byDue.items.map((task) => task.title)).toEqual([
+        'The task that is due first',
+        'The task that is due last',
+        'The task with no date',
+      ]);
+    });
+
+    it('answers 400 for an order it does not know', async () => {
+      const owner = await anIsolatedAccount();
+      const response = await call('GET', `${TASKS}?sort=by-vibes`, undefined, `Bearer ${owner.token}`);
+
+      expect(response.status).toBe(400);
+    });
+
     it('answers with the tasks that are late, the tasks that are coming and the tasks with no date', async () => {
       const owner = await anIsolatedAccount();
 

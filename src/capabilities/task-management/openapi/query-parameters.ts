@@ -1,5 +1,5 @@
 import type { QueryParameter } from '../../service-runtime/openapi/api-query.decorator';
-import { DUE_FILTERS } from '../domain/task-rules';
+import { DUE_FILTERS, TASK_SORTS } from '../domain/task-rules';
 import { TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '../domain/task-values';
 import { JOB_STATES } from '../jobs/job-listing';
 import { REPORT_KINDS } from '../reporting/report-kind';
@@ -39,6 +39,12 @@ export const TASK_LISTING_PARAMETERS: readonly QueryParameter[] = [
     name: 'search',
     description: 'The words the title or the body of the task holds.',
     type: 'string',
+  },
+  {
+    name: 'sort',
+    description: 'The order of the listing: the tasks that are due first, or the tasks that were made last.',
+    type: 'string',
+    values: TASK_SORTS,
   },
   {
     name: 'page',

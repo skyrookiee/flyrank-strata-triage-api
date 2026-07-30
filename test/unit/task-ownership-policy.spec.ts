@@ -307,6 +307,7 @@ describe('the task ownership isolation', () => {
         'pageSize',
         'priority',
         'search',
+        'sort',
         'status',
       ]);
     });

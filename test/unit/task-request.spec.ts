@@ -224,9 +224,20 @@ describe('the listing request', () => {
       due: null,
       archived: null,
       search: null,
+      sort: null,
       page: 1,
       pageSize: 20,
     });
+  });
+
+  it('carries the order the caller named', () => {
+    expect(parseTaskListing({ sort: 'due' }).sort).toBe('due');
+    expect(parseTaskListing({ sort: 'created' }).sort).toBe('created');
+    expect(parseTaskListing({}).sort).toBeNull();
+  });
+
+  it('refuses an order it does not know', () => {
+    expect(() => parseTaskListing({ sort: 'by-vibes' })).toThrow(ValidationFailedError);
   });
 
   it('carries the filter the caller named', () => {

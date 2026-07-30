@@ -1,6 +1,6 @@
 import type { ErrorDetail } from '../../service-runtime/errors/error-catalogue';
 import { ValidationFailedError } from '../../service-runtime/errors/service-error';
-import type { DueFilter, TaskChange, TaskField } from '../domain/task-rules';
+import type { DueFilter, TaskChange, TaskField, TaskSort } from '../domain/task-rules';
 import { AMENDMENT_RULES, isTaskAmendmentField, unknownFieldProblem } from '../domain/task-rules';
 import type { TaskCategory, TaskPriority, TaskStatus } from '../domain/task-values';
 import { TASK_COLUMNS } from './task-mapping';
@@ -17,6 +17,7 @@ export interface TaskListing {
   readonly due?: DueFilter | null;
   readonly archived?: boolean | null;
   readonly search?: string | null;
+  readonly sort?: TaskSort | null;
   readonly page: number;
   readonly pageSize: number;
 }
@@ -102,6 +103,23 @@ export function buildUpdateStatement(id: string, ownerId: string, changes: reado
   };
 }
 
+   
+                               
+  
+                                                                           
+                                                                         
+                                                                            
+                                                                            
+                              
+   
+function orderOf(sort: TaskSort | null | undefined): string {
+  if (sort === 'due') {
+    return 'due_at ASC NULLS LAST, created_at DESC, id';
+  }
+
+  return 'created_at DESC, id';
+}
+
 export function buildListingStatements(ownerId: string, listing: TaskListing): TaskListingStatements {
   const parameters: unknown[] = [ownerId];
   const predicates = ['owner_id = $1'];
@@ -139,10 +157,11 @@ export function buildListingStatements(ownerId: string, listing: TaskListing): T
   const where = predicates.join(' AND ');
   const pageSize = Math.max(1, listing.pageSize);
   const page = Math.max(1, listing.page);
+  const order = orderOf(listing.sort);
 
   return {
     page: {
-      sql: `SELECT ${TASK_COLUMNS} FROM tasks WHERE ${where} ORDER BY created_at DESC, id LIMIT $${parameters.length + 1} OFFSET $${parameters.length + 2}`,
+      sql: `SELECT ${TASK_COLUMNS} FROM tasks WHERE ${where} ORDER BY ${order} LIMIT $${parameters.length + 1} OFFSET $${parameters.length + 2}`,
       parameters: [...parameters, pageSize, (page - 1) * pageSize],
     },
     count: {

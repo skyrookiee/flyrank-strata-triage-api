@@ -184,6 +184,39 @@ describe('the task persistence', () => {
       expect(statements.page.sql).toContain('archived_at IS NOT NULL');
     });
 
+    it('reads the tasks in the order the caller names', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: null,
+        archived: null,
+        search: null,
+        sort: 'due',
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('due_at ASC NULLS LAST');
+    });
+
+    it('reads the tasks newest first when the caller names no order', () => {
+      const statements = buildListingStatements(OWNER, {
+        status: null,
+        category: null,
+        priority: null,
+        due: null,
+        archived: null,
+        search: null,
+        sort: null,
+        page: 1,
+        pageSize: 20,
+      });
+
+      expect(statements.page.sql).toContain('created_at DESC');
+      expect(statements.page.sql).not.toContain('NULLS LAST');
+    });
+
     it('reads the tasks with no date they are due', () => {
       const statements = buildListingStatements(OWNER, {
         status: null,

@@ -206,6 +206,33 @@ function checkDueFilter(value: TaskValue): FieldCheck<DueFilter | null> {
   };
 }
 
+   
+                                  
+  
+                                                                          
+                                                   
+   
+export const TASK_SORTS = ['created', 'due'] as const;
+export type TaskSort = (typeof TASK_SORTS)[number];
+
+   
+                               
+  
+                                                                            
+                                                
+   
+function checkTaskSort(value: TaskValue): FieldCheck<TaskSort | null> {
+  if (value === undefined || value === null) {
+    return { value: null, problem: null };
+  }
+
+  if (typeof value === 'string' && isOneOf(value, TASK_SORTS)) {
+    return { value, problem: null };
+  }
+
+  return { value: null, problem: { field: 'sort', message: `must be one of: ${TASK_SORTS.join(', ')}` } };
+}
+
 export function unknownFieldProblem(field: string): ErrorDetail {
   return { field, message: 'is not a field of a task' };
 }
@@ -222,7 +249,8 @@ export const FIELD_RULES = {
 export const LISTING_RULES = {
   due: checkDueFilter,
   archived: checkArchivedFilter,
-} as const satisfies Record<'due' | 'archived', TaskRule>;
+  sort: checkTaskSort,
+} as const satisfies Record<'due' | 'archived' | 'sort', TaskRule>;
 
 export const AMENDMENT_RULES = {
   ...FIELD_RULES,

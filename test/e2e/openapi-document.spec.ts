@@ -126,6 +126,7 @@ describe('the OpenAPI document', () => {
       'pageSize',
       'priority',
       'search',
+      'sort',
       'status',
     ]);
   });
