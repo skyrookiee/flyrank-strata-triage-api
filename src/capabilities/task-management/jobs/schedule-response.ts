@@ -7,6 +7,7 @@ export interface ScheduleResponseBody {
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly deliver: string;
   readonly nextFireInWords: string;
   readonly nextFireAt: string;
   readonly createdAt: string;
@@ -18,6 +19,7 @@ export function toScheduleResponse(schedule: Schedule): ScheduleResponseBody {
     name: schedule.name,
     intervalMinutes: schedule.intervalMinutes,
     cron: schedule.cron,
+    deliver: schedule.deliver,
     nextFireInWords: describeSchedule(schedule.intervalMinutes, schedule.cron),
     nextFireAt: schedule.nextFireAt.toISOString(),
     createdAt: schedule.createdAt.toISOString(),

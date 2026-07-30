@@ -4,6 +4,7 @@ import type { ScheduleRepository } from '../../src/capabilities/task-management/
 import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
 import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
 
 const configuration = (workerEnabled: boolean, pollIntervalMs: number): ServiceConfiguration =>
   ({
@@ -44,7 +45,14 @@ function aWorker(
   const maintenance = { run: jest.fn() } as unknown as ReportMaintenance;
 
   return {
-    worker: new JobWorker(jobs, schedules, maker, maintenance, configuration(workerEnabled, pollIntervalMs)),
+    worker: new JobWorker(
+      jobs,
+      schedules,
+      maker,
+      maintenance,
+      { send: jest.fn() } as unknown as MailService,
+      configuration(workerEnabled, pollIntervalMs),
+    ),
     lease,
   };
 }

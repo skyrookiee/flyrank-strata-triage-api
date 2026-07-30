@@ -3,12 +3,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
+import { MailService } from '../reporting/mail.service';
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
 import { ReportMaintenance } from '../reporting/report-maintenance';
 import { resolveReportPeriod } from '../reporting/report-period';
 import { reportParamsHash } from '../reporting/report-params';
 import { fromStoredReport, toReportData } from '../reporting/report-data';
+import { API_PREFIX } from '../../service-runtime/service-identity';
 import type { Job, JobResult } from './job';
 import { backoffMs } from './job-backoff';
 import { JobRepository } from './job.repository';
@@ -28,6 +30,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     private readonly schedules: ScheduleRepository,
     private readonly maker: ReportMaker,
     private readonly maintenance: ReportMaintenance,
+    private readonly mail: MailService,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
@@ -223,7 +226,42 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       return registration.report.id;
     });
 
+    if (job.payload.deliver === 'email') {
+      await this.step(job, 4, 'deliver', toDeliveredAddress, async () => {
+        return this.deliver(reportId, stored.row.owner_email);
+      });
+    }
+
     return { reportId };
+  }
+
+     
+                                                                       
+    
+                                                                        
+                                                                        
+                                                                      
+     
+  private async deliver(reportId: string, owner: string | null): Promise<string> {
+    if (owner === null) {
+      throw new Error('the account of the schedule has no address to send the report to');
+    }
+
+    const link = `${this.configuration.public.baseUrl}/${API_PREFIX}/reports/${reportId}/file`;
+
+    await this.mail.send({
+      to: owner,
+      subject: 'Your Strata report is ready',
+      text: [
+        'Your Strata report is ready.',
+        '',
+        `Open it here: ${link}`,
+        '',
+        'The link opens the document in the service. The document is not attached to this message, so every copy of it stays where it was made.',
+      ].join('\n'),
+    });
+
+    return owner;
   }
 
      
@@ -336,6 +374,16 @@ export function toDrawnDocument(value: unknown): DrawnDocument | null {
 }
 
 export function toReportId(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+   
+                                    
+  
+                                                                     
+                                             
+   
+export function toDeliveredAddress(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 

@@ -1,4 +1,5 @@
 import type { ReportKind } from '../reporting/report';
+import type { ScheduleDelivery } from './job-schedule';
 
 export type JobState = 'pending' | 'running' | 'done' | 'failed';
 
@@ -8,6 +9,7 @@ export interface JobPayload {
   readonly kind: ReportKind;
   readonly force: boolean;
   readonly reportId?: string;
+  readonly deliver?: ScheduleDelivery;
 }
 
 export interface JobResult {

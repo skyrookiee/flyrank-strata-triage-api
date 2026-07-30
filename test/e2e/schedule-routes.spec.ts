@@ -12,6 +12,7 @@ interface ScheduleBody {
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly deliver: string;
   readonly nextFireInWords: string;
   readonly nextFireAt: string;
 }
@@ -67,8 +68,36 @@ describe('the schedule routes', () => {
     expect(body.cron).toBe('0 8 * * 1');
     expect(body.intervalMinutes).toBeNull();
     expect(body.nextFireInWords).toBe('every Monday at 08:00');
+    expect(body.deliver).toBe('none');
     expect(new Date(body.nextFireAt).getUTCDay()).toBe(1);
     expect(new Date(body.nextFireAt).getUTCHours()).toBe(8);
+  });
+
+  it('makes a schedule that sends the report it makes, and says so', async () => {
+    const credential = await credentialOf('schedule-delivers@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', cron: '0 8 * * 1', deliver: 'email' });
+
+    expect(created.status).toBe(201);
+
+    const body = created.body as ScheduleBody;
+
+    expect(body.deliver).toBe('email');
+  });
+
+  it('refuses a delivery it does not know', async () => {
+    const credential = await credentialOf('schedule-unknown-delivery@example.com');
+
+    const created = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', intervalMinutes: 60, deliver: 'carrier-pigeon' });
+
+    expect(created.status).toBe(400);
+    expect((created.body as ErrorBody).code).toBe('validation_failed');
   });
 
   it('refuses a schedule that names both a number of minutes and a clock', async () => {

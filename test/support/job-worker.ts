@@ -11,6 +11,8 @@ import { ReportMaintenance } from '../../src/capabilities/task-management/report
 import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
 import type { ReportRenderer } from '../../src/capabilities/task-management/reporting/report-renderer';
 import { ReportRepository } from '../../src/capabilities/task-management/reporting/report.repository';
+import { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import type { MailTransport, OutgoingMessage } from '../../src/capabilities/task-management/reporting/mail.service';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { buildTestDataSource } from './database';
@@ -84,6 +86,32 @@ class CountingAggregateRepository extends ReportAggregateRepository {
   }
 }
 
+   
+                          
+  
+                                                                              
+                                                              
+   
+export class RecordingMailbox implements MailTransport {
+  readonly messages: OutgoingMessage[] = [];
+
+  send(message: OutgoingMessage): Promise<void> {
+    this.messages.push(message);
+
+    return Promise.resolve();
+  }
+
+     
+                            
+    
+                                                                           
+                           
+     
+  empty(): void {
+    this.messages.length = 0;
+  }
+}
+
 export function deferred(): { promise: Promise<void>; release: () => void } {
   let release: () => void = () => undefined;
   const promise = new Promise<void>((resolve) => {
@@ -127,6 +155,7 @@ export interface JobFixture {
   schedule(ownerId: string, intervalMinutes: number, nextFireAt: Date): Promise<string>;
   makeDue(jobId: string): Promise<void>;
   account(email: string): Promise<string>;
+  mailbox: RecordingMailbox;
 }
 
 export async function buildJobFixture(): Promise<JobFixture> {
@@ -152,12 +181,17 @@ export async function buildJobFixture(): Promise<JobFixture> {
     );
 
   const maintenance = new ReportMaintenance(reports, new ReportFileStore(configuration));
+  const mailbox = new RecordingMailbox();
+  const mail = new MailService(mailbox, {
+    ...configuration,
+    mail: { ...configuration.mail, enabled: true },
+  });
 
   const workerWith = (
     bounds: Partial<ServiceConfiguration['jobs']>,
     reportRenderer: ReportRenderer = renderer,
   ): JobWorker =>
-    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, {
+    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, mail, {
       ...configuration,
       jobs: { ...configuration.jobs, ...bounds },
     });
@@ -220,5 +254,6 @@ export async function buildJobFixture(): Promise<JobFixture> {
     schedule,
     makeDue,
     account,
+    mailbox,
   };
 }

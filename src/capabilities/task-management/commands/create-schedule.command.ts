@@ -1,5 +1,5 @@
 import { Command } from '@nestjs/cqrs';
-import type { Schedule } from '../jobs/job-schedule';
+import type { Schedule, ScheduleDelivery } from '../jobs/job-schedule';
 
 export class CreateScheduleCommand extends Command<Schedule> {
   constructor(
@@ -7,6 +7,7 @@ export class CreateScheduleCommand extends Command<Schedule> {
     public readonly name: string,
     public readonly intervalMinutes: number | null,
     public readonly cron: string | null = null,
+    public readonly deliver: ScheduleDelivery = 'none',
   ) {
     super();
   }

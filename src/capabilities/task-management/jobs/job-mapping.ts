@@ -89,14 +89,16 @@ function toPayload(value: unknown): JobPayload {
     return { kind: 'usage', force: false };
   }
 
-  const payload = value as { kind?: unknown; force?: unknown; reportId?: unknown };
+  const payload = value as { kind?: unknown; force?: unknown; reportId?: unknown; deliver?: unknown };
   const kind = typeof payload.kind === 'string' && isReportKind(payload.kind) ? payload.kind : 'usage';
   const reportId = typeof payload.reportId === 'string' ? payload.reportId : undefined;
+  const deliver = payload.deliver === 'email' ? 'email' : undefined;
 
   return {
     kind,
     force: payload.force === true,
     ...(reportId === undefined ? {} : { reportId }),
+    ...(deliver === undefined ? {} : { deliver }),
   };
 }
 

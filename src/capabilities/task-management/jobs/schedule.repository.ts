@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import type { Schedule, ScheduleFire } from './job-schedule';
+import type { Schedule, ScheduleDelivery, ScheduleFire } from './job-schedule';
 import { JobRepository } from './job.repository';
 import { nextFire, parseCron } from './cron';
 
@@ -12,6 +12,7 @@ interface ScheduleRow {
   readonly name: string;
   readonly interval_minutes: number | null;
   readonly cron: string | null;
+  readonly deliver: string;
   readonly next_fire_at: Date;
   readonly created_at: Date;
 }
@@ -47,12 +48,13 @@ export class ScheduleRepository {
     name: string,
     intervalMinutes: number | null,
     cron: string | null = null,
+    deliver: ScheduleDelivery = 'none',
   ): Promise<Schedule> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `INSERT INTO job_schedules (owner_id, name, interval_minutes, cron, next_fire_at)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, owner_id, name, interval_minutes, cron, next_fire_at, created_at`,
-      [ownerId, name, intervalMinutes, cron, this.firstFire(intervalMinutes, cron)],
+      `INSERT INTO job_schedules (owner_id, name, interval_minutes, cron, deliver, next_fire_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, owner_id, name, interval_minutes, cron, deliver, next_fire_at, created_at`,
+      [ownerId, name, intervalMinutes, cron, deliver, this.firstFire(intervalMinutes, cron)],
     );
     const row = rows[0];
 
@@ -65,7 +67,7 @@ export class ScheduleRepository {
 
   async list(ownerId: string): Promise<readonly Schedule[]> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at, created_at
+      `SELECT id, owner_id, name, interval_minutes, cron, deliver, next_fire_at, created_at
          FROM job_schedules
         WHERE owner_id = $1
         ORDER BY created_at DESC, id DESC`,
@@ -77,7 +79,7 @@ export class ScheduleRepository {
 
   async findById(ownerId: string, id: string): Promise<Schedule | null> {
     const rows = await this.dataSource.query<ScheduleRow[]>(
-      `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at, created_at
+      `SELECT id, owner_id, name, interval_minutes, cron, deliver, next_fire_at, created_at
          FROM job_schedules
         WHERE owner_id = $1 AND id = $2`,
       [ownerId, id],
@@ -110,7 +112,7 @@ export class ScheduleRepository {
   async fireDue(startedAt: Date, maxAttempts: number): Promise<readonly ScheduleFire[]> {
     return this.dataSource.transaction(async (manager) => {
       const rows = await manager.query<FiredScheduleRow[]>(
-        `SELECT id, owner_id, name, interval_minutes, cron, next_fire_at AS due_at
+        `SELECT id, owner_id, name, interval_minutes, cron, deliver, next_fire_at AS due_at
            FROM job_schedules
           WHERE next_fire_at <= now()
           ORDER BY next_fire_at
@@ -129,7 +131,11 @@ export class ScheduleRepository {
         const job = await this.jobs.enqueue(
           row.owner_id,
           'report',
-          { kind: 'usage', force: false },
+          {
+            kind: 'usage',
+            force: false,
+            ...(row.deliver === 'email' ? { deliver: 'email' as const } : {}),
+          },
           maxAttempts,
           manager,
         );
@@ -222,6 +228,7 @@ function toSchedule(row: ScheduleRow): Schedule {
     name: row.name,
     intervalMinutes: row.interval_minutes,
     cron: row.cron,
+    deliver: row.deliver === 'email' ? 'email' : 'none',
     nextFireAt: row.next_fire_at,
     createdAt: row.created_at,
   };

@@ -1,10 +1,11 @@
-import { JobWorker, toDrawnDocument } from '../../src/capabilities/task-management/jobs/job-worker';
+import { JobWorker, toDrawnDocument, toDeliveredAddress } from '../../src/capabilities/task-management/jobs/job-worker';
 import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
 import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
 import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
 
 const CONFIGURATION = {
   public: {
@@ -56,9 +57,15 @@ interface Harness {
   readonly beginStep: jest.Mock;
   readonly completeStep: jest.Mock;
   readonly lease: jest.Mock;
+  readonly mail: jest.Mock;
 }
 
-function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs = 0): Harness {
+function aHarness(
+  job: Job | null,
+  failure: Error | null = null,
+  pollIntervalMs = 0,
+  ownerEmail: string | null = 'someone@example.com',
+): Harness {
   const complete = jest.fn();
   const retry = jest.fn();
   const fail = jest.fn();
@@ -80,7 +87,7 @@ function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs 
 
   const maker = {
     readStored: jest.fn().mockResolvedValue({
-      row: { totals: {}, breakdown: [], top_categories: [], entries: [], owner_email: null },
+      row: { totals: {}, breakdown: [], top_categories: [], entries: [], owner_email: ownerEmail },
       generatedAt: '2026-10-20T12:00:00.000Z',
       periodFrom: '2026-09-20T12:00:00.000Z',
       periodTo: '2026-10-21T00:00:00.000Z',
@@ -108,9 +115,12 @@ function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs 
   } as unknown as ReportMaker;
 
   const maintenance = { run: jest.fn().mockResolvedValue({ expired: 0, orphans: 0 }) } as unknown as ReportMaintenance;
+  const send = jest.fn().mockResolvedValue(undefined);
+  const mail = { send } as unknown as MailService;
 
   return {
-    worker: new JobWorker(jobs, schedules, maker, maintenance, {
+    worker: new JobWorker(jobs, schedules, maker, maintenance, mail, {
+      public: { baseUrl: 'http://localhost:3000' },
       jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
     } as unknown as ServiceConfiguration),
     complete,
@@ -119,6 +129,7 @@ function aHarness(job: Job | null, failure: Error | null = null, pollIntervalMs 
     beginStep,
     completeStep,
     lease,
+    mail: send,
   };
 }
 
@@ -156,6 +167,39 @@ describe('the worker of the service', () => {
 
     expect(fail).toHaveBeenCalledWith(spent.id, 'the draw failed');
     expect(retry).not.toHaveBeenCalled();
+  });
+
+  it('sends the report the schedule made to the account', async () => {
+    const job: Job = { ...JOB, payload: { kind: 'usage', force: false, deliver: 'email' } };
+    const { worker, complete, completeStep, mail } = aHarness(job);
+
+    expect(await worker.runOnce()).toBe(true);
+    expect(completeStep).toHaveBeenCalledTimes(4);
+    expect(mail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'someone@example.com',
+        text: expect.stringContaining('/api/v1/reports/'),
+      }),
+    );
+    expect(complete).toHaveBeenCalledWith(JOB.id, { reportId: 'a0000000-0000-4000-8000-000000000001' });
+  });
+
+  it('does not send the report when the schedule says nothing about it', async () => {
+    const { worker, completeStep, mail } = aHarness(JOB);
+
+    await worker.runOnce();
+
+    expect(completeStep).toHaveBeenCalledTimes(3);
+    expect(mail).not.toHaveBeenCalled();
+  });
+
+  it('tries the work again when the account has no address to send the report to', async () => {
+    const job: Job = { ...JOB, payload: { kind: 'usage', force: false, deliver: 'email' } };
+    const { worker, retry } = aHarness(job, null, 0, null);
+
+    await worker.runOnce();
+
+    expect(retry).toHaveBeenCalledWith(JOB.id, expect.any(Number));
   });
 
   it('fires the schedules that are due before it takes any work', async () => {
@@ -215,6 +259,12 @@ describe('the outcome of the work a job holds', () => {
     expect(drawn?.periodFrom).toBe('2026-09-21T00:00:00.000Z');
     expect(drawn?.periodTo).toBe('2026-10-21T00:00:00.000Z');
     expect(drawn?.paramsHash).toHaveLength(32);
+  });
+
+  it('reads the address a report was sent to', () => {
+    expect(toDeliveredAddress('someone@example.com')).toBe('someone@example.com');
+    expect(toDeliveredAddress(42)).toBeNull();
+    expect(toDeliveredAddress(null)).toBeNull();
   });
 
   it('refuses an outcome it cannot read', () => {

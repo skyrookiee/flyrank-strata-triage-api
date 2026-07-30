@@ -1,4 +1,5 @@
 import type { SchemaObject } from '@nestjs/swagger';
+import { SCHEDULE_DELIVERIES } from '../jobs/schedule-request';
 import {
   MAXIMUM_LABEL_LENGTH,
   MAXIMUM_LABELS,
@@ -423,12 +424,18 @@ export const scheduleRequestSchema: SchemaObject = {
       description:
         'The clock the schedule fires on: minute, hour, day of the month, month, day of the week, in UTC. The schedule names either the minutes or the clock, never both.',
     },
+    deliver: {
+      type: 'string',
+      enum: [...SCHEDULE_DELIVERIES],
+      default: 'none',
+      description: 'What the schedule does with the report it makes.',
+    },
   },
 };
 
 export const scheduleSchema: SchemaObject = {
   type: 'object',
-  required: ['id', 'name', 'intervalMinutes', 'cron', 'nextFireInWords', 'nextFireAt', 'createdAt'],
+  required: ['id', 'name', 'intervalMinutes', 'cron', 'deliver', 'nextFireInWords', 'nextFireAt', 'createdAt'],
   properties: {
     id: { type: 'string' },
     name: { type: 'string', example: 'report' },
@@ -438,6 +445,11 @@ export const scheduleSchema: SchemaObject = {
       nullable: true,
       example: '0 8 * * 1',
       description: 'The clock the schedule fires on, when it names one.',
+    },
+    deliver: {
+      type: 'string',
+      enum: [...SCHEDULE_DELIVERIES],
+      description: 'What the schedule does with the report it makes.',
     },
     nextFireInWords: {
       type: 'string',

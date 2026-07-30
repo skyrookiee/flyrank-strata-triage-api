@@ -12,9 +12,12 @@ export interface Schedule {
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly deliver: ScheduleDelivery;
   readonly nextFireAt: Date;
   readonly createdAt: Date;
 }
+
+export type ScheduleDelivery = 'none' | 'email';
 
 export interface ScheduleFire {
   readonly id: string;

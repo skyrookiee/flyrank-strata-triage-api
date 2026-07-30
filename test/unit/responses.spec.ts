@@ -99,6 +99,7 @@ describe('the schedule', () => {
       name: 'report',
       intervalMinutes: 1440,
       cron: null,
+      deliver: 'none',
       nextFireAt: new Date('2026-10-21T12:00:00.000Z'),
       createdAt: new Date('2026-10-20T12:00:00.000Z'),
     });

@@ -3,14 +3,18 @@ import { ValidationFailedError } from '../../service-runtime/errors/service-erro
 import { isPlainObject } from '../../service-runtime/plain-object';
 import { isOneOf } from '../../service-runtime/names';
 import { parseCron } from './cron';
+import type { ScheduleDelivery } from './job-schedule';
 
 export interface ScheduleRequest {
   readonly name: string;
   readonly intervalMinutes: number | null;
   readonly cron: string | null;
+  readonly deliver: ScheduleDelivery;
 }
 
-export const SCHEDULE_MEMBERS = ['name', 'intervalMinutes', 'cron'] as const;
+export const SCHEDULE_MEMBERS = ['name', 'intervalMinutes', 'cron', 'deliver'] as const;
+
+export const SCHEDULE_DELIVERIES: readonly ScheduleDelivery[] = ['none', 'email'];
 
 export const SCHEDULE_NAMES = ['report'] as const;
 
@@ -88,9 +92,23 @@ export function validateScheduleRequest(body: unknown): ScheduleRequest {
     }
   }
 
+  const deliver = body['deliver'];
+  let delivery: ScheduleDelivery = 'none';
+
+  if (deliver !== undefined) {
+    if (typeof deliver !== 'string' || !SCHEDULE_DELIVERIES.includes(deliver as ScheduleDelivery)) {
+      problems.push({
+        field: 'deliver',
+        message: `must be one of: ${SCHEDULE_DELIVERIES.join(', ')}`,
+      });
+    } else {
+      delivery = deliver as ScheduleDelivery;
+    }
+  }
+
   if (problems.length > 0) {
     throw new ValidationFailedError(problems);
   }
 
-  return { name: name as string, intervalMinutes, cron: expression };
+  return { name: name as string, intervalMinutes, cron: expression, deliver: delivery };
 }

@@ -17,6 +17,7 @@ describe('the schedule request', () => {
       name: 'report',
       intervalMinutes: 1440,
       cron: null,
+      deliver: 'none',
     });
   });
 
@@ -25,7 +26,23 @@ describe('the schedule request', () => {
       name: 'report',
       intervalMinutes: null,
       cron: '0 8 * * 1',
+      deliver: 'none',
     });
+  });
+
+  it('accepts what the schedule does with the report it makes', () => {
+    expect(validateScheduleRequest({ name: 'report', intervalMinutes: 60, deliver: 'email' })).toEqual({
+      name: 'report',
+      intervalMinutes: 60,
+      cron: null,
+      deliver: 'email',
+    });
+  });
+
+  it('refuses a delivery it does not know', () => {
+    expect(
+      detailsOf({ name: 'report', intervalMinutes: 60, deliver: 'carrier-pigeon' }).map((detail) => detail.field),
+    ).toEqual(['deliver']);
   });
 
   it('refuses a schedule that names both a number of minutes and a clock', () => {
