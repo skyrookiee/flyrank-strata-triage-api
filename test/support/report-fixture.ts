@@ -68,6 +68,7 @@ export function aReport(reportEntries: readonly ReportEntry[], kind: ReportData[
         open: reportEntries.length,
         inProgress: 0,
         inHand: 0,
+        finished: 0,
         done: 0,
         highPriority: 0,
         classified: reportEntries.length,

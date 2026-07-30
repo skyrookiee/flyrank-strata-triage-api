@@ -171,6 +171,11 @@ late_tasks AS (
   ORDER BY due_at ASC
   LIMIT $9
 ),
+tasks_finished_in_the_period AS (
+  SELECT count(*)::int AS tasks_finished
+  FROM tasks
+  WHERE owner_id = $1 AND completed_at >= $2 AND completed_at < $3
+),
 runs_of_the_period AS (
   SELECT count(*)::int AS runs,
   count(*) FILTER (WHERE state = 'completed')::int AS completed_runs,
@@ -197,6 +202,7 @@ SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
 (SELECT coalesce(json_agg(to_json(entries)), '[]'::json) FROM entries) AS entries,
 (SELECT email FROM owner) AS owner_email,
 (SELECT row_to_json(tasks_of_the_period) FROM tasks_of_the_period) AS tasks,
+(SELECT row_to_json(tasks_finished_in_the_period) FROM tasks_finished_in_the_period) AS tasks_finished,
 (SELECT row_to_json(runs_of_the_period) FROM runs_of_the_period) AS runs,
 (SELECT coalesce(json_agg(to_json(failing_nodes)), '[]'::json) FROM failing_nodes) AS failing_nodes,
 (SELECT coalesce(json_agg(to_json(late_tasks)), '[]'::json) FROM late_tasks) AS late_tasks`,

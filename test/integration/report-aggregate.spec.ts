@@ -47,6 +47,22 @@ describe('the report aggregate', () => {
     return task.id;
   }
 
+  async function aTaskFinishedIn(
+    ownerId: string,
+    title: string,
+    completedAt: string,
+    createdAt: string,
+  ): Promise<string> {
+    const rows = await dataSource.query<{ id: string }[]>(
+      `INSERT INTO tasks (owner_id, title, description, status, priority, completed_at, created_at)
+       VALUES ($1, $2, 'A body', 'done', 'medium', $3, $4)
+       RETURNING id`,
+      [ownerId, title, completedAt, createdAt],
+    );
+
+    return (rows[0] as { id: string }).id;
+  }
+
   async function aTaskWithStatus(ownerId: string, title: string, status: string): Promise<string> {
     const rows = await dataSource.query<{ id: string }[]>(
       `INSERT INTO tasks (owner_id, title, description, status, priority, created_at)
@@ -158,6 +174,35 @@ describe('the report aggregate', () => {
 
     expect(breakdown[0]?.attempts).toBe(3);
     expect(breakdown[0]?.answered).toBe(2);
+  });
+
+  it('counts the tasks that were finished in the period, not the ones that are done', async () => {
+    const owner = await anAccount('report-finished@example.com');
+
+    await aTaskFinishedIn(
+      owner,
+      'A task finished in the period',
+      '2026-10-10T12:00:00.000Z',
+      '2026-09-01T12:00:00.000Z',
+    );
+    await aTaskFinishedIn(
+      owner,
+      'A task finished before the period',
+      '2026-09-10T12:00:00.000Z',
+      '2026-09-01T12:00:00.000Z',
+    );
+    await aTaskFinishedIn(
+      owner,
+      'A task made and finished in the period',
+      '2026-10-05T12:00:00.000Z',
+      '2026-10-02T12:00:00.000Z',
+    );
+    await aTaskWithStatus(owner, 'A task that is not finished', 'open');
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.tasks.finished).toBe(2);
+    expect(aggregate.tasks.done).toBe(1);
   });
 
   it('counts the work that is in hand', async () => {

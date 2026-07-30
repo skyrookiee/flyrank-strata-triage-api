@@ -47,6 +47,7 @@ const ROW: ReportAggregateRow = {
     },
   ],
   owner_email: 'demo@example.com',
+  tasks_finished: { tasks_finished: 1 },
   tasks: {
     tasks: 4,
     open_tasks: 2,
@@ -179,6 +180,7 @@ describe('the report data', () => {
       entries: [],
       owner_email: null,
       tasks: null,
+      tasks_finished: null,
       runs: null,
       failing_nodes: [],
       late_tasks: [],

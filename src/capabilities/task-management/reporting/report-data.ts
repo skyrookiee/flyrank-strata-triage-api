@@ -38,6 +38,7 @@ export interface ReportTaskCounts {
                                                                           
   readonly inHand: number;
   readonly done: number;
+  readonly finished: number;
   readonly highPriority: number;
   readonly classified: number;
   readonly withADueDate: number;
@@ -167,6 +168,7 @@ export interface ReportAggregateRow {
   readonly entries: readonly ReportEntryRow[];
   readonly owner_email: string | null;
   readonly tasks: ReportTaskCountsRow | null;
+  readonly tasks_finished: { readonly tasks_finished: number } | null;
   readonly runs: ReportRunCountsRow | null;
   readonly failing_nodes: readonly ReportFailingNodeRow[];
   readonly late_tasks: readonly ReportLateTaskRow[];
@@ -199,7 +201,7 @@ export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
       outputTokens: entry.output_tokens,
       durationMs: entry.duration_ms,
     })),
-    tasks: toTaskCounts(row.tasks),
+    tasks: toTaskCounts(row.tasks, row.tasks_finished?.tasks_finished ?? 0),
     runs: toRunCounts(row.runs),
     failingNodes: (row.failing_nodes ?? []).map((node) => ({
       nodeId: node.node_id,
@@ -291,6 +293,7 @@ const NO_TASKS: ReportTaskCounts = {
   inProgress: 0,
   inHand: 0,
   done: 0,
+  finished: 0,
   highPriority: 0,
   classified: 0,
   withADueDate: 0,
@@ -307,7 +310,7 @@ const NO_RUNS: ReportRunCounts = {
   p95DurationMs: 0,
 };
 
-function toTaskCounts(row: ReportTaskCountsRow | null | undefined): ReportTaskCounts {
+function toTaskCounts(row: ReportTaskCountsRow | null | undefined, finished: number): ReportTaskCounts {
   if (row === null || row === undefined) {
     return NO_TASKS;
   }
@@ -318,6 +321,7 @@ function toTaskCounts(row: ReportTaskCountsRow | null | undefined): ReportTaskCo
     inProgress: row.tasks_in_progress,
     inHand: row.in_hand_tasks ?? row.open_tasks + row.tasks_in_progress,
     done: row.tasks_done,
+    finished,
     highPriority: row.high_priority,
     classified: row.classified_tasks,
     withADueDate: row.tasks_with_a_due_date,

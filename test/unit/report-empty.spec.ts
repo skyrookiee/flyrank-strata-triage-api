@@ -50,6 +50,7 @@ const EMPTY: ReportData = {
       open: 0,
       inProgress: 0,
       inHand: 0,
+      finished: 0,
       done: 0,
       highPriority: 0,
       classified: 0,

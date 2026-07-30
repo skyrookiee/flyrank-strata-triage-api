@@ -513,7 +513,12 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
         row(['In hand', formatWhole(tasks.inHand), formatShare(percentOf(tasks.inHand, tasks.tasks))]),
         row(['Still open', formatWhole(tasks.open), formatShare(percentOf(tasks.open, tasks.tasks))]),
         row(['In progress', formatWhole(tasks.inProgress), formatShare(percentOf(tasks.inProgress, tasks.tasks))]),
-        row(['Done', formatWhole(tasks.done), formatShare(percentOf(tasks.done, tasks.tasks))]),
+        row([
+          'Finished in the period',
+          formatWhole(tasks.finished),
+          formatShare(percentOf(tasks.finished, tasks.tasks)),
+        ]),
+        row(['Done now', formatWhole(tasks.done), formatShare(percentOf(tasks.done, tasks.tasks))]),
         row([
           'Of high priority',
           formatWhole(tasks.highPriority),
