@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
+import { MetricsService } from '../../service-runtime/metrics/metrics.service';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { MailService } from '../reporting/mail.service';
 import { ReportMaker } from '../reporting/report-maker';
@@ -31,6 +32,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     private readonly maker: ReportMaker,
     private readonly maintenance: ReportMaintenance,
     private readonly mail: MailService,
+    private readonly metrics: MetricsService,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
@@ -61,6 +63,8 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private async takeWork(): Promise<void> {
     await this.fireSchedules();
     await this.keepTheServiceTidy();
+
+    void this.publishTheDepth();
 
     while (this.held < this.bound()) {
       const job = await this.take();
@@ -98,6 +102,16 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private async publishTheDepth(): Promise<void> {
+    try {
+      const depth = await this.jobs.pendingCount();
+
+      this.metrics.gauge('strata_gauge_queue_depth', 'The pieces of work that are waiting.', depth);
+    } catch (error) {
+      this.logger.error(`the depth of the queue could not be read: ${describe(error)}`);
+    }
+  }
+
   private async fireSchedules(): Promise<void> {
     try {
       await this.schedules.fireDue(this.startedAt, this.configuration.jobs.maxAttempts);
@@ -110,10 +124,13 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     const job = await this.take();
 
     if (job === null) {
+      await this.publishTheDepth();
+
       return false;
     }
 
     await this.hold(job);
+    await this.publishTheDepth();
 
     return true;
   }
@@ -156,9 +173,29 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     try {
       const result = await this.runReportJob(job);
       await this.jobs.complete(job.id, result);
+      this.measureTheWait(job);
     } catch (error) {
       await this.afterFailure(job, error);
     }
+  }
+
+     
+                                                                     
+    
+                                                                            
+                                                                          
+                         
+     
+  private measureTheWait(job: Job): void {
+    if (job.startedAt === null) {
+      return;
+    }
+
+    this.metrics.gauge(
+      'strata_gauge_job_wait_milliseconds',
+      'The milliseconds the last piece of work waited before it was taken.',
+      job.startedAt.getTime() - job.createdAt.getTime(),
+    );
   }
 
      
@@ -198,6 +235,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       await this.jobs.fail(job.id, reason);
+      this.metrics.count('strata_jobs_failed_total', 'The work that failed for good.', { name: job.name });
     } catch (recordingError) {
       this.logger.error(`the failure of a job could not be recorded: ${describe(recordingError)}`);
     }

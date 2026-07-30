@@ -182,6 +182,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
 
   const maintenance = new ReportMaintenance(reports, new ReportFileStore(configuration));
   const mailbox = new RecordingMailbox();
+  const metrics = new MetricsService();
   const mail = new MailService(mailbox, {
     ...configuration,
     mail: { ...configuration.mail, enabled: true },
@@ -191,7 +192,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
     bounds: Partial<ServiceConfiguration['jobs']>,
     reportRenderer: ReportRenderer = renderer,
   ): JobWorker =>
-    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, mail, {
+    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, mail, metrics, {
       ...configuration,
       jobs: { ...configuration.jobs, ...bounds },
     });

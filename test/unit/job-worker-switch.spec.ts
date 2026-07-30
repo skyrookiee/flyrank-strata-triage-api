@@ -5,6 +5,7 @@ import type { ReportMaker } from '../../src/capabilities/task-management/reporti
 import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 const configuration = (workerEnabled: boolean, pollIntervalMs: number): ServiceConfiguration =>
   ({
@@ -51,6 +52,7 @@ function aWorker(
       maker,
       maintenance,
       { send: jest.fn() } as unknown as MailService,
+      new MetricsService(),
       configuration(workerEnabled, pollIntervalMs),
     ),
     lease,

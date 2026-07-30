@@ -115,6 +115,20 @@ export class JobRepository {
                                                                              
                                                                                
      
+     
+                                                   
+    
+                                                                          
+                                                    
+     
+  async pendingCount(): Promise<number> {
+    const rows = await this.dataSource.query<{ depth: number }[]>(
+      "SELECT count(*)::int AS depth FROM background_jobs WHERE state IN ('pending', 'running')",
+    );
+
+    return rows[0]?.depth ?? 0;
+  }
+
   async lease(leaseOwner: string, leaseSeconds: number): Promise<Job | null> {
     const columns = JOB_COLUMNS.map((column) => `j.${column}`).join(', ');
     const rows = await this.dataSource.query<JobRow[]>(

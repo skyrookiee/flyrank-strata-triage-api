@@ -6,6 +6,7 @@ import type { ReportMaintenance } from '../../src/capabilities/task-management/r
 import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 const CONFIGURATION = {
   public: {
@@ -58,6 +59,7 @@ interface Harness {
   readonly completeStep: jest.Mock;
   readonly lease: jest.Mock;
   readonly mail: jest.Mock;
+  readonly metrics: MetricsService;
 }
 
 function aHarness(
@@ -82,6 +84,7 @@ function aHarness(
     beginStep,
     completeStep,
     failStep,
+    pendingCount: jest.fn().mockResolvedValue(3),
   } as unknown as JobRepository;
   const schedules = { fireDue: jest.fn().mockResolvedValue([]) } as unknown as ScheduleRepository;
 
@@ -117,9 +120,10 @@ function aHarness(
   const maintenance = { run: jest.fn().mockResolvedValue({ expired: 0, orphans: 0 }) } as unknown as ReportMaintenance;
   const send = jest.fn().mockResolvedValue(undefined);
   const mail = { send } as unknown as MailService;
+  const metrics = new MetricsService();
 
   return {
-    worker: new JobWorker(jobs, schedules, maker, maintenance, mail, {
+    worker: new JobWorker(jobs, schedules, maker, maintenance, mail, metrics, {
       public: { baseUrl: 'http://localhost:3000' },
       jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
     } as unknown as ServiceConfiguration),
@@ -130,6 +134,7 @@ function aHarness(
     completeStep,
     lease,
     mail: send,
+    metrics,
   };
 }
 
@@ -148,6 +153,26 @@ describe('the worker of the service', () => {
     expect(beginStep).toHaveBeenCalledTimes(3);
     expect(completeStep).toHaveBeenCalledTimes(3);
     expect(complete).toHaveBeenCalledWith(JOB.id, { reportId: 'a0000000-0000-4000-8000-000000000001' });
+  });
+
+  it('measures the wait of the work and the depth of the queue', async () => {
+    const { worker, metrics } = aHarness(JOB);
+
+    await worker.runOnce();
+
+    const rendered = metrics.render();
+
+    expect(rendered).toContain('strata_gauge_job_wait_milliseconds');
+    expect(rendered).toContain('strata_gauge_queue_depth');
+  });
+
+  it('counts the work that failed for good', async () => {
+    const spent: Job = { ...JOB, attempts: 3 };
+    const { worker, metrics } = aHarness(spent, new Error('the draw failed'));
+
+    await worker.runOnce();
+
+    expect(metrics.render()).toContain('strata_jobs_failed_total');
   });
 
   it('tries the job again when the work fails and the job has attempts left', async () => {
