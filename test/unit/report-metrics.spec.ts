@@ -2,6 +2,7 @@ import {
   attentionOf,
   formatDuration,
   formatShare,
+  formatSpan,
   observationsOf,
   reportMetrics,
   share,
@@ -54,6 +55,7 @@ const AGGREGATE: ReportAggregate = {
   },
   runs: { runs: 2, completed: 1, failed: 1, running: 0, averageDurationMs: 1500, p95DurationMs: 2000 },
   failingNodes: [{ nodeId: 'a-node', failures: 2 }],
+  lateTasks: [],
   topCategories: [
     { category: 'bug', attempts: 6, inputTokens: 700, outputTokens: 180 },
     { category: 'feature', attempts: 4, inputTokens: 500, outputTokens: 120 },
@@ -135,6 +137,7 @@ describe('the metrics of the report', () => {
         p95DurationMs: 2000,
       },
       failingNodes: [{ nodeId: 'a-node', failures: 2 }],
+      lateTasks: [],
       topCategories: [],
       entries: [],
     });
@@ -200,6 +203,17 @@ describe('the metrics of the report', () => {
     });
 
     expect(attentionOf({ kind: 'operations' } as never, metrics)).toEqual([]);
+  });
+
+  it('writes a span of time in the unit a person reads', () => {
+    expect(formatSpan(2 * 86_400_000)).toBe('2 days');
+    expect(formatSpan(86_400_000)).toBe('1 day');
+    expect(formatSpan(3 * 3_600_000)).toBe('3 hours');
+    expect(formatSpan(3_600_000)).toBe('1 hour');
+    expect(formatSpan(45 * 60_000)).toBe('45 minutes');
+    expect(formatSpan(60_000)).toBe('1 minute');
+    expect(formatSpan(30_000)).toBe('less than a minute');
+    expect(formatSpan(-1)).toBe('not yet due');
   });
 
   it('says how many of the tasks are late', () => {

@@ -260,6 +260,29 @@ describe('the report layout', () => {
     }
   });
 
+  it('names the tasks that are late', () => {
+    const report = aReport(entries(1), 'operations');
+    const withLate = {
+      ...report,
+      aggregate: {
+        ...report.aggregate,
+        lateTasks: [
+          {
+            title: 'A task that is late',
+            dueAt: new Date('2026-10-18T12:00:00.000Z'),
+            lateByMs: 3_600_000,
+          },
+        ],
+      },
+    };
+    const plan = planReport(withLate);
+    const tables = plan.pages.flatMap((page) => tablesOf(page));
+    const late = tables.find((table) => table.header[0] === 'Task');
+
+    expect(late?.rows[0]?.cells[0]).toBe('A task that is late');
+    expect(late?.rows[0]?.cells[2]).toBe('1 hour');
+  });
+
   it('puts the three facts worth remembering on the cover', () => {
     const plan = planReport(aReport(entries(3)));
     const text = textsOf(firstPage(plan)).join('\n');

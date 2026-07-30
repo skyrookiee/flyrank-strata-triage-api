@@ -141,6 +141,7 @@ describe('the maker of the reports', () => {
           p95DurationMs: 2000,
         },
         failingNodes: [{ nodeId: 'a-node', failures: 2 }],
+        lateTasks: [],
         breakdown: [],
         topCategories: [],
         entries: [],

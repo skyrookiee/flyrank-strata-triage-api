@@ -17,6 +17,8 @@ export const MAXIMUM_REPORT_ENTRIES = 200;
 
 export const MAXIMUM_REPORT_FAILING_NODES = 5;
 
+export const MAXIMUM_REPORT_LATE_TASKS = 5;
+
    
                                                                 
   
@@ -159,6 +161,15 @@ tasks_of_the_period AS (
   FROM tasks
   WHERE owner_id = $1 AND created_at >= $2 AND created_at < $3
 ),
+late_tasks AS (
+  SELECT title, due_at,
+    (EXTRACT(EPOCH FROM (now() - due_at)) * 1000)::bigint AS late_by_ms
+  FROM tasks
+  WHERE owner_id = $1 AND created_at >= $2 AND created_at < $3
+    AND due_at IS NOT NULL AND due_at < now() AND status <> 'done'
+  ORDER BY due_at ASC
+  LIMIT $9
+),
 runs_of_the_period AS (
   SELECT count(*)::int AS runs,
   count(*) FILTER (WHERE state = 'completed')::int AS completed_runs,
@@ -186,7 +197,8 @@ SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
 (SELECT email FROM owner) AS owner_email,
 (SELECT row_to_json(tasks_of_the_period) FROM tasks_of_the_period) AS tasks,
 (SELECT row_to_json(runs_of_the_period) FROM runs_of_the_period) AS runs,
-(SELECT coalesce(json_agg(to_json(failing_nodes)), '[]'::json) FROM failing_nodes) AS failing_nodes`,
+(SELECT coalesce(json_agg(to_json(failing_nodes)), '[]'::json) FROM failing_nodes) AS failing_nodes,
+(SELECT coalesce(json_agg(to_json(late_tasks)), '[]'::json) FROM late_tasks) AS late_tasks`,
     parameters: [
       ownerId,
       from,
@@ -196,6 +208,7 @@ SELECT (SELECT row_to_json(totals) FROM totals) AS totals,
       MAXIMUM_REPORT_FAILING_NODES,
       previous.from,
       previous.to,
+      MAXIMUM_REPORT_LATE_TASKS,
     ],
   };
 }

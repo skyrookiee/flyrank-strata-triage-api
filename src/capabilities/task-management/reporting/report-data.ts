@@ -57,6 +57,12 @@ export interface ReportFailingNode {
   readonly failures: number;
 }
 
+export interface ReportLateTask {
+  readonly title: string;
+  readonly dueAt: Date;
+  readonly lateByMs: number;
+}
+
 export interface ReportAggregate {
   readonly totals: UsageTotals;
   readonly previous: UsageTotals;
@@ -66,6 +72,7 @@ export interface ReportAggregate {
   readonly tasks: ReportTaskCounts;
   readonly runs: ReportRunCounts;
   readonly failingNodes: readonly ReportFailingNode[];
+  readonly lateTasks: readonly ReportLateTask[];
 }
 
 export interface ReportPeriod {
@@ -143,6 +150,12 @@ export interface ReportFailingNodeRow {
   readonly failures: number;
 }
 
+export interface ReportLateTaskRow {
+  readonly title: string;
+  readonly due_at: Date;
+  readonly late_by_ms: number;
+}
+
 export interface ReportAggregateRow {
   readonly totals: ReportTotalsRow;
   readonly previous: ReportTotalsRow | null;
@@ -153,6 +166,7 @@ export interface ReportAggregateRow {
   readonly tasks: ReportTaskCountsRow | null;
   readonly runs: ReportRunCountsRow | null;
   readonly failing_nodes: readonly ReportFailingNodeRow[];
+  readonly late_tasks: readonly ReportLateTaskRow[];
 }
 
 export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
@@ -187,6 +201,11 @@ export function toReportAggregate(row: ReportAggregateRow): ReportAggregate {
     failingNodes: (row.failing_nodes ?? []).map((node) => ({
       nodeId: node.node_id,
       failures: node.failures,
+    })),
+    lateTasks: (row.late_tasks ?? []).map((task) => ({
+      title: task.title,
+      dueAt: new Date(task.due_at),
+      lateByMs: Number(task.late_by_ms),
     })),
   };
 }

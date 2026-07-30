@@ -47,6 +47,17 @@ describe('the report aggregate', () => {
     return task.id;
   }
 
+  async function aTaskWithDueDate(ownerId: string, title: string, dueAt: string): Promise<string> {
+    const rows = await dataSource.query<{ id: string }[]>(
+      `INSERT INTO tasks (owner_id, title, description, status, priority, due_at, created_at)
+       VALUES ($1, $2, 'A body', 'open', 'medium', $3, '2026-10-02T12:00:00.000Z')
+       RETURNING id`,
+      [ownerId, title, dueAt],
+    );
+
+    return (rows[0] as { id: string }).id;
+  }
+
   async function anAttempt(
     taskId: string,
     attempt: {
@@ -136,6 +147,22 @@ describe('the report aggregate', () => {
 
     expect(breakdown[0]?.attempts).toBe(3);
     expect(breakdown[0]?.answered).toBe(2);
+  });
+
+  it('names the tasks that are late, oldest first', async () => {
+    const owner = await anAccount('report-late@example.com');
+
+    await aTaskWithDueDate(owner, 'A task that is later', '2026-10-15T12:00:00.000Z');
+    await aTaskWithDueDate(owner, 'A task that is late', '2026-10-05T12:00:00.000Z');
+    await aTaskWithDueDate(owner, 'A task that is not late', '2030-12-15T12:00:00.000Z');
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.lateTasks).toHaveLength(2);
+    expect(aggregate.lateTasks[0]?.title).toBe('A task that is late');
+    expect(aggregate.lateTasks[0]?.dueAt.toISOString()).toBe('2026-10-05T12:00:00.000Z');
+    expect(aggregate.lateTasks[0]?.lateByMs).toBeGreaterThan(0);
+    expect(aggregate.lateTasks[1]?.title).toBe('A task that is later');
   });
 
   it('takes the busiest categories', async () => {

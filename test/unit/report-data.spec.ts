@@ -67,6 +67,7 @@ const ROW: ReportAggregateRow = {
     p95_run_ms: 2000,
   },
   failing_nodes: [{ node_id: 'a-node', failures: 2 }],
+  late_tasks: [],
 };
 
 describe('the report data', () => {
@@ -179,6 +180,7 @@ describe('the report data', () => {
       tasks: null,
       runs: null,
       failing_nodes: [],
+      late_tasks: [],
     });
 
     expect(aggregate.totals.attempts).toBe(0);

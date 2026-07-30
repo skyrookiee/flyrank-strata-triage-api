@@ -297,6 +297,39 @@ export function formatDuration(milliseconds: number): string {
   return `${(milliseconds / 1000).toFixed(2)} s`;
 }
 
+   
+                                       
+  
+                                                                              
+                                                                            
+                                            
+   
+export function formatSpan(milliseconds: number): string {
+  if (milliseconds < 0) {
+    return 'not yet due';
+  }
+
+  const days = Math.floor(milliseconds / 86_400_000);
+
+  if (days >= 1) {
+    return `${days} day${days === 1 ? '' : 's'}`;
+  }
+
+  const hours = Math.floor(milliseconds / 3_600_000);
+
+  if (hours >= 1) {
+    return `${hours} hour${hours === 1 ? '' : 's'}`;
+  }
+
+  const minutes = Math.floor(milliseconds / 60_000);
+
+  if (minutes >= 1) {
+    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  }
+
+  return 'less than a minute';
+}
+
 export function dayOf(day: string): string {
   const moment = new Date(`${day}T00:00:00.000Z`);
 

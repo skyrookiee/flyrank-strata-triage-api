@@ -20,6 +20,7 @@ import {
   dayOf,
   formatDuration,
   formatShare,
+  formatSpan,
   formatWhole,
   observationsOf,
   reportMetrics,
@@ -186,6 +187,12 @@ export const MEASURE_COLUMNS: readonly ReportColumn[] = [
   { label: 'Measure', width: 245, align: 'left' },
   { label: 'Count', width: 135, align: 'right' },
   { label: 'Share of the total', width: 135, align: 'right' },
+];
+
+export const LATE_TASK_COLUMNS: readonly ReportColumn[] = [
+  { label: 'Task', width: 300, align: 'left' },
+  { label: 'Due', width: 110, align: 'left' },
+  { label: 'Late by', width: 105, align: 'right' },
 ];
 
 export const NODE_COLUMNS: readonly ReportColumn[] = [
@@ -489,7 +496,7 @@ function usageItems(report: ReportData, metrics: ReportMetrics): readonly Report
 
 function operationsItems(report: ReportData): readonly ReportItem[] {
   const items: ReportItem[] = [];
-  const { tasks, runs, failingNodes } = report.aggregate;
+  const { tasks, runs, failingNodes, lateTasks } = report.aggregate;
 
   items.push({ kind: 'heading', text: 'Tasks' });
 
@@ -551,6 +558,22 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
         row(['Average run', formatDuration(runs.averageDurationMs), '-']),
         row(['95th percentile', formatDuration(runs.p95DurationMs), '-']),
       ]),
+    });
+  }
+
+  if (lateTasks.length > 0) {
+    items.push({ kind: 'heading', text: 'The tasks that are late' });
+    items.push({
+      kind: 'table',
+      title: 'The tasks that are late',
+      columns: LATE_TASK_COLUMNS,
+      header: LATE_TASK_COLUMNS.map((column) => column.label),
+      rows: preparedRows(
+        LATE_TASK_COLUMNS,
+        lateTasks.map((task) =>
+          row([task.title, formatMomentShort(task.dueAt), formatSpan(task.lateByMs)], [null, null, COLORS.danger]),
+        ),
+      ),
     });
   }
 
