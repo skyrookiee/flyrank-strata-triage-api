@@ -125,6 +125,7 @@ describe('the maker of the reports', () => {
           tasks: 4,
           open: 2,
           inProgress: 1,
+          inHand: 0,
           done: 1,
           highPriority: 1,
           classified: 3,

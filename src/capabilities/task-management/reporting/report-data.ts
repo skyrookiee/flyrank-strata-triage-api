@@ -35,6 +35,8 @@ export interface ReportTaskCounts {
   readonly tasks: number;
   readonly open: number;
   readonly inProgress: number;
+                                                                          
+  readonly inHand: number;
   readonly done: number;
   readonly highPriority: number;
   readonly classified: number;
@@ -128,6 +130,7 @@ export interface ReportTaskCountsRow {
   readonly tasks: number;
   readonly open_tasks: number;
   readonly tasks_in_progress: number;
+  readonly in_hand_tasks: number;
   readonly tasks_done: number;
   readonly high_priority: number;
   readonly classified_tasks: number;
@@ -286,6 +289,7 @@ const NO_TASKS: ReportTaskCounts = {
   tasks: 0,
   open: 0,
   inProgress: 0,
+  inHand: 0,
   done: 0,
   highPriority: 0,
   classified: 0,
@@ -312,6 +316,7 @@ function toTaskCounts(row: ReportTaskCountsRow | null | undefined): ReportTaskCo
     tasks: row.tasks,
     open: row.open_tasks,
     inProgress: row.tasks_in_progress,
+    inHand: row.in_hand_tasks ?? row.open_tasks + row.tasks_in_progress,
     done: row.tasks_done,
     highPriority: row.high_priority,
     classified: row.classified_tasks,

@@ -47,6 +47,17 @@ describe('the report aggregate', () => {
     return task.id;
   }
 
+  async function aTaskWithStatus(ownerId: string, title: string, status: string): Promise<string> {
+    const rows = await dataSource.query<{ id: string }[]>(
+      `INSERT INTO tasks (owner_id, title, description, status, priority, created_at)
+       VALUES ($1, $2, 'A body', $3, 'medium', '2026-10-02T12:00:00.000Z')
+       RETURNING id`,
+      [ownerId, title, status],
+    );
+
+    return (rows[0] as { id: string }).id;
+  }
+
   async function aTaskWithDueDate(ownerId: string, title: string, dueAt: string): Promise<string> {
     const rows = await dataSource.query<{ id: string }[]>(
       `INSERT INTO tasks (owner_id, title, description, status, priority, due_at, created_at)
@@ -147,6 +158,20 @@ describe('the report aggregate', () => {
 
     expect(breakdown[0]?.attempts).toBe(3);
     expect(breakdown[0]?.answered).toBe(2);
+  });
+
+  it('counts the work that is in hand', async () => {
+    const owner = await anAccount('report-in-hand@example.com');
+
+    await aTaskWithStatus(owner, 'A task that is open', 'open');
+    await aTaskWithStatus(owner, 'A task in progress', 'in_progress');
+    await aTaskWithStatus(owner, 'A task that is done', 'done');
+
+    const aggregate = toReportAggregate(await report.aggregate(owner, FROM, TO));
+
+    expect(aggregate.tasks.open).toBe(1);
+    expect(aggregate.tasks.inProgress).toBe(1);
+    expect(aggregate.tasks.inHand).toBe(2);
   });
 
   it('names the tasks that are late, oldest first', async () => {

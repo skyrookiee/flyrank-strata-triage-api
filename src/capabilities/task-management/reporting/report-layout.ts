@@ -510,6 +510,7 @@ function operationsItems(report: ReportData): readonly ReportItem[] {
       header: MEASURE_COLUMNS.map((column) => column.label),
       rows: preparedRows(MEASURE_COLUMNS, [
         row(['Tasks made', formatWhole(tasks.tasks), '100%']),
+        row(['In hand', formatWhole(tasks.inHand), formatShare(percentOf(tasks.inHand, tasks.tasks))]),
         row(['Still open', formatWhole(tasks.open), formatShare(percentOf(tasks.open, tasks.tasks))]),
         row(['In progress', formatWhole(tasks.inProgress), formatShare(percentOf(tasks.inProgress, tasks.tasks))]),
         row(['Done', formatWhole(tasks.done), formatShare(percentOf(tasks.done, tasks.tasks))]),
@@ -704,7 +705,7 @@ function summaryCards(report: ReportData, metrics: ReportMetrics): readonly Metr
   if (report.kind === 'operations') {
     return [
       { label: 'Tasks', value: formatWhole(tasks.tasks), caption: 'made in the period' },
-      { label: 'Still open', value: formatWhole(tasks.open), caption: 'of the tasks' },
+      { label: 'In hand', value: formatWhole(tasks.inHand), caption: 'open and in progress' },
       { label: 'Runs', value: formatWhole(runs.runs), caption: 'of the workflows' },
       { label: 'Failed', value: formatWhole(runs.failed), caption: 'of the runs' },
     ];

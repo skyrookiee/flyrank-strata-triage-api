@@ -49,6 +49,7 @@ const EMPTY: ReportData = {
       tasks: 0,
       open: 0,
       inProgress: 0,
+      inHand: 0,
       done: 0,
       highPriority: 0,
       classified: 0,

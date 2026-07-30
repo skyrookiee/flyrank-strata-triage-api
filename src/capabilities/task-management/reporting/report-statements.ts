@@ -152,6 +152,7 @@ tasks_of_the_period AS (
   SELECT count(*)::int AS tasks,
   count(*) FILTER (WHERE status = 'open')::int AS open_tasks,
   count(*) FILTER (WHERE status = 'in_progress')::int AS tasks_in_progress,
+  count(*) FILTER (WHERE status IN ('open', 'in_progress') AND archived_at IS NULL)::int AS in_hand_tasks,
   count(*) FILTER (WHERE status = 'done')::int AS tasks_done,
   count(*) FILTER (WHERE priority = 'high')::int AS high_priority,
   count(*) FILTER (WHERE category IS NOT NULL)::int AS classified_tasks,

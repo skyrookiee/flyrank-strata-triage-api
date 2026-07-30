@@ -51,6 +51,7 @@ const ROW: ReportAggregateRow = {
     tasks: 4,
     open_tasks: 2,
     tasks_in_progress: 1,
+    in_hand_tasks: 3,
     tasks_done: 1,
     high_priority: 1,
     classified_tasks: 3,
