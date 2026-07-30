@@ -92,6 +92,22 @@ describe('the page of work', () => {
 });
 
 describe('the schedule', () => {
+  it('says how long the work waited before it was taken', () => {
+    const job = toJobResponse({
+      ...JOB,
+      createdAt: new Date('2026-10-20T12:00:00.000Z'),
+      startedAt: new Date('2026-10-20T12:00:02.500Z'),
+    });
+
+    expect(job.waitMs).toBe(2500);
+  });
+
+  it('says nothing about a wait that has not happened', () => {
+    const job = toJobResponse({ ...JOB, startedAt: null });
+
+    expect(job.waitMs).toBeNull();
+  });
+
   it('carries the schedule and the moment it is next done', () => {
     const schedule = toScheduleResponse({
       id: '7c3d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f',

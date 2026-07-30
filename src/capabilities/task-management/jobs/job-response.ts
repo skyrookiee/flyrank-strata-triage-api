@@ -10,6 +10,7 @@ export interface JobResponseBody {
   readonly createdAt: string;
   readonly startedAt: string | null;
   readonly completedAt: string | null;
+  readonly waitMs: number | null;
   readonly reportId: string | null;
   readonly failureReason: string | null;
   readonly steps: readonly JobStepResponseBody[];
@@ -32,6 +33,7 @@ export function toJobResponse(job: Job): JobResponseBody {
     createdAt: job.createdAt.toISOString(),
     startedAt: job.startedAt === null ? null : job.startedAt.toISOString(),
     completedAt: job.completedAt === null ? null : job.completedAt.toISOString(),
+    waitMs: waitOf(job),
     reportId: job.result === null ? null : job.result.reportId,
     failureReason: job.failureReason,
     steps: job.steps.map((step) => ({
@@ -42,6 +44,20 @@ export function toJobResponse(job: Job): JobResponseBody {
       finishedAt: step.finishedAt === null ? null : step.finishedAt.toISOString(),
     })),
   };
+}
+
+   
+                                                                   
+  
+                                                                           
+                                   
+   
+function waitOf(job: Job): number | null {
+  if (job.startedAt === null) {
+    return null;
+  }
+
+  return job.startedAt.getTime() - job.createdAt.getTime();
 }
 
 export function jobLocation(jobId: string): string {
