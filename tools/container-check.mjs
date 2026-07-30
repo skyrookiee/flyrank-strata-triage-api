@@ -132,6 +132,41 @@ function query(statements) {
   ).trim();
 }
 
+   
+                                                              
+  
+                                                                          
+                                                                          
+                                                                          
+                                
+   
+async function theWorkerRuns() {
+  const owner = query("SELECT id FROM users WHERE email = 'demo@example.com'");
+
+  if (owner === '') {
+    return false;
+  }
+
+  query(
+    `INSERT INTO background_jobs (owner_id, name, payload, state, max_attempts, created_at, available_at)
+     VALUES ('${owner}', 'report', '{"kind":"usage","force":true}', 'pending', 3, now(), now() - interval '1 second')`,
+  );
+
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const state = query(
+      `SELECT state FROM background_jobs WHERE owner_id = '${owner}' ORDER BY created_at DESC LIMIT 1`,
+    );
+
+    if (state === 'done' || state === 'failed') {
+      return true;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  return false;
+}
+
 async function main() {
   const hostPort = await freePort();
 
@@ -236,6 +271,14 @@ async function main() {
     apiProcess !== undefined && apiProcess.trim().split(/\s+/)[1] !== '1',
   );
   check('the database runs inside the same container', databaseProcess !== undefined);
+
+  console.log('checking that the worker of the container does the work');
+  const workerRuns = await theWorkerRuns();
+  check('the worker inside the container takes the work that is waiting', workerRuns, workerRuns);
+  check(
+    'the worker is the API process itself, not a second service',
+    apiProcess !== undefined && !processes.includes('dist/worker.js'),
+  );
 
   console.log('reading the demonstration set the container seeded');
   const demonstration = query(
