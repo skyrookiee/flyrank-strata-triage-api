@@ -31,6 +31,13 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
                                                                       
                                                                            
                                          
+  
+                                                                         
+                                                                         
+                                                                        
+                                                                           
+                                                                        
+                                                                  
    
 export function parseReportPeriod(body: unknown): ReportPeriodRequest {
   if (!isPlainObject(body)) {
@@ -57,8 +64,7 @@ export function parseReportPeriod(body: unknown): ReportPeriodRequest {
                                                                         
    
 export function resolveReportPeriod(request: ReportPeriodRequest, now: Date): ReportPeriod {
-  const named = request.from !== null || request.to !== null || request.days !== null;
-  const to = request.to ?? (named ? now : endOfTheDay(now));
+  const to = request.to ?? endOfTheDay(now);
   const days = request.days === null ? null : new Date(to.getTime() - request.days * MILLISECONDS_PER_DAY);
   const thirty = new Date(to.getTime() - DEFAULT_REPORT_DAYS * MILLISECONDS_PER_DAY);
 

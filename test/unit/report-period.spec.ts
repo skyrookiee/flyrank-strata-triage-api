@@ -25,11 +25,19 @@ describe('the period a report covers', () => {
     expect(later.to.toISOString()).toBe(first.to.toISOString());
   });
 
-  it('covers the days the caller names', () => {
+  it('covers the days the caller names, as whole days', () => {
     const period = resolveReportPeriod(parseReportPeriod({ days: 7 }), NOW);
 
-    expect(period.from.toISOString()).toBe('2026-10-13T12:00:00.000Z');
-    expect(period.to.toISOString()).toBe(NOW.toISOString());
+    expect(period.from.toISOString()).toBe('2026-10-14T00:00:00.000Z');
+    expect(period.to.toISOString()).toBe('2026-10-21T00:00:00.000Z');
+  });
+
+  it('covers the same days for the whole day, whoever asks and whenever', () => {
+    const first = resolveReportPeriod(parseReportPeriod({ days: 7 }), NOW);
+    const later = resolveReportPeriod(parseReportPeriod({ days: 7 }), new Date('2026-10-20T23:59:59.000Z'));
+
+    expect(later.from.toISOString()).toBe(first.from.toISOString());
+    expect(later.to.toISOString()).toBe(first.to.toISOString());
   });
 
   it('covers the period the caller names', () => {

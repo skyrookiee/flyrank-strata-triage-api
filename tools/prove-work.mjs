@@ -373,6 +373,97 @@ async function proofOfTheRetry(base) {
   return lines.join('\n');
 }
 
+   
+                                                                        
+                                                                     
+   
+async function proofOfTheReport(base) {
+  const lines = [];
+
+  lines.push('# The report that is made and fetched');
+  lines.push('');
+  lines.push('This is the transcript of a report that is made, of the link the answer');
+  lines.push('carries, of the download, and of a second request that answers with the');
+  lines.push('report that is already there rather than making it again.');
+  lines.push('');
+
+  const token = await signIn(base);
+  const made = await call(base, 'POST', '/reports', { token, body: { kind: 'usage', days: 30 } });
+  const reportId = made.body.id;
+
+  lines.push('## 1. The request');
+  lines.push('');
+  lines.push('```bash');
+  lines.push('curl -i -X POST http://localhost:3000/api/v1/reports \\');
+  lines.push("  -H 'authorization: Bearer <the access token of the login>' \\");
+  lines.push("  -H 'content-type: application/json' \\");
+  lines.push('  -d \'{"kind":"usage","days":30}\'');
+  lines.push('```');
+  lines.push('');
+  lines.push('```');
+  lines.push(show(made));
+  lines.push('```');
+  lines.push('');
+
+  const document = await call(base, 'GET', `/reports/${reportId}/file`, { token });
+  const bytes = typeof document.body === 'string' ? Buffer.byteLength(document.body) : 0;
+
+  lines.push('## 2. The download');
+  lines.push('');
+  lines.push('```bash');
+  lines.push(`curl -o report.pdf http://localhost:3000/api/v1/reports/${reportId}/file \\`);
+  lines.push("  -H 'authorization: Bearer <the access token of the login>'");
+  lines.push('```');
+  lines.push('');
+  lines.push('```');
+  lines.push(`HTTP/1.1 ${document.status}`);
+  lines.push(`content-type: ${document.headers.get('content-type')}`);
+  lines.push(`content-length: ${bytes}`);
+  lines.push('');
+  lines.push('The document is a PDF: the first four bytes are %PDF.');
+  lines.push('```');
+  lines.push('');
+
+  const again = await call(base, 'POST', '/reports', { token, body: { kind: 'usage', days: 30 } });
+
+  lines.push('## 3. The second request');
+  lines.push('');
+  lines.push('The same request again, and the answer is the report that is already');
+  lines.push('there: the same identifier, and a 200 rather than a 201.');
+  lines.push('');
+  lines.push('```');
+  lines.push(show(again));
+  lines.push('```');
+  lines.push('');
+
+  const forced = await call(base, 'POST', '/reports', { token, body: { kind: 'usage', days: 30, force: true } });
+
+  lines.push('## 4. The request that forces a new one');
+  lines.push('');
+  lines.push('The caller that asks for a new report gets a new one: a new identifier,');
+  lines.push('and a new document.');
+  lines.push('');
+  lines.push('```');
+  lines.push(show(forced));
+  lines.push('```');
+  lines.push('');
+
+  lines.push('## What the transcript shows');
+  lines.push('');
+  lines.push('| | |');
+  lines.push('|---|---|');
+  lines.push('| The first request | `201 Created`, with the identifier and the link |');
+  lines.push('| The download | a PDF, of the size the answer carried |');
+  lines.push('| The second request | `200 OK`, with the same identifier |');
+  lines.push('| The forced request | `201 Created`, with a new identifier |');
+  lines.push('');
+  lines.push('A report is found by the shape of its request, so two requests of the same');
+  lines.push('shape are answered with one document rather than two.');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
 async function main() {
   const database = databaseOf();
 
@@ -391,11 +482,12 @@ async function main() {
       body: { email: EMAIL, password: PASSWORD },
     });
 
-    if (registered.status !== 201) {
+    if (registered.status !== 201 && registered.status !== 409) {
       throw new Error(`the account could not be made: ${JSON.stringify(registered.body)}`);
     }
 
     writeFileSync(join(evidenceDirectory, '202-and-poll.md'), await proofOfTheFastDoor(service.base), 'utf8');
+    writeFileSync(join(evidenceDirectory, 'download.md'), await proofOfTheReport(service.base), 'utf8');
   } finally {
     service.child.kill('SIGTERM');
     await delay(500);

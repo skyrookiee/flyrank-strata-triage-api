@@ -109,6 +109,20 @@ describe('the report capability', () => {
     expect(second.report.id).toBe(first.report.id);
   });
 
+  it('answers a second request of the same shape with the report that holds it', async () => {
+    const fresh = await anAccount('report-shape@example.com');
+
+    const first = await generate.execute(
+      new GenerateReportCommand(fresh, false, 'usage', { from: null, to: null, days: 30 }),
+    );
+    const second = await generate.execute(
+      new GenerateReportCommand(fresh, false, 'usage', { from: null, to: null, days: 30 }),
+    );
+
+    expect(second.created).toBe(false);
+    expect(second.report.id).toBe(first.report.id);
+  });
+
   it('draws the document of the day once, however often it is asked for', async () => {
     const fresh = await anAccount('report-drawn-once@example.com');
     let drawn = 0;
