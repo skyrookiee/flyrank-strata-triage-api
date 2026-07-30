@@ -15,7 +15,7 @@ import {
 
 export const REQUIRED_TABLES = ['users', 'tasks', 'ai_classifications', 'job_schedules'] as const;
 
-export const DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES = 1440;
+export const DEMONSTRATION_SCHEDULE_CRON = '0 8 * * 1';
 
 const PASSWORD_LENGTH = 24;
 
@@ -146,11 +146,11 @@ export async function seedDemonstrationSet(dataSource: DataSource, model: string
     }
 
     await manager.query(
-      `INSERT INTO job_schedules (owner_id, name, interval_minutes, next_fire_at)
+      `INSERT INTO job_schedules (owner_id, name, cron, next_fire_at)
        VALUES ($1, 'report', $2, now() + interval '1 minute')
        ON CONFLICT (owner_id, name) DO UPDATE
-          SET interval_minutes = EXCLUDED.interval_minutes, next_fire_at = EXCLUDED.next_fire_at`,
-      [account.id, DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES],
+          SET cron = EXCLUDED.cron, next_fire_at = EXCLUDED.next_fire_at`,
+      [account.id, DEMONSTRATION_SCHEDULE_CRON],
     );
   });
 
@@ -178,9 +178,7 @@ export function formatSummary(summary: SeedSummary): readonly string[] {
     );
   }
 
-  lines.push(
-    `schedule | report | ${DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES} minutes | the first fire is a minute away`,
-  );
+  lines.push(`schedule | report | ${DEMONSTRATION_SCHEDULE_CRON} | every Monday at eight in the morning`);
 
   return lines;
 }

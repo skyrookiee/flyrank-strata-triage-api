@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { DEMONSTRATION_EMAIL, DEMONSTRATION_TASKS, dueDescription } from '../../src/seed/demonstration-set';
-import { runSeed, runSeedIfAbsent, DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES } from '../../src/seed/seed';
+import { runSeed, runSeedIfAbsent, DEMONSTRATION_SCHEDULE_CRON } from '../../src/seed/seed';
 import { buildTestDataSource, truncateTestDatabase } from '../support/database';
 
 describe('the seed', () => {
@@ -88,7 +88,7 @@ describe('the seed', () => {
       ),
     );
     expect(lines[3 + DEMONSTRATION_TASKS.length]).toBe(
-      `schedule | report | ${DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES} minutes | the first fire is a minute away`,
+      `schedule | report | ${DEMONSTRATION_SCHEDULE_CRON} | every Monday at eight in the morning`,
     );
   });
 
@@ -125,14 +125,16 @@ describe('the seed', () => {
       DEMONSTRATION_EMAIL,
     ]);
 
-    const schedules = await dataSource.query<{ name: string; interval_minutes: number; next_fire_at: Date }[]>(
-      'SELECT name, interval_minutes, next_fire_at FROM job_schedules WHERE owner_id = $1',
-      [(account[0] as { id: string }).id],
-    );
+    const schedules = await dataSource.query<
+      { name: string; interval_minutes: number | null; cron: string | null; next_fire_at: Date }[]
+    >('SELECT name, interval_minutes, cron, next_fire_at FROM job_schedules WHERE owner_id = $1', [
+      (account[0] as { id: string }).id,
+    ]);
 
     expect(schedules).toHaveLength(1);
     expect(schedules[0]?.name).toBe('report');
-    expect(schedules[0]?.interval_minutes).toBe(DEMONSTRATION_SCHEDULE_INTERVAL_MINUTES);
+    expect(schedules[0]?.cron).toBe(DEMONSTRATION_SCHEDULE_CRON);
+    expect(schedules[0]?.interval_minutes).toBeNull();
     expect(schedules[0]?.next_fire_at.getTime()).toBeGreaterThan(Date.now());
   });
 
