@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "render:report": "npm run build && node tools/render-report.mjs",
+    "prove:work": "npm run build && node tools/prove-work.mjs",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --check .",
