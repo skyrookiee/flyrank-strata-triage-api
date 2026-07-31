@@ -12,6 +12,8 @@ import { UserRepository } from './accounts/user.repository';
 import { AuthenticationGuard } from './authentication/authentication.guard';
 import { CurrentAccountHandler } from './authentication/current-account.handler';
 import { CurrentAccountController } from './current-account.controller';
+import { PublicInfoController } from './public-info.controller';
+import { ProtectedProfileController } from './protected-profile.controller';
 import { AttemptLimiter } from './limits/attempt-limiter';
 import { LoginHandler } from './login/login.handler';
 import { LoginController } from './login.controller';
@@ -29,7 +31,15 @@ registerManagedEntity(Account);
 
 @Module({
   imports: [CqrsModule, ConnectionModule, ConfigurationModule, ServiceRuntimeModule, TokenModule],
-  controllers: [RegistrationController, LoginController, CurrentAccountController, RefreshController, LogoutController],
+  controllers: [
+    RegistrationController,
+    LoginController,
+    CurrentAccountController,
+    PublicInfoController,
+    ProtectedProfileController,
+    RefreshController,
+    LogoutController,
+  ],
   providers: [
     UserRepository,
     PasswordService,

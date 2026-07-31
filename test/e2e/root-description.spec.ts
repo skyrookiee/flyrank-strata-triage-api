@@ -29,6 +29,8 @@ describe('the service over HTTP', () => {
           'GET /api/v1/auth/me',
           'POST /api/v1/auth/refresh',
           'POST /api/v1/auth/logout',
+          'GET /api/v1/public/info',
+          'GET /api/v1/protected/profile',
         ],
         tasks: [
           'GET /api/v1/tasks',
