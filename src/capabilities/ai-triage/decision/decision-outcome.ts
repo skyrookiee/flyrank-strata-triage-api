@@ -10,4 +10,5 @@ export type DecisionOutcome =
       readonly status: 'failed';
       readonly failureClass: FailureClass;
       readonly retryAfterMs?: number;
+      readonly rawOutput?: string;
     });

@@ -147,14 +147,44 @@ describe('the provider request the adapter builds', () => {
     expect(transport.lastRequest().body['reasoning_effort']).toBe('high');
   });
 
-  it('sends no sampling temperature, because the provider ignores it', async () => {
+  it('sends the configured sampling temperature', async () => {
     const transport = new ScriptedTransport();
     transport.answer(200, answerBody('the answer'));
 
-    const adapter = new ProviderAdapter(settings(), transport.send);
+    const adapter = new ProviderAdapter(settings({ temperature: 0.2 }), transport.send);
     await adapter.complete(request());
 
-    expect(transport.lastRequest().body).not.toHaveProperty('temperature');
+    expect(transport.lastRequest().body['temperature']).toBe(0.2);
+  });
+
+  it('reads an answer whose content is a list of text parts', async () => {
+    const transport = new ScriptedTransport();
+    transport.answer(
+      200,
+      JSON.stringify({
+        id: 'chatcmpl-2',
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: [
+                { type: 'text', text: 'the ' },
+                { type: 'image', image_url: 'ignored' },
+                { type: 'text', text: 'answer' },
+              ],
+            },
+            finish_reason: 'stop',
+          },
+        ],
+        usage: { prompt_tokens: 11, completion_tokens: 7 },
+      }),
+    );
+
+    const adapter = new ProviderAdapter(settings(), transport.send);
+    const result = await adapter.complete(request());
+
+    expect(result.text).toBe('the answer');
   });
 });
 

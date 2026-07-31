@@ -21,6 +21,11 @@ export interface AiSettings {
   readonly maxRetries: number;
   readonly maxConcurrency: number;
   readonly rateLimitPerMinute: number;
+  readonly temperature?: number;
+  readonly maxCallsPerRequest?: number;
+  readonly quarantinePath?: string;
+  readonly quarantineMode?: 'hash' | 'full';
+  readonly stubModelName?: string;
 }
 
 export function toAiSettings(configuration: ServiceConfiguration): AiSettings {
@@ -29,7 +34,10 @@ export function toAiSettings(configuration: ServiceConfiguration): AiSettings {
     mode: configuration.aiProvider.mode,
     baseUrl: configuration.aiProvider.baseUrl,
     apiKey: configuration.aiProvider.apiKey,
-    model: configuration.aiProvider.mode === 'stub' ? undefined : configuration.aiProvider.model,
+    model:
+      configuration.aiProvider.mode === 'stub'
+        ? configuration.aiCapability.stubModelName
+        : configuration.aiProvider.model,
     reasoningEffort: configuration.aiProvider.reasoningEffort,
     attemptTimeoutMs: configuration.aiCapability.attemptTimeoutMs,
     totalTimeoutMs: configuration.aiCapability.totalTimeoutMs,
@@ -38,5 +46,20 @@ export function toAiSettings(configuration: ServiceConfiguration): AiSettings {
     maxRetries: configuration.aiCapability.maxRetries,
     maxConcurrency: configuration.aiCapability.maxConcurrency,
     rateLimitPerMinute: configuration.aiCapability.rateLimitPerMinute,
+    ...(configuration.aiCapability.temperature === undefined
+      ? {}
+      : { temperature: configuration.aiCapability.temperature }),
+    ...(configuration.aiCapability.maxCallsPerRequest === undefined
+      ? {}
+      : { maxCallsPerRequest: configuration.aiCapability.maxCallsPerRequest }),
+    ...(configuration.aiCapability.quarantinePath === undefined
+      ? {}
+      : { quarantinePath: configuration.aiCapability.quarantinePath }),
+    ...(configuration.aiCapability.quarantineMode === undefined
+      ? {}
+      : { quarantineMode: configuration.aiCapability.quarantineMode }),
+    ...(configuration.aiCapability.stubModelName === undefined
+      ? {}
+      : { stubModelName: configuration.aiCapability.stubModelName }),
   });
 }

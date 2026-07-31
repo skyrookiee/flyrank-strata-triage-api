@@ -73,9 +73,10 @@ function readAnswer(body: string, headers: Readonly<Record<string, string>>): Pr
   const choices = Array.isArray(parsed['choices']) ? parsed['choices'] : undefined;
   const choice = asRecord(choices?.[0]);
   const message = asRecord(choice?.['message']);
-  const text = message?.['content'];
+  const content = message?.['content'];
+  const text = contentText(content);
 
-  if (typeof text !== 'string') {
+  if (text === undefined) {
     return undefined;
   }
 
@@ -88,6 +89,40 @@ function readAnswer(body: string, headers: Readonly<Record<string, string>>): Pr
     ...(requestId === undefined ? {} : { requestId }),
     usage: readUsage(asRecord(parsed['usage'])),
   };
+}
+
+interface ContentPart {
+  readonly type?: unknown;
+  readonly text?: unknown;
+}
+
+   
+                                  
+  
+                                                                          
+                                                                           
+                                                                  
+   
+function contentText(content: unknown): string | undefined {
+  if (typeof content === 'string') {
+    return content;
+  }
+
+  if (!Array.isArray(content)) {
+    return undefined;
+  }
+
+  const parts = content.map((part) => {
+    if (typeof part !== 'object' || part === null) {
+      return '';
+    }
+
+    const candidate = part as ContentPart;
+
+    return candidate.type === 'text' && typeof candidate.text === 'string' ? candidate.text : '';
+  });
+
+  return parts.join('');
 }
 
 function headerValue(headers: Readonly<Record<string, string>>, name: string): string | undefined {
@@ -206,6 +241,7 @@ export class ProviderAdapter implements ProviderPort {
         { role: 'user', content: request.userPrompt },
       ],
       max_tokens: request.maxOutputTokens,
+      ...(this.settings.temperature === undefined ? {} : { temperature: this.settings.temperature }),
     };
 
     if (request.reasoningEffort.trim() !== '') {

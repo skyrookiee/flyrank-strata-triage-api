@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { ProviderPort, ProviderResult } from '../provider/provider-port';
 import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import { TokenTotal } from '../provider/token-total';
@@ -20,6 +21,8 @@ export interface DecisionRequest {
 }
 
 export class DecisionOperation {
+  private readonly logger = new Logger(DecisionOperation.name);
+
   constructor(
     private readonly provider: ProviderPort,
     private readonly asset: PromptAsset,
@@ -60,6 +63,8 @@ export class DecisionOperation {
     }
 
     let result: ProviderResult;
+    const started = this.clock();
+
     try {
       result = await this.provider.complete(
         providerRequest('decision', rendered.systemPrompt, rendered.userPrompt, this.settings, ceiling),
@@ -70,11 +75,28 @@ export class DecisionOperation {
       return this.failed(failure.class, this.metrics(usage, startedAt, undefined), failure.retryAfterMs);
     }
 
+    this.logger.debug(
+      {
+        event: 'ai_call',
+        kind: 'decision',
+        phase: 'first',
+        promptVersion: this.asset.version,
+        model: this.settings.model ?? '',
+        inputTokens: result.usage.inputTokens ?? null,
+        outputTokens: result.usage.outputTokens ?? null,
+        durationMs: this.clock() - started,
+        repairCount: 0,
+        requestId: result.requestId ?? null,
+        finishReason: result.finishReason ?? null,
+      },
+      'the provider answered',
+    );
+
     usage.add(result.usage);
 
     const answer = readDecision(result.text);
     if (!answer.ok) {
-      return this.failed('invalid_output', this.metrics(usage, startedAt, result.requestId));
+      return this.failed('invalid_output', this.metrics(usage, startedAt, result.requestId), undefined, result.text);
     }
 
     return {
@@ -84,12 +106,18 @@ export class DecisionOperation {
     };
   }
 
-  private failed(failureClass: FailureClass, metrics: DecisionMetrics, retryAfterMs?: number): DecisionOutcome {
+  private failed(
+    failureClass: FailureClass,
+    metrics: DecisionMetrics,
+    retryAfterMs?: number,
+    rawOutput?: string,
+  ): DecisionOutcome {
     return {
       status: 'failed',
       failureClass,
       ...metrics,
       ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+      ...(rawOutput === undefined ? {} : { rawOutput }),
     };
   }
 

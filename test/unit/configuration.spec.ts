@@ -76,6 +76,11 @@ describe('configuration parsing', () => {
       maxRetries: 2,
       maxConcurrency: 4,
       rateLimitPerMinute: 20,
+      temperature: 0.2,
+      maxCallsPerRequest: 4,
+      quarantinePath: 'logs/quarantine.jsonl',
+      quarantineMode: 'hash',
+      stubModelName: 'stub',
     });
     expect(configuration.transport).toEqual({ maxRequestBodyBytes: 65_536, corsAllowedOrigins: [] });
   });

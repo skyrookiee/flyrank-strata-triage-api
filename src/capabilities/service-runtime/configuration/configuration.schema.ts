@@ -41,6 +41,14 @@ function email() {
     .default('strata@example.com');
 }
 
+function decimal(fallback: number, minimum: number, maximum: number) {
+  return z.coerce
+    .number({ invalid_type_error: 'expected a number' })
+    .min(minimum, `expected at least ${minimum}`)
+    .max(maximum, `expected at most ${maximum}`)
+    .default(fallback);
+}
+
 function switchFlag(fallback: 'true' | 'false') {
   const tokens = ['true', 'false'] as const;
 
@@ -88,6 +96,7 @@ export const environmentSchema = z.object({
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
   AI_ENABLED: switchFlag('true'),
   AI_PROVIDER: z.enum(PROVIDER_MODES, oneOf(PROVIDER_MODES)).default('remote'),
+  AI_TEMPERATURE: decimal(0.2, 0, 2),
   AI_MAX_OUTPUT_TOKENS: integer(4000, 1, 1_000_000),
   AI_MAX_INPUT_TOKENS: integer(8000, 1, 1_000_000),
   AI_ATTEMPT_TIMEOUT_MS: integer(10_000, 1, 1_000_000),
@@ -95,6 +104,10 @@ export const environmentSchema = z.object({
   AI_MAX_RETRIES: integer(2, 0, 10),
   AI_MAX_CONCURRENCY: integer(4, 1, 1024),
   AI_RATE_LIMIT_PER_MINUTE: integer(20, 1, 100_000),
+  AI_MAX_CALLS_PER_REQUEST: integer(4, 1, 8),
+  AI_QUARANTINE_PATH: text('logs/quarantine.jsonl'),
+  AI_QUARANTINE_MODE: z.enum(['hash', 'full']).default('hash'),
+  AI_STUB_MODEL_NAME: text('stub'),
   MAX_REQUEST_BODY_BYTES: integer(65_536, 1, 100_000_000),
   CORS_ALLOWED_ORIGINS: z
     .string({ required_error: 'is required' })

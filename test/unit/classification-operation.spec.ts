@@ -1,6 +1,9 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
 import type { ClassificationRequest } from '../../src/capabilities/ai-triage/classification/classification-operation';
-import { loadPromptAsset } from '../../src/capabilities/ai-triage/prompt/prompt-asset';
+import { loadPromptAsset, readPromptAsset } from '../../src/capabilities/ai-triage/prompt/prompt-asset';
 import type {
   ProviderPort,
   ProviderRequest,
@@ -8,7 +11,10 @@ import type {
 } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { toAiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
-import { AiRequestTooLargeError } from '../../src/capabilities/service-runtime/errors/service-error';
+import {
+  AiInvalidInputError,
+  AiRequestTooLargeError,
+} from '../../src/capabilities/service-runtime/errors/service-error';
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../src/capabilities/task-management/domain/task-values';
 import { DeterministicProviderDouble, UnstubbedProviderError } from '../support/deterministic-provider-double';
 
@@ -462,6 +468,67 @@ describe('the repair', () => {
 
     expect(outcome.failureClass).toBe('throttled');
     expect(double.requests()).toHaveLength(2);
+  });
+
+  it('keeps the refused answer on the outcome for the quarantine record', async () => {
+    const { operation, double } = aHarness();
+    double.scriptResult({ text: INVALID_ANSWER, usage: {} });
+    double.scriptResult({ text: INVALID_ANSWER, usage: {} });
+
+    const outcome = await operation.classify(aRequest());
+
+    expect(outcome.status).toBe('failed');
+    if (outcome.status !== 'failed') {
+      throw new Error('the work did not fail');
+    }
+
+    expect(outcome.rawOutput).toBe(INVALID_ANSWER);
+  });
+
+  it('issues no repair when the call budget allows only the first answer', async () => {
+    const { operation, double } = aHarness({ maxCallsPerRequest: 1 });
+    double.scriptResult({ text: INVALID_ANSWER, usage: {} });
+
+    const outcome = await operation.classify(aRequest());
+
+    expect(outcome.status).toBe('failed');
+    if (outcome.status !== 'failed') {
+      throw new Error('the work did not fail');
+    }
+
+    expect(outcome.failureClass).toBe('invalid_output');
+    expect(outcome.rawOutput).toBe(INVALID_ANSWER);
+    expect(double.requests()).toHaveLength(1);
+  });
+});
+
+describe('a prompt that cannot be rendered', () => {
+  it('answers a typed invalid-input error rather than an internal error', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'strata-prompt-'));
+    writeFileSync(
+      join(directory, 'asset.txt'),
+      [
+        '# Role',
+        '',
+        'You classify `{{title}}`.',
+        '',
+        '# Input',
+        'title: {{title}}',
+        'description: {{description}}',
+        'question: {{question}}',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    const operation = new ClassificationOperation(
+      { complete: jest.fn() },
+      readPromptAsset(directory),
+      toAiSettings(configuration()),
+      () => 0,
+    );
+
+    await expect(operation.classify(aRequest())).rejects.toBeInstanceOf(AiInvalidInputError);
   });
 });
 

@@ -39,6 +39,11 @@ export interface ServiceConfiguration {
     readonly maxRetries: number;
     readonly maxConcurrency: number;
     readonly rateLimitPerMinute: number;
+    readonly temperature?: number;
+    readonly maxCallsPerRequest?: number;
+    readonly quarantinePath?: string;
+    readonly quarantineMode?: 'hash' | 'full';
+    readonly stubModelName?: string;
   };
   readonly transport: {
     readonly maxRequestBodyBytes: number;
@@ -231,6 +236,11 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       maxRetries: parsed.AI_MAX_RETRIES,
       maxConcurrency: parsed.AI_MAX_CONCURRENCY,
       rateLimitPerMinute: parsed.AI_RATE_LIMIT_PER_MINUTE,
+      temperature: parsed.AI_TEMPERATURE,
+      maxCallsPerRequest: parsed.AI_MAX_CALLS_PER_REQUEST,
+      quarantinePath: parsed.AI_QUARANTINE_PATH,
+      quarantineMode: parsed.AI_QUARANTINE_MODE,
+      stubModelName: parsed.AI_STUB_MODEL_NAME,
     },
     transport: {
       maxRequestBodyBytes: parsed.MAX_REQUEST_BODY_BYTES,

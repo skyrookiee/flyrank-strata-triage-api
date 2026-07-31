@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { ProviderPort, ProviderResult } from '../provider/provider-port';
 import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import type { PromptAsset } from '../prompt/prompt-asset';
@@ -29,6 +30,8 @@ export interface ClassificationRequest {
 }
 
 export class ClassificationOperation {
+  private readonly logger = new Logger(ClassificationOperation.name);
+
   constructor(
     private readonly provider: ProviderPort,
     private readonly asset: PromptAsset,
@@ -69,6 +72,8 @@ export class ClassificationOperation {
     }
 
     let first: ProviderResult;
+    const firstStarted = this.clock();
+
     try {
       first = await this.ask(rendered.systemPrompt, rendered.userPrompt, firstCeiling);
     } catch (error) {
@@ -76,6 +81,7 @@ export class ClassificationOperation {
       return this.failed(failure.class, this.metrics(usage, startedAt, 0, requestId), failure.retryAfterMs);
     }
 
+    this.logCall('first', first, this.clock() - firstStarted, 0);
     usage.add(first.usage);
     requestId = first.requestId;
 
@@ -87,6 +93,18 @@ export class ClassificationOperation {
         result: answer.classification,
         ...this.metrics(usage, startedAt, 0, requestId),
       };
+    }
+
+                                                                           
+                                                                            
+    if ((this.settings.maxCallsPerRequest ?? 2) < 2) {
+      return this.failed(
+        'invalid_output',
+        this.metrics(usage, startedAt, 0, requestId),
+        undefined,
+        describeBrokenRules(answer.failures),
+        first.text,
+      );
     }
 
     const repairCeiling = requestCeiling(this.settings.attemptTimeoutMs, deadline, this.clock());
@@ -102,6 +120,8 @@ export class ClassificationOperation {
     let repairIssued = false;
 
     let repair: ProviderResult;
+    const repairStarted = this.clock();
+
     try {
       repairIssued = true;
       repair = await this.ask(rendered.systemPrompt, repairPrompt, repairCeiling);
@@ -114,6 +134,7 @@ export class ClassificationOperation {
       );
     }
 
+    this.logCall('repair', repair, this.clock() - repairStarted, 1);
     usage.add(repair.usage);
     requestId = repair.requestId ?? requestId;
 
@@ -132,6 +153,7 @@ export class ClassificationOperation {
       this.metrics(usage, startedAt, repairIssued ? 1 : 0, requestId),
       undefined,
       describeBrokenRules(repaired.failures),
+      repair.text,
     );
   }
 
@@ -152,11 +174,31 @@ export class ClassificationOperation {
     );
   }
 
+  private logCall(phase: 'first' | 'repair', result: ProviderResult, durationMs: number, repairCount: 0 | 1): void {
+    this.logger.debug(
+      {
+        event: 'ai_call',
+        kind: 'classification',
+        phase,
+        promptVersion: this.asset.version,
+        model: this.settings.model ?? '',
+        inputTokens: result.usage.inputTokens ?? null,
+        outputTokens: result.usage.outputTokens ?? null,
+        durationMs,
+        repairCount,
+        requestId: result.requestId ?? null,
+        finishReason: result.finishReason ?? null,
+      },
+      'the provider answered',
+    );
+  }
+
   private failed(
     failureClass: FailureClass,
     metrics: ClassificationMetrics,
     retryAfterMs?: number,
     brokenRules?: readonly string[],
+    rawOutput?: string,
   ): ClassificationOutcome {
     return {
       status: 'failed',
@@ -164,6 +206,7 @@ export class ClassificationOperation {
       ...metrics,
       ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
       ...(brokenRules === undefined ? {} : { brokenRules }),
+      ...(rawOutput === undefined ? {} : { rawOutput }),
     };
   }
 

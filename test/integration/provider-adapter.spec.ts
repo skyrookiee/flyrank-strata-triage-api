@@ -173,6 +173,7 @@ describe('the provider adapter bound against a stubbed transport', () => {
         { role: 'user', content: 'the task text' },
       ],
       max_tokens: 4000,
+      temperature: 0.2,
     });
     expect(result.text).toBe('the answer');
     expect(result.usage).toEqual({ inputTokens: 11, outputTokens: 7 });

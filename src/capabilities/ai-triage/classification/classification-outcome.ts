@@ -34,4 +34,6 @@ export type ClassificationOutcome =
       readonly failureClass: FailureClass;
       readonly retryAfterMs?: number;
       readonly brokenRules?: readonly string[];
+                                                                            
+      readonly rawOutput?: string;
     });

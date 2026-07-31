@@ -49,6 +49,11 @@ describe('the settings of the AI capability', () => {
       maxRetries: 3,
       maxConcurrency: 7,
       rateLimitPerMinute: 45,
+      temperature: 0.2,
+      maxCallsPerRequest: 4,
+      quarantinePath: 'logs/quarantine.jsonl',
+      quarantineMode: 'hash',
+      stubModelName: 'stub',
     });
   });
 
