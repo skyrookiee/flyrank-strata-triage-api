@@ -66,6 +66,21 @@ jobs:
       - run: npm run test:integration
       - run: npm run test:e2e
 
+  the-measurement:
+    name: The measurement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      # The measurement of the model spends provider calls, so the workflow
+      # runs the harness against the local provider: the same cases, the same
+      # prompt, the same validation and the same repair, with no call spent.
+      - run: npm run eval -- --stub
+
   the-container:
     name: The container
     runs-on: ubuntu-latest
@@ -76,4 +91,16 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run container:check
+      - name: The container check
+        run: npm run container:check
+      - name: Keep the log of the container
+        if: failure()
+        run: |
+          mkdir -p artifacts
+          docker logs strata-check > artifacts/container.log 2>&1 || true
+      - name: Keep the log of the container as an artefact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: container-log
+          path: artifacts/container.log

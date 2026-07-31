@@ -5,6 +5,7 @@ import { runHarness } from './harness';
 async function main(): Promise<void> {
   const arguments_ = process.argv.slice(2);
   const live = arguments_.includes('--live');
+  const stub = arguments_.includes('--stub');
   const variantPath = argumentValue(arguments_, '--variant');
   let variant: PromptAsset | undefined;
 
@@ -17,7 +18,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const result = await runHarness({ live, ...(variant === undefined ? {} : { variant }) });
+  const result = await runHarness({ live, stub, ...(variant === undefined ? {} : { variant }) });
 
   for (const line of result.lines) {
     console.log(line);

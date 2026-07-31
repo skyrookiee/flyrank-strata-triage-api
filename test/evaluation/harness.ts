@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ClassificationOperation } from '../../src/capabilities/ai-triage/classification/classification-operation';
+import { StubProvider } from '../../src/capabilities/ai-triage/provider/stub-provider';
 import type { ClassificationOutcome } from '../../src/capabilities/ai-triage/classification/classification-outcome';
 import { BOUNDED_PROVIDER_PORT, BoundedProvider } from '../../src/capabilities/ai-triage/limits/bounded-provider';
 import { ConcurrencyCeiling } from '../../src/capabilities/ai-triage/limits/concurrency-ceiling';
@@ -55,6 +56,15 @@ class EvaluationModule {}
 
 export interface HarnessOptions {
   readonly live: boolean;
+     
+                                                        
+    
+                                                                      
+                                                                       
+                                                                          
+                                                     
+     
+  readonly stub?: boolean;
   readonly provider?: ProviderPort;
   readonly fixtures?: EvaluationFixture[];
   readonly reportDirectory?: string;
@@ -84,6 +94,62 @@ class ProviderConfigurationError extends Error {
     super(message);
     this.name = 'ProviderConfigurationError';
   }
+}
+
+   
+                                              
+  
+                                                                            
+                                                                          
+                                                                         
+                                                                      
+                     
+   
+async function runAgainstTheLocalProvider(options: HarnessOptions): Promise<HarnessResult> {
+  const fixtures = options.fixtures ?? loadFixtureSet(defaultFixturePath());
+  const asset = loadPromptAsset();
+  const settings = stubSettings();
+  const { outcomes } = await measure(asset, settings, fixtures, new StubProvider());
+
+  const report = scoreRun(fixtures, outcomes, {
+    model: settings.model ?? '',
+    promptVersion: asset.version,
+    recordedAt: new Date().toISOString(),
+  });
+
+  const lines = [
+    'the measurement was made against the local provider: no provider call was spent',
+    `the cases: ${report.groups.overall?.count ?? 0}`,
+    `the prompt: ${report.promptVersion}`,
+    'the score of this measurement says nothing about the model; the measurement that does is the one made with --live',
+  ];
+
+  return { exitCode: 0, lines, report, reportPath: null, movement: null, variantReportPath: null };
+}
+
+   
+                                      
+  
+                                                                          
+                                                                       
+          
+   
+function stubSettings(): AiSettings {
+  return Object.freeze({
+    enabled: true,
+    mode: 'stub',
+    baseUrl: undefined,
+    apiKey: undefined,
+    model: 'the local provider',
+    reasoningEffort: undefined,
+    attemptTimeoutMs: Number(CONFIGURATION_DEFAULTS.AI_ATTEMPT_TIMEOUT_MS),
+    totalTimeoutMs: Number(CONFIGURATION_DEFAULTS.AI_TOTAL_TIMEOUT_MS),
+    maxOutputTokens: Number(CONFIGURATION_DEFAULTS.AI_MAX_OUTPUT_TOKENS),
+    maxInputTokens: Number(CONFIGURATION_DEFAULTS.AI_MAX_INPUT_TOKENS),
+    maxRetries: Number(CONFIGURATION_DEFAULTS.AI_MAX_RETRIES),
+    maxConcurrency: Number(CONFIGURATION_DEFAULTS.AI_MAX_CONCURRENCY),
+    rateLimitPerMinute: Number(CONFIGURATION_DEFAULTS.AI_RATE_LIMIT_PER_MINUTE),
+  });
 }
 
 function providerSettings(): AiSettings {
@@ -273,8 +339,12 @@ async function measure(
 }
 
 export async function runHarness(options: HarnessOptions): Promise<HarnessResult> {
-  if (!options.live) {
+  if (!options.live && options.stub !== true) {
     return { exitCode: 1, lines: [REFUSAL], report: null, reportPath: null, movement: null, variantReportPath: null };
+  }
+
+  if (options.stub === true) {
+    return runAgainstTheLocalProvider(options);
   }
 
   let fixtures: EvaluationFixture[];
