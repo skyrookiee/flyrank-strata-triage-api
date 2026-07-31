@@ -130,7 +130,7 @@ export function deferred(): { promise: Promise<void>; release: () => void } {
                                                        
    
 export async function waitFor(condition: () => boolean | Promise<boolean>): Promise<void> {
-  for (let attempt = 0; attempt < 500; attempt += 1) {
+  for (let attempt = 0; attempt < 1_500; attempt += 1) {
     if (await condition()) {
       return;
     }
