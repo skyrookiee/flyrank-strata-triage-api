@@ -1,4 +1,9 @@
-import { JobWorker, toDrawnDocument, toDeliveredAddress } from '../../src/capabilities/task-management/jobs/job-worker';
+import {
+  JobWorker,
+  toDrawnDocument,
+  toDeliveredAddress,
+  toReportId,
+} from '../../src/capabilities/task-management/jobs/job-worker';
 import type { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
 import type { ScheduleRepository } from '../../src/capabilities/task-management/jobs/schedule.repository';
 import type { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
@@ -6,6 +11,7 @@ import type { ReportMaintenance } from '../../src/capabilities/task-management/r
 import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import type { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
 const CONFIGURATION = {
@@ -60,6 +66,7 @@ interface Harness {
   readonly lease: jest.Mock;
   readonly mail: jest.Mock;
   readonly metrics: MetricsService;
+  readonly processor: { execute: jest.Mock; giveUp: jest.Mock };
 }
 
 function aHarness(
@@ -121,12 +128,22 @@ function aHarness(
   const send = jest.fn().mockResolvedValue(undefined);
   const mail = { send } as unknown as MailService;
   const metrics = new MetricsService();
+  const processor = { execute: jest.fn(), giveUp: jest.fn() };
 
   return {
-    worker: new JobWorker(jobs, schedules, maker, maintenance, mail, metrics, {
-      public: { baseUrl: 'http://localhost:3000' },
-      jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
-    } as unknown as ServiceConfiguration),
+    worker: new JobWorker(
+      jobs,
+      schedules,
+      maker,
+      maintenance,
+      mail,
+      metrics,
+      processor as unknown as WorkflowRunProcessor,
+      {
+        public: { baseUrl: 'http://localhost:3000' },
+        jobs: { ...CONFIGURATION.jobs, pollIntervalMs },
+      } as unknown as ServiceConfiguration,
+    ),
     complete,
     retry,
     fail,
@@ -135,6 +152,7 @@ function aHarness(
     lease,
     mail: send,
     metrics,
+    processor,
   };
 }
 
@@ -292,6 +310,11 @@ describe('the outcome of the work a job holds', () => {
     expect(toDeliveredAddress(null)).toBeNull();
   });
 
+  it('reads the identifier of a report a step recorded', () => {
+    expect(toReportId('a-report')).toBe('a-report');
+    expect(toReportId(42)).toBeNull();
+  });
+
   it('refuses an outcome it cannot read', () => {
     expect(toDrawnDocument(null)).toBeNull();
     expect(toDrawnDocument('a document')).toBeNull();
@@ -299,5 +322,52 @@ describe('the outcome of the work a job holds', () => {
     expect(
       toDrawnDocument({ reportId: 'a', filePath: '/tmp/a.pdf', byteSize: 'ten', day: 'd', generatedAt: 'g' }),
     ).toBeNull();
+  });
+
+  it('executes a workflow run through the processor and records its identifier', async () => {
+    const job: Job = {
+      ...JOB,
+      name: 'workflow_run',
+      payload: { workflowRunId: 'a-run' },
+    };
+    const { worker, complete, processor } = aHarness(job);
+    processor.execute.mockResolvedValue({ id: 'a-run' });
+
+    expect(await worker.runOnce()).toBe(true);
+
+    expect(processor.execute).toHaveBeenCalledWith('a-run');
+    expect(complete).toHaveBeenCalledWith(job.id, { workflowRunId: 'a-run' });
+  });
+
+  it('retries a workflow run that failed while attempts remain', async () => {
+    const job: Job = {
+      ...JOB,
+      name: 'workflow_run',
+      attempts: 1,
+      payload: { workflowRunId: 'a-run' },
+    };
+    const { worker, retry, processor } = aHarness(job);
+    processor.execute.mockRejectedValue(new Error('the provider was away'));
+
+    await worker.runOnce();
+
+    expect(retry).toHaveBeenCalled();
+    expect(processor.giveUp).not.toHaveBeenCalled();
+  });
+
+  it('gives a workflow run up when its job has spent its attempts', async () => {
+    const job: Job = {
+      ...JOB,
+      name: 'workflow_run',
+      attempts: 3,
+      payload: { workflowRunId: 'a-run' },
+    };
+    const { worker, fail, processor } = aHarness(job);
+    processor.execute.mockRejectedValue(new Error('the provider was away'));
+
+    await worker.runOnce();
+
+    expect(fail).toHaveBeenCalled();
+    expect(processor.giveUp).toHaveBeenCalledWith('a-run');
   });
 });

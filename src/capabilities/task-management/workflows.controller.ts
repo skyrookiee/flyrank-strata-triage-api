@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, OnModuleInit, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, OnModuleInit, Param, Post, Put, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
@@ -17,7 +18,7 @@ import { parseWorkflowListing, validateWorkflowRequest } from './workflow-reques
 import { toWorkflowPageResponse, toWorkflowResponse } from './workflow-response';
 import type { WorkflowPageResponse, WorkflowResponse } from './workflow-response';
 import { validateWorkflowRunRequest } from './workflow-run-request';
-import { toWorkflowRunResponse } from './workflow-run-response';
+import { toWorkflowRunResponse, workflowRunLocation } from './workflow-run-response';
 import type { WorkflowRunResponse } from './workflow-run-response';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
 import {
@@ -111,19 +112,27 @@ export class WorkflowsController implements OnModuleInit {
   @ApiBody({ schema: workflowRunRequestSchema })
   @ApiResponses(
     responses(
-      { status: 201, description: 'The run that was started.', schema: workflowRunSchema },
+      {
+        status: 202,
+        description: 'The run that was admitted. Poll its location until it ends.',
+        schema: workflowRunSchema,
+      },
       PROTECTED_ERROR_CODES,
     ),
   )
   @Post(':id/runs')
-  @HttpCode(201)
+  @HttpCode(202)
   async startRun(
     @CurrentCaller() caller: CallerIdentity,
     @Param('id') workflowId: string,
     @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<WorkflowRunResponse> {
     const request = validateWorkflowRunRequest(body);
     const run = await this.commandBus.execute(new StartWorkflowRunCommand(caller.id, workflowId, request.taskId));
+
+    response.setHeader('Location', workflowRunLocation(workflowId, run.id));
+    response.setHeader('Retry-After', '1');
 
     return toWorkflowRunResponse(run);
   }

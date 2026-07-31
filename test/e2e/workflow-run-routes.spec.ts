@@ -137,7 +137,7 @@ describe('the run routes over HTTP', () => {
 
     const response = await startRun(owner, workflow.id, { taskId: task.id });
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(202);
 
     const body = response.body as RunBody;
 
@@ -171,7 +171,7 @@ describe('the run routes over HTTP', () => {
 
     const run = await startRun(owner, workflow.id, { taskId: task.id });
 
-    expect(run.status).toBe(201);
+    expect(run.status).toBe(202);
 
     const usage = await request(application().app.getHttpServer()).get(USAGE).set('authorization', credentialOf(owner));
     const body = usage.body as UsageBody;
@@ -198,7 +198,7 @@ describe('the run routes over HTTP', () => {
 
     const response = await startRun(owner, workflow.id, { taskId: task.id });
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(202);
     expect((response.body as RunBody).steps.map((step) => step.nodeId)).toEqual(['first', 'question']);
   });
 
@@ -211,7 +211,7 @@ describe('the run routes over HTTP', () => {
 
     const response = await startRun(owner, workflow.id, { taskId: task.id });
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(202);
 
     const body = response.body as RunBody;
 
@@ -378,7 +378,7 @@ describe('the run routes over HTTP', () => {
       const response = await startRun(owner, workflow.id, { taskId: task.id });
       const body = response.body as RunBody;
 
-      expect({ status: response.status, state: body.state }).toEqual({ status: 201, state: 'failed' });
+      expect({ status: response.status, state: body.state }).toEqual({ status: 202, state: 'failed' });
       expect(body.steps[0]?.failureReason).toBe(failure.reason);
       expect(body.steps[0]?.outcome).toBe('failed');
     }

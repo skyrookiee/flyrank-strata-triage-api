@@ -1,4 +1,7 @@
-import { toWorkflowRunResponse } from '../../src/capabilities/task-management/workflow-run-response';
+import {
+  toWorkflowRunResponse,
+  workflowRunLocation,
+} from '../../src/capabilities/task-management/workflow-run-response';
 import type { WorkflowRun } from '../../src/capabilities/task-management/domain/workflow-run';
 
 function aRun(): WorkflowRun {
@@ -78,5 +81,9 @@ describe('the run as a caller sees it', () => {
 
     expect(response.state).toBe('running');
     expect(response.finishedAt).toBeNull();
+  });
+
+  it('names where the admitted run can be polled', () => {
+    expect(workflowRunLocation('a-workflow', 'a-run')).toBe('/api/v1/workflows/a-workflow/runs/a-run');
   });
 });

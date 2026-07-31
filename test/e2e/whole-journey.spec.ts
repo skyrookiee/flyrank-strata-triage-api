@@ -408,7 +408,7 @@ describe('the whole journey over HTTP', () => {
       .set('authorization', authorization)
       .send({ taskId });
 
-    at('step 19', 'the run answers 201', run.status, 201);
+    at('step 19', 'the run answers 202', run.status, 202);
 
     const walked = run.body as { id: string; state: string; steps: { nodeId: string; answer: string }[] };
 

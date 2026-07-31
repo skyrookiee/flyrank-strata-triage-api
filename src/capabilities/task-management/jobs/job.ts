@@ -3,17 +3,21 @@ import type { ScheduleDelivery } from './job-schedule';
 
 export type JobState = 'pending' | 'running' | 'done' | 'failed';
 
-export type JobName = 'report';
+export type JobName = 'report' | 'workflow_run';
 
 export interface JobPayload {
-  readonly kind: ReportKind;
-  readonly force: boolean;
+  readonly kind?: ReportKind;
+  readonly force?: boolean;
   readonly reportId?: string;
   readonly deliver?: ScheduleDelivery;
+  readonly workflowRunId?: string;
+  readonly workflowId?: string;
+  readonly taskId?: string;
 }
 
 export interface JobResult {
-  readonly reportId: string;
+  readonly reportId?: string;
+  readonly workflowRunId?: string;
 }
 
 export interface JobStep {

@@ -279,7 +279,7 @@ export const workflowRunSchema: SchemaObject = {
     id: { type: 'string' },
     workflowId: { type: 'string' },
     taskId: { type: 'string' },
-    state: { type: 'string', enum: ['running', 'completed', 'failed'] },
+    state: { type: 'string', enum: ['pending', 'running', 'completed', 'failed'] },
     startedAt: { type: 'string', format: 'date-time' },
     finishedAt: { type: 'string', format: 'date-time', nullable: true },
     steps: { type: 'array', items: runStepSchema },

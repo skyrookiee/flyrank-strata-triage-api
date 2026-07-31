@@ -17,6 +17,7 @@ import { loadConfiguration } from '../../src/capabilities/service-runtime/config
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { buildTestDataSource } from './database';
 import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
+import type { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 
    
                                                 
@@ -192,10 +193,19 @@ export async function buildJobFixture(): Promise<JobFixture> {
     bounds: Partial<ServiceConfiguration['jobs']>,
     reportRenderer: ReportRenderer = renderer,
   ): JobWorker =>
-    new JobWorker(jobs, schedules, makerWith(reportRenderer), maintenance, mail, metrics, {
-      ...configuration,
-      jobs: { ...configuration.jobs, ...bounds },
-    });
+    new JobWorker(
+      jobs,
+      schedules,
+      makerWith(reportRenderer),
+      maintenance,
+      mail,
+      metrics,
+      {} as unknown as WorkflowRunProcessor,
+      {
+        ...configuration,
+        jobs: { ...configuration.jobs, ...bounds },
+      },
+    );
 
   const drain = async (): Promise<void> => {
     await dataSource.query(

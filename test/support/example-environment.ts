@@ -97,6 +97,9 @@ export function applyTestEnvironment(): void {
   process.env['JOB_POLL_INTERVAL_MS'] = '0';
   process.env['JOB_LEASE_SECONDS'] = '60';
   process.env['JOB_MAX_CONCURRENCY'] = '1';
+                                                                          
+                                                                             
+  process.env['WORKFLOW_RUN_SYNC_MAX_NODES'] = '50';
 
   if (localPort !== undefined && localPort.length > 0) {
     process.env['DATABASE_PORT'] = localPort;

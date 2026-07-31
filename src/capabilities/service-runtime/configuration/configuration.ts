@@ -73,6 +73,17 @@ export interface ServiceConfiguration {
     readonly backoffMaxMs: number;
     readonly maxConcurrency: number;
   };
+  readonly workflowRuns?: {
+       
+                                                                           
+      
+                                                                               
+                                                                              
+                                                                             
+                          
+       
+    readonly syncMaxNodes: number;
+  };
 }
 
 export interface ConfigurationFailure {
@@ -269,6 +280,9 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       backoffBaseMs: parsed.JOB_BACKOFF_BASE_MS,
       backoffMaxMs: parsed.JOB_BACKOFF_MAX_MS,
       maxConcurrency: parsed.JOB_MAX_CONCURRENCY,
+    },
+    workflowRuns: {
+      syncMaxNodes: parsed.WORKFLOW_RUN_SYNC_MAX_NODES,
     },
   });
 }

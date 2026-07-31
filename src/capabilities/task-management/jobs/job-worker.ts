@@ -12,6 +12,7 @@ import { resolveReportPeriod } from '../reporting/report-period';
 import { reportParamsHash } from '../reporting/report-params';
 import { fromStoredReport, toReportData } from '../reporting/report-data';
 import { API_PREFIX } from '../../service-runtime/service-identity';
+import { WorkflowRunProcessor } from '../workflows/workflow-run-processor';
 import type { Job, JobResult } from './job';
 import { backoffMs } from './job-backoff';
 import { JobRepository } from './job.repository';
@@ -33,6 +34,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     private readonly maintenance: ReportMaintenance,
     private readonly mail: MailService,
     private readonly metrics: MetricsService,
+    private readonly workflowRuns: WorkflowRunProcessor,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
@@ -171,12 +173,31 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
   private async run(job: Job): Promise<void> {
     try {
-      const result = await this.runReportJob(job);
+      const result = job.name === 'workflow_run' ? await this.runWorkflowRunJob(job) : await this.runReportJob(job);
       await this.jobs.complete(job.id, result);
       this.measureTheWait(job);
     } catch (error) {
       await this.afterFailure(job, error);
     }
+  }
+
+     
+                                                   
+    
+                                                                           
+                                                                              
+                                                                
+     
+  private async runWorkflowRunJob(job: Job): Promise<JobResult> {
+    const runId = job.payload.workflowRunId;
+
+    if (runId === undefined) {
+      throw new Error('the work does not name the workflow run it is for');
+    }
+
+    const run = await this.workflowRuns.execute(runId);
+
+    return { workflowRunId: run.id };
   }
 
      
@@ -216,6 +237,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private async afterFailure(job: Job, error: unknown): Promise<void> {
     const reason = describe(error);
     const admitted = job.payload.reportId;
+    const workflowRunId = job.payload.workflowRunId;
 
     if (admitted !== undefined) {
       try {
@@ -235,6 +257,15 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       }
 
       await this.jobs.fail(job.id, reason);
+
+      if (workflowRunId !== undefined) {
+        try {
+          await this.workflowRuns.giveUp(workflowRunId);
+        } catch (recordingError) {
+          this.logger.error(`the failure of a workflow run could not be recorded: ${describe(recordingError)}`);
+        }
+      }
+
       this.metrics.count('strata_jobs_failed_total', 'The work that failed for good.', { name: job.name });
     } catch (recordingError) {
       this.logger.error(`the failure of a job could not be recorded: ${describe(recordingError)}`);
@@ -243,6 +274,11 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
   private async runReportJob(job: Job): Promise<JobResult> {
     const admitted = job.payload.reportId;
+    const kind = job.payload.kind;
+
+    if (kind === undefined) {
+      throw new Error('the work does not name the report it is for');
+    }
 
     if (admitted !== undefined) {
       return this.runAdmittedReportJob(job, admitted);
@@ -259,7 +295,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     });
 
     const reportId = await this.step(job, 3, 'record', toReportId, async () => {
-      const registration = await this.maker.record(job.ownerId, job.payload.kind, job.payload.force, drawn);
+      const registration = await this.maker.record(job.ownerId, kind, job.payload.force === true, drawn);
 
       return registration.report.id;
     });

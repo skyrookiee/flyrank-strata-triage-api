@@ -1,4 +1,5 @@
 import type { RunState, RunStep, WorkflowRun } from './domain/workflow-run';
+import { API_PREFIX } from '../service-runtime/service-identity';
 
 export interface WorkflowRunResponse {
   readonly id: string;
@@ -20,4 +21,8 @@ export function toWorkflowRunResponse(run: WorkflowRun): WorkflowRunResponse {
     finishedAt: run.finishedAt === null ? null : run.finishedAt.toISOString(),
     steps: run.steps,
   };
+}
+
+export function workflowRunLocation(workflowId: string, runId: string): string {
+  return `/${API_PREFIX}/workflows/${workflowId}/runs/${runId}`;
 }

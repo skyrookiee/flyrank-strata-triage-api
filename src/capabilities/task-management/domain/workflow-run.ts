@@ -4,7 +4,7 @@ import type { ErrorCode } from '../../service-runtime/errors/error-catalogue';
 import type { WorkflowGraph, WorkflowNode } from './workflow-graph';
 import { MAXIMUM_NODES } from './workflow-graph';
 
-export type RunState = 'running' | 'completed' | 'failed';
+export type RunState = 'pending' | 'running' | 'completed' | 'failed';
 
 export type StepOutcome = 'completed' | 'failed';
 

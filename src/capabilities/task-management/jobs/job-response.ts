@@ -28,13 +28,13 @@ export function toJobResponse(job: Job): JobResponseBody {
   return {
     id: job.id,
     status: job.state,
-    kind: job.payload.kind,
+    kind: job.name === 'workflow_run' ? 'workflow_run' : (job.payload.kind ?? 'usage'),
     attempts: job.attempts,
     createdAt: job.createdAt.toISOString(),
     startedAt: job.startedAt === null ? null : job.startedAt.toISOString(),
     completedAt: job.completedAt === null ? null : job.completedAt.toISOString(),
     waitMs: waitOf(job),
-    reportId: job.result === null ? null : job.result.reportId,
+    reportId: job.result?.reportId ?? null,
     failureReason: job.failureReason,
     steps: job.steps.map((step) => ({
       position: step.position,

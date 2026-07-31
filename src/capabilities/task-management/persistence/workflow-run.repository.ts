@@ -9,7 +9,7 @@ export class WorkflowRunRepository {
   constructor(private readonly dataSource: DataSource) {}
 
   async start(ownerId: string, workflowId: string, taskId: string): Promise<WorkflowRun> {
-    const statement = `INSERT INTO workflow_runs (owner_id, workflow_id, task_id, state) VALUES ($1, $2, $3, 'running') RETURNING ${WORKFLOW_RUN_COLUMNS}`;
+    const statement = `INSERT INTO workflow_runs (owner_id, workflow_id, task_id, state) VALUES ($1, $2, $3, 'pending') RETURNING ${WORKFLOW_RUN_COLUMNS}`;
     const rows = await this.dataSource.query<WorkflowRunRow[]>(statement, [ownerId, workflowId, taskId]);
     const row = rows[0];
 
@@ -46,6 +46,44 @@ export class WorkflowRunRepository {
     }
 
     return toWorkflowRun(row, await this.stepsOf(runId));
+  }
+
+     
+                                            
+    
+                                                                          
+                                                                          
+                                                                            
+     
+  async findByIdOnly(runId: string): Promise<WorkflowRun | null> {
+    const rows = await this.dataSource.query<WorkflowRunRow[]>(
+      `SELECT ${WORKFLOW_RUN_COLUMNS} FROM workflow_runs WHERE id = $1`,
+      [runId],
+    );
+    const row = rows[0];
+
+    if (row === undefined) {
+      return null;
+    }
+
+    return toWorkflowRun(row, await this.stepsOf(runId));
+  }
+
+     
+                                                                  
+    
+                                                                         
+                                                                         
+                                                                            
+               
+     
+  async claim(runId: string): Promise<boolean> {
+    const rows = await this.dataSource.query<{ id: string }[]>(
+      `UPDATE workflow_runs SET state = 'running' WHERE id = $1 AND state IN ('pending', 'running') RETURNING id`,
+      [runId],
+    );
+
+    return rows.length > 0;
   }
 
   async findById(ownerId: string, workflowId: string, runId: string): Promise<WorkflowRun | null> {

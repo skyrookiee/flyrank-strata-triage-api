@@ -3,6 +3,9 @@ import type { DataSource } from 'typeorm';
 import { DecisionOperation } from '../../src/capabilities/ai-triage/decision/decision-operation';
 import { DecisionStore } from '../../src/capabilities/ai-triage/decision/decision-store';
 import { RateLimiter } from '../../src/capabilities/ai-triage/limits/rate-limiter';
+import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
+import { JobRepository } from '../../src/capabilities/task-management/jobs/job.repository';
+import { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 import { PROVIDER_PORT } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ProviderPort } from '../../src/capabilities/ai-triage/provider/provider-port';
 import { loadDecisionPromptAsset } from '../../src/capabilities/ai-triage/prompt/prompt-asset';
@@ -65,6 +68,7 @@ describe('the run capability', () => {
   let runs: WorkflowRunRepository;
   let createWorkflow: CreateWorkflowHandler;
   let start: StartWorkflowRunHandler;
+  let processor: WorkflowRunProcessor;
   let read: ReadWorkflowRunHandler;
   let double: DeterministicProviderDouble;
 
@@ -80,14 +84,19 @@ describe('the run capability', () => {
     workflows = new WorkflowRepository(dataSource);
     runs = new WorkflowRunRepository(dataSource);
     createWorkflow = new CreateWorkflowHandler(workflows);
-    start = new StartWorkflowRunHandler(
+    const limiter = new RateLimiter(SETTINGS.rateLimitPerMinute);
+    processor = new WorkflowRunProcessor(
       tasks,
       workflows,
       runs,
       new DecisionOperation(provider, loadDecisionPromptAsset(), SETTINGS),
       new DecisionStore(dataSource),
-      new RateLimiter(SETTINGS.rateLimitPerMinute),
+      limiter,
     );
+    start = new StartWorkflowRunHandler(tasks, workflows, runs, processor, new JobRepository(dataSource), {
+      jobs: { maxAttempts: 3 },
+      workflowRuns: { syncMaxNodes: 50 },
+    } as unknown as ServiceConfiguration);
     read = new ReadWorkflowRunHandler(runs);
   });
 
@@ -99,6 +108,7 @@ describe('the run capability', () => {
 
   beforeEach(async () => {
     double.reset();
+    await dataSource.query('DELETE FROM background_jobs');
     await dataSource.query('DELETE FROM workflows');
     await dataSource.query('DELETE FROM tasks');
   });
@@ -146,6 +156,38 @@ describe('the run capability', () => {
     expect(recorded.map((record) => record.nodeId)).toEqual(['first', 'second']);
     expect(recorded.every((record) => record.status === 'success')).toBe(true);
     expect(recorded.map((record) => record.decision)).toEqual(['YES', 'YES']);
+  });
+
+  it('admits the run to the queue when the fast path is off, and the processor finishes it', async () => {
+    const owner = await anAccount('run-admitted@example.com');
+    const taskId = await aTask(owner, 'Checkout returns 500');
+    const workflow = await createWorkflow.execute(new CreateWorkflowCommand(owner, { name: 'Triage', graph: GRAPH }));
+    const admitted = new StartWorkflowRunHandler(tasks, workflows, runs, processor, new JobRepository(dataSource), {
+      jobs: { maxAttempts: 3 },
+      workflowRuns: { syncMaxNodes: 0 },
+    } as unknown as ServiceConfiguration);
+
+    const started = await admitted.execute(new StartWorkflowRunCommand(owner, workflow.id, taskId));
+
+    expect(started.state).toBe('pending');
+    expect(started.steps).toHaveLength(0);
+
+    const jobs = await dataSource.query<{ name: string; payload: { workflowRunId: string } }[]>(
+      'SELECT name, payload FROM background_jobs WHERE owner_id = $1',
+      [owner],
+    );
+
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.name).toBe('workflow_run');
+    expect(jobs[0]?.payload.workflowRunId).toBe(started.id);
+
+    double.scriptResult({ text: 'YES', usage: {} });
+    double.scriptResult({ text: 'YES', usage: {} });
+
+    const finished = await processor.execute(started.id);
+
+    expect(finished.state).toBe('completed');
+    expect(finished.steps).toHaveLength(2);
   });
 
   it('follows the edge the answer selects', async () => {

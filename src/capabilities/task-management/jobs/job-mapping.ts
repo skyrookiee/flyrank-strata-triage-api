@@ -89,16 +89,30 @@ function toPayload(value: unknown): JobPayload {
     return { kind: 'usage', force: false };
   }
 
-  const payload = value as { kind?: unknown; force?: unknown; reportId?: unknown; deliver?: unknown };
+  const payload = value as {
+    kind?: unknown;
+    force?: unknown;
+    reportId?: unknown;
+    deliver?: unknown;
+    workflowRunId?: unknown;
+    workflowId?: unknown;
+    taskId?: unknown;
+  };
   const kind = typeof payload.kind === 'string' && isReportKind(payload.kind) ? payload.kind : 'usage';
   const reportId = typeof payload.reportId === 'string' ? payload.reportId : undefined;
   const deliver = payload.deliver === 'email' ? 'email' : undefined;
+  const workflowRunId = typeof payload.workflowRunId === 'string' ? payload.workflowRunId : undefined;
+  const workflowId = typeof payload.workflowId === 'string' ? payload.workflowId : undefined;
+  const taskId = typeof payload.taskId === 'string' ? payload.taskId : undefined;
 
   return {
     kind,
     force: payload.force === true,
     ...(reportId === undefined ? {} : { reportId }),
     ...(deliver === undefined ? {} : { deliver }),
+    ...(workflowRunId === undefined ? {} : { workflowRunId }),
+    ...(workflowId === undefined ? {} : { workflowId }),
+    ...(taskId === undefined ? {} : { taskId }),
   };
 }
 
@@ -107,7 +121,14 @@ function toResult(value: unknown): JobResult | null {
     return null;
   }
 
-  const result = value as { reportId?: unknown };
+  const result = value as { reportId?: unknown; workflowRunId?: unknown };
 
-  return typeof result.reportId === 'string' ? { reportId: result.reportId } : null;
+  if (typeof result.reportId !== 'string' && typeof result.workflowRunId !== 'string') {
+    return null;
+  }
+
+  return {
+    ...(typeof result.reportId === 'string' ? { reportId: result.reportId } : {}),
+    ...(typeof result.workflowRunId === 'string' ? { workflowRunId: result.workflowRunId } : {}),
+  };
 }

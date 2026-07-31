@@ -27,6 +27,7 @@ import { JobRepository } from './jobs/job.repository';
 import { JobWorker } from './jobs/job-worker';
 import { ScheduleRepository } from './jobs/schedule.repository';
 import { PdfKitReportRenderer } from './reporting/pdfkit-report-renderer';
+import { WorkflowRunProcessor } from './workflows/workflow-run-processor';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
 import { ReportFileStore } from './reporting/report-file-store';
 import { ReportMaker } from './reporting/report-maker';
@@ -83,8 +84,9 @@ import { WorkflowsController } from './workflows.controller';
     CreateWorkflowHandler,
     ReplaceWorkflowHandler,
     StartWorkflowRunHandler,
-    GenerateReportHandler,
+    WorkflowRunProcessor,
     EmailReportHandler,
+    GenerateReportHandler,
     CreateScheduleHandler,
     DeleteScheduleHandler,
     DeleteReportHandler,
