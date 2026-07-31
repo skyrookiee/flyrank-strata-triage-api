@@ -16,6 +16,7 @@ dist-rematch/
 coverage/
 tmp/
 .cache/
+logs/
 *.log
 *.tsbuildinfo
 __pycache__/

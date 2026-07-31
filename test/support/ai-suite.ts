@@ -1,6 +1,9 @@
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { Logger } from 'nestjs-pino';
@@ -85,6 +88,9 @@ export interface AiSuite {
   register(email: string): Promise<AiCaller>;
   call(method: HttpMethod, path: string, options?: AiCall): Promise<AiResponse>;
   switchCapability(enabled: boolean): void;
+  switchCallBudget(calls: number): void;
+  switchQuarantine(mode: 'hash' | 'full'): void;
+  quarantineFile(): string;
 }
 
 export function registerAiSuite(): () => AiSuite {
@@ -96,6 +102,9 @@ export function registerAiSuite(): () => AiSuite {
     const issuedBodies: string[] = [];
     const tokens: string[] = [];
     const settings: SwitchableAiSettings = { ...toAiSettings(loadConfiguration()) };
+    const quarantinePath = join(mkdtempSync(join(tmpdir(), 'strata-e2e-quarantine-')), 'quarantine.jsonl');
+
+    settings.quarantinePath = quarantinePath;
 
     const builder = Test.createTestingModule({ imports: [AppModule, ProviderTestingModule] });
 
@@ -184,6 +193,13 @@ export function registerAiSuite(): () => AiSuite {
       switchCapability: (enabled: boolean): void => {
         settings.enabled = enabled;
       },
+      switchCallBudget: (calls: number): void => {
+        settings.maxCallsPerRequest = calls;
+      },
+      switchQuarantine: (mode: 'hash' | 'full'): void => {
+        settings.quarantineMode = mode;
+      },
+      quarantineFile: (): string => quarantinePath,
     };
   });
 
@@ -196,6 +212,9 @@ export function registerAiSuite(): () => AiSuite {
 
     suite.provider.reset();
     suite.switchCapability(true);
+    suite.switchCallBudget(4);
+    suite.switchQuarantine('hash');
+    rmSync(suite.quarantineFile(), { force: true });
     await suite.app.get(DataSource).query('TRUNCATE TABLE users, tasks, ai_classifications CASCADE');
   });
 

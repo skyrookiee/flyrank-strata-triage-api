@@ -8,6 +8,7 @@ import { CapabilitySwitch } from './limits/capability-switch';
 import { ConcurrencyCeiling } from './limits/concurrency-ceiling';
 import { RateLimiter } from './limits/rate-limiter';
 import { ProviderAdapter } from './provider/provider-adapter';
+import { QuarantineWriter } from './quarantine/quarantine-writer';
 import { PROVIDER_PORT } from './provider/provider-port';
 import type { ProviderPort } from './provider/provider-port';
 import { StubProvider } from './provider/stub-provider';
@@ -66,6 +67,7 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
       inject: [AI_SETTINGS],
     },
     CapabilitySwitch,
+    QuarantineWriter,
     UsageHandler,
     {
       provide: PROMPT_ASSET,
@@ -96,6 +98,7 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
     ClassificationOperation,
     DecisionOperation,
     CapabilitySwitch,
+    QuarantineWriter,
     RateLimiter,
   ],
 })

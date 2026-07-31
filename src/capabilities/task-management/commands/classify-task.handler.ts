@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { Optional } from '@nestjs/common';
 import { CommandHandler } from '@nestjs/cqrs';
 import type { ICommandHandler } from '@nestjs/cqrs';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
@@ -5,6 +7,7 @@ import { DataSource } from 'typeorm';
 import { ClassificationOperation } from '../../ai-triage/classification/classification-operation';
 import type { ClassificationOutcome } from '../../ai-triage/classification/classification-outcome';
 import { RateLimiter } from '../../ai-triage/limits/rate-limiter';
+import { QuarantineWriter } from '../../ai-triage/quarantine/quarantine-writer';
 import { RateLimitedError, TaskNotFoundError } from '../../service-runtime/errors/service-error';
 import { classificationFailure } from '../classification-failure';
 import { retryAfterSeconds } from '../../service-runtime/limits/retry-after';
@@ -44,6 +47,7 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
     private readonly dataSource: DataSource,
     private readonly limiter: RateLimiter,
     @InjectPinoLogger() private readonly logger: PinoLogger,
+    @Optional() private readonly quarantineWriter?: QuarantineWriter,
   ) {}
 
   async execute(command: ClassifyTaskCommand): Promise<ClassificationRecord> {
@@ -63,9 +67,13 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
       throw new RateLimitedError(retryAfterSeconds(decision.retryAfterMs));
     }
 
-    const outcome = await this.classification.classify({
+    const input = {
       title: command.textOverride.title ?? task.title,
       description: command.textOverride.description ?? task.description,
+    };
+
+    const outcome = await this.classification.classify({
+      ...input,
       permitted: { categories: TASK_CATEGORIES, priorities: TASK_PRIORITIES },
     });
 
@@ -74,17 +82,36 @@ export class ClassifyTaskHandler implements ICommandHandler<ClassifyTaskCommand,
     );
 
     if (outcome.status === 'failed') {
-      this.quarantine(record, outcome);
+      this.quarantine(record, outcome, input);
       throw classificationFailure(outcome.failureClass, outcome.retryAfterMs);
     }
 
     return record;
   }
 
-  private quarantine(record: ClassificationRecord, outcome: ClassificationOutcome): void {
+  private quarantine(
+    record: ClassificationRecord,
+    outcome: ClassificationOutcome,
+    input: { readonly title: string; readonly description: string },
+  ): void {
     if (outcome.status !== 'failed' || outcome.failureClass !== 'invalid_output') {
       return;
     }
+
+    const inputHash = createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32);
+
+    void this.quarantineWriter?.append({
+      at: new Date().toISOString(),
+      requestId: outcome.providerRequestId ?? null,
+      promptVersion: outcome.promptVersion,
+      model: outcome.model,
+      taskId: record.attempt.taskId,
+      inputHash,
+      input,
+      rawOutput: outcome.rawOutput ?? '',
+      failures: outcome.brokenRules ?? [],
+      repairCount: outcome.repairCount,
+    });
 
     this.logger.warn(
       {
