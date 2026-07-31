@@ -11,6 +11,8 @@
     "build": "node tools/build.mjs",
     "render:report": "npm run build && node tools/render-report.mjs",
     "prove:work": "npm run build && node tools/prove-work.mjs",
+    "scrape": "npm run build && node dist/scraper/main.js",
+    "scrape:live": "npm run build && node dist/scraper/main.js --live",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --check .",

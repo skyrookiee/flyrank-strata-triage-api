@@ -17,6 +17,8 @@ coverage/
 tmp/
 .cache/
 logs/
+scraper/cache/
+scraper/output/
 *.log
 *.tsbuildinfo
 __pycache__/
