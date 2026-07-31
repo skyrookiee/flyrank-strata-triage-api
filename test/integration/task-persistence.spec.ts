@@ -205,15 +205,24 @@ describe('the task persistence', () => {
     it('returns the newest first and reports the total', async () => {
       const owner = await anAccount('list@example.com');
       const created = [];
+      const moments: Date[] = [];
 
       for (let index = 0; index < 25; index += 1) {
         created.push(await tasks.insert({ ownerId: owner, title: `Task ${index}`, now: new Date() }));
+        moments.push(new Date(Date.UTC(2026, 0, 1) + index * 1_000));
+      }
+
+                                                                             
+                                                                            
+                                                         
+      for (const [index, task] of created.entries()) {
+        await dataSource.query('UPDATE tasks SET created_at = $2 WHERE id = $1', [task.id, moments[index]]);
       }
 
       const page = await tasks.list(owner, { page: 1, pageSize: 20 });
-      const expected = [...created].sort(
-        (left, right) => right.createdAt.getTime() - left.createdAt.getTime() || byByteOrder(left.id, right.id),
-      );
+      const expected = created
+        .map((task, index) => ({ id: task.id, moment: moments[index]!.getTime() }))
+        .sort((left, right) => right.moment - left.moment || byByteOrder(left.id, right.id));
 
       expect(page.total).toBe(25);
       expect(page.totalPages).toBe(2);
