@@ -5,6 +5,10 @@ import type { UsageWindow } from './usage-window';
 
 export interface UsageRecord {
   readonly totals: UsageTotals;
+  readonly kinds: {
+    readonly classifications: UsageTotals;
+    readonly decisions: UsageTotals;
+  };
   readonly window: UsageWindow;
 }
 

@@ -3,6 +3,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { AttemptModule } from './attempts/attempt.module';
 import { ClassificationOperation } from './classification/classification-operation';
 import { DecisionOperation } from './decision/decision-operation';
+import { DecisionStore } from './decision/decision-store';
 import { BOUNDED_PROVIDER_PORT, BoundedProvider } from './limits/bounded-provider';
 import { CapabilitySwitch } from './limits/capability-switch';
 import { ConcurrencyCeiling } from './limits/concurrency-ceiling';
@@ -17,8 +18,10 @@ import type { PromptAsset } from './prompt/prompt-asset';
 import { DECISION_PROMPT_ASSET, loadDecisionPromptAsset } from './prompt/prompt-asset';
 import { UsageController } from './usage/usage.controller';
 import { UsageHandler } from './usage/usage.handler';
+import { UsageStore } from './usage/usage-store';
 import { ConfigurationModule } from '../service-runtime/configuration/configuration.module';
 import { ServiceRuntimeModule } from '../service-runtime/service-runtime.module';
+import { ConnectionModule } from '../service-runtime/connection/connection.module';
 import { AI_SETTINGS } from '../service-runtime/configuration/ai-settings';
 import type { AiSettings } from '../service-runtime/configuration/ai-settings';
 
@@ -46,7 +49,7 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
                                                                       
    
 @Module({
-  imports: [ConfigurationModule, ServiceRuntimeModule, CqrsModule, AttemptModule],
+  imports: [ConfigurationModule, ServiceRuntimeModule, ConnectionModule, CqrsModule, AttemptModule],
   controllers: [UsageController],
   providers: [
     {
@@ -68,7 +71,9 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
     },
     CapabilitySwitch,
     QuarantineWriter,
+    DecisionStore,
     UsageHandler,
+    UsageStore,
     {
       provide: PROMPT_ASSET,
       useFactory: () => loadPromptAsset(),
@@ -99,6 +104,7 @@ import type { AiSettings } from '../service-runtime/configuration/ai-settings';
     DecisionOperation,
     CapabilitySwitch,
     QuarantineWriter,
+    DecisionStore,
     RateLimiter,
   ],
 })

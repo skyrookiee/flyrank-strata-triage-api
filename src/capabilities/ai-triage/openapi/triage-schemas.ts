@@ -34,9 +34,17 @@ export const usageTotalsSchema: SchemaObject = {
 
 export const usageSchema: SchemaObject = {
   type: 'object',
-  required: ['totals', 'period'],
+  required: ['totals', 'kinds', 'period'],
   properties: {
     totals: usageTotalsSchema,
+    kinds: {
+      type: 'object',
+      required: ['classifications', 'decisions'],
+      properties: {
+        classifications: usageTotalsSchema,
+        decisions: usageTotalsSchema,
+      },
+    },
     period: {
       type: 'object',
       required: ['from', 'to'],

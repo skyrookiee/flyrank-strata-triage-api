@@ -186,7 +186,8 @@ const CLASSIFICATION = toClassificationResponse(ATTEMPT);
 const TASK_ANSWER = toTaskResponse(TASK);
 const JOB_ANSWER = toJobResponse(JOB);
 const RUN_ANSWER = toWorkflowRunResponse(RUN);
-const USAGE_ANSWER = toUsageResponse(TOTALS, WINDOW);
+const KINDS = { classifications: TOTALS, decisions: { ...TOTALS, attempts: 0 } };
+const USAGE_ANSWER = toUsageResponse(TOTALS, KINDS, WINDOW);
 
 const PUBLISHED: readonly { readonly name: string; readonly schema: SchemaObject; readonly answer: object }[] = [
   { name: 'the account', schema: accountSchema, answer: toAccountResponse(ACCOUNT) },

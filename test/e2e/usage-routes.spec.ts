@@ -24,6 +24,10 @@ interface TaskBody {
 
 interface TotalsBody {
   readonly totals: Record<string, number>;
+  readonly kinds: {
+    readonly classifications: Record<string, number>;
+    readonly decisions: Record<string, number>;
+  };
   readonly period: { readonly from: string; readonly to: string };
 }
 
@@ -104,7 +108,8 @@ describe('the usage endpoint', () => {
       .set('authorization', credentialOf(account));
     const body = response.body as TotalsBody;
 
-    expect(Object.keys(body).sort()).toEqual(['period', 'totals']);
+    expect(Object.keys(body).sort()).toEqual(['kinds', 'period', 'totals']);
+    expect(Object.keys(body.kinds).sort()).toEqual(['classifications', 'decisions']);
     expect(Object.keys(body.totals).sort()).toEqual([
       'attempts',
       'avgDurationMs',

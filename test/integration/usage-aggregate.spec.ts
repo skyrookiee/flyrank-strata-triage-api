@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
-import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
+import { UsageStore } from '../../src/capabilities/ai-triage/usage/usage-store';
 import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
 import { TaskRepository } from '../../src/capabilities/task-management/persistence/task.repository';
 import { buildTestDataSource } from '../support/database';
@@ -19,15 +19,13 @@ const TO = new Date('2026-10-25T00:00:00.000Z');
 describe('the usage aggregate', () => {
   let dataSource: DataSource;
   let tasks: TaskRepository;
-  let attempts: AttemptStore;
   let handler: UsageHandler;
 
   beforeAll(async () => {
     dataSource = buildTestDataSource();
     await dataSource.initialize();
     tasks = new TaskRepository(dataSource);
-    attempts = new AttemptStore(dataSource);
-    handler = new UsageHandler(attempts);
+    handler = new UsageHandler(new UsageStore(dataSource));
   });
 
   afterAll(async () => {
@@ -75,11 +73,79 @@ describe('the usage aggregate', () => {
     );
   }
 
+  async function aDecision(
+    ownerId: string,
+    taskId: string,
+    call: {
+      readonly status: 'success' | 'failed';
+      readonly decision: 'YES' | 'NO' | null;
+      readonly inputTokens: number;
+      readonly outputTokens: number;
+      readonly durationMs: number;
+      readonly createdAt: string;
+    },
+  ): Promise<void> {
+    await dataSource.query(
+      `INSERT INTO ai_decisions (owner_id, task_id, node_id, prompt_version, model, decision, status, input_tokens, output_tokens, duration_ms, failure_reason, created_at) VALUES ($1, $2, 'first', 'a-decision-version', 'a-model', $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        ownerId,
+        taskId,
+        call.decision,
+        call.status,
+        call.inputTokens,
+        call.outputTokens,
+        call.durationMs,
+        call.status === 'failed' ? 'ai_provider_timeout' : null,
+        call.createdAt,
+      ],
+    );
+  }
+
   async function theUsage(ownerId: string, from = FROM, to = TO) {
     const record = await handler.execute(new UsageQuery(ownerId, { from, to }));
 
     return record.totals;
   }
+
+  it('counts the decisions of workflow runs in the totals and by kind', async () => {
+    const owner = await anAccount('aggregate-decisions@example.com');
+    const task = await aTask(owner);
+
+    await anAttempt(task, {
+      status: 'success',
+      inputTokens: 100,
+      outputTokens: 10,
+      durationMs: 20,
+      createdAt: '2026-10-10T10:00:00.000Z',
+    });
+    await aDecision(owner, task, {
+      status: 'success',
+      decision: 'YES',
+      inputTokens: 200,
+      outputTokens: 20,
+      durationMs: 50,
+      createdAt: '2026-10-10T11:00:00.000Z',
+    });
+    await aDecision(owner, task, {
+      status: 'failed',
+      decision: null,
+      inputTokens: 400,
+      outputTokens: 0,
+      durationMs: 150,
+      createdAt: '2026-10-10T12:00:00.000Z',
+    });
+
+    const record = await handler.execute(new UsageQuery(owner, { from: FROM, to: TO }));
+
+    expect(record.totals.attempts).toBe(3);
+    expect(record.totals.succeeded).toBe(2);
+    expect(record.totals.failed).toBe(1);
+    expect(record.totals.inputTokens).toBe(700);
+    expect(record.kinds.classifications.attempts).toBe(1);
+    expect(record.kinds.decisions.attempts).toBe(2);
+    expect(record.kinds.decisions.succeeded).toBe(1);
+    expect(record.kinds.decisions.failed).toBe(1);
+  });
 
   it('counts the attempts by outcome', async () => {
     const owner = await anAccount('aggregate-counts@example.com');

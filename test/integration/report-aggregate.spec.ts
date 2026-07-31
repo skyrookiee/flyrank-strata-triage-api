@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
-import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
+import { UsageStore } from '../../src/capabilities/ai-triage/usage/usage-store';
 import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import { toReportAggregate } from '../../src/capabilities/task-management/reporting/report-data';
@@ -13,7 +13,6 @@ const TO = new Date('2026-10-25T00:00:00.000Z');
 describe('the report aggregate', () => {
   let dataSource: DataSource;
   let tasks: TaskRepository;
-  let attempts: AttemptStore;
   let usage: UsageHandler;
   let report: ReportAggregateRepository;
 
@@ -21,8 +20,7 @@ describe('the report aggregate', () => {
     dataSource = buildTestDataSource();
     await dataSource.initialize();
     tasks = new TaskRepository(dataSource);
-    attempts = new AttemptStore(dataSource);
-    usage = new UsageHandler(attempts);
+    usage = new UsageHandler(new UsageStore(dataSource));
     report = new ReportAggregateRepository(dataSource);
   });
 

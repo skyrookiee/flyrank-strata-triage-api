@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { DataSource } from 'typeorm';
 import { DecisionOperation } from '../../src/capabilities/ai-triage/decision/decision-operation';
+import { DecisionStore } from '../../src/capabilities/ai-triage/decision/decision-store';
 import { RateLimiter } from '../../src/capabilities/ai-triage/limits/rate-limiter';
 import { PROVIDER_PORT } from '../../src/capabilities/ai-triage/provider/provider-port';
 import type { ProviderPort } from '../../src/capabilities/ai-triage/provider/provider-port';
@@ -84,6 +85,7 @@ describe('the run capability', () => {
       workflows,
       runs,
       new DecisionOperation(provider, loadDecisionPromptAsset(), SETTINGS),
+      new DecisionStore(dataSource),
       new RateLimiter(SETTINGS.rateLimitPerMinute),
     );
     read = new ReadWorkflowRunHandler(runs);
@@ -136,6 +138,14 @@ describe('the run capability', () => {
     expect(run.steps[1]?.nodeId).toBe('second');
     expect(run.steps[1]?.position).toBe(2);
     expect(run.finishedAt).not.toBeNull();
+
+    const decisions = new DecisionStore(dataSource);
+    const recorded = await decisions.ofRun(run.id);
+
+    expect(recorded).toHaveLength(2);
+    expect(recorded.map((record) => record.nodeId)).toEqual(['first', 'second']);
+    expect(recorded.every((record) => record.status === 'success')).toBe(true);
+    expect(recorded.map((record) => record.decision)).toEqual(['YES', 'YES']);
   });
 
   it('follows the edge the answer selects', async () => {

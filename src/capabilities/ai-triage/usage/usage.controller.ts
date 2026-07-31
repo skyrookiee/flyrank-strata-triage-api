@@ -40,6 +40,6 @@ export class UsageController implements OnModuleInit {
     const bounds = parseUsageWindow(query);
     const record = await this.queryBus.execute(new UsageQuery(caller.id, bounds));
 
-    return toUsageResponse(record.totals, record.window);
+    return toUsageResponse(record.totals, record.kinds, record.window);
   }
 }

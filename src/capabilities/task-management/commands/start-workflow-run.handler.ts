@@ -1,6 +1,7 @@
 import { CommandHandler } from '@nestjs/cqrs';
 import type { ICommandHandler } from '@nestjs/cqrs';
 import { DecisionOperation } from '../../ai-triage/decision/decision-operation';
+import { DecisionStore } from '../../ai-triage/decision/decision-store';
 import { RateLimiter } from '../../ai-triage/limits/rate-limiter';
 import { ServiceError } from '../../service-runtime/errors/service-error';
 import {
@@ -44,6 +45,7 @@ export class StartWorkflowRunHandler implements ICommandHandler<StartWorkflowRun
     private readonly workflows: WorkflowRepository,
     private readonly runs: WorkflowRunRepository,
     private readonly decisions: DecisionOperation,
+    private readonly decisionStore: DecisionStore,
     private readonly limiter: RateLimiter,
   ) {}
 
@@ -76,7 +78,9 @@ export class StartWorkflowRunHandler implements ICommandHandler<StartWorkflowRun
 
     const started = await this.runs.start(command.ownerId, workflow.id, task.id);
 
-    const steps = await walkWorkflow(workflow.graph, (node) => this.decide(command.ownerId, node, task));
+    const steps = await walkWorkflow(workflow.graph, (node) =>
+      this.decide(command.ownerId, started.id, task.id, node, task),
+    );
 
     for (const step of steps) {
       await this.runs.recordStep(started.id, step);
@@ -89,6 +93,8 @@ export class StartWorkflowRunHandler implements ICommandHandler<StartWorkflowRun
 
   private async decide(
     ownerId: string,
+    runId: string,
+    taskId: string,
     node: WorkflowNode,
     task: { title: string; description: string },
   ): Promise<NodeDecision> {
@@ -105,16 +111,23 @@ export class StartWorkflowRunHandler implements ICommandHandler<StartWorkflowRun
         description: task.description,
       });
 
-      if (outcome.status === 'failed') {
-        return {
-          answer: null,
-          failureReason: stepFailureOfClass(outcome.failureClass),
-          elapsedMs: outcome.durationMs,
-          attempts: 1,
-        };
-      }
+      const failureReason = outcome.status === 'failed' ? stepFailureOfClass(outcome.failureClass) : null;
 
-      return { answer: outcome.decision, failureReason: null, elapsedMs: outcome.durationMs, attempts: 1 };
+      await this.decisionStore.record({
+        ownerId,
+        taskId,
+        workflowRunId: runId,
+        nodeId: node.id,
+        outcome,
+        ...(failureReason === null ? {} : { failureReason }),
+      });
+
+      return {
+        answer: outcome.status === 'success' ? outcome.decision : null,
+        failureReason,
+        elapsedMs: outcome.durationMs,
+        attempts: 1,
+      };
     } catch (error) {
       const reason = error instanceof ServiceError ? stepFailureOfCode(error.code) : null;
 

@@ -1,6 +1,6 @@
 import type { DataSource } from 'typeorm';
-import { AttemptStore } from '../../src/capabilities/ai-triage/attempts/attempt-store';
 import { UsageHandler } from '../../src/capabilities/ai-triage/usage/usage.handler';
+import { UsageStore } from '../../src/capabilities/ai-triage/usage/usage-store';
 import { UsageQuery } from '../../src/capabilities/ai-triage/usage/usage.query';
 import { DeterministicReportRenderer } from '../support/deterministic-report-renderer';
 import { toReportData } from '../../src/capabilities/task-management/reporting/report-data';
@@ -24,7 +24,7 @@ describe('the report document', () => {
     dataSource = buildTestDataSource();
     await dataSource.initialize();
     tasks = new TaskRepository(dataSource);
-    usage = new UsageHandler(new AttemptStore(dataSource));
+    usage = new UsageHandler(new UsageStore(dataSource));
     reports = new ReportAggregateRepository(dataSource);
 
     const rows = await dataSource.query<{ id: string }[]>(

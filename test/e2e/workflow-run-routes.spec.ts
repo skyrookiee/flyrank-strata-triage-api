@@ -7,6 +7,7 @@ import { registerTaskApplication } from '../support/task-application';
 const PASSWORD = 'a-long-enough-password';
 const TASKS = '/api/v1/tasks';
 const WORKFLOWS = '/api/v1/workflows';
+const USAGE = '/api/v1/ai/usage';
 
 interface TaskBody {
   readonly id: string;
@@ -40,6 +41,11 @@ interface ErrorBody {
   readonly code: string;
   readonly message: string;
   readonly details: { field: string; message: string }[] | null;
+}
+
+interface UsageBody {
+  readonly totals: { readonly attempts: number };
+  readonly kinds: { readonly decisions: { readonly attempts: number; readonly succeeded: number } };
 }
 
 function aGraph(): object {
@@ -153,6 +159,27 @@ describe('the run routes over HTTP', () => {
     expect(body.steps[0]?.outcome).toBe('completed');
     expect(body.steps[1]?.nodeId).toBe('second');
     expect(body.steps[1]?.position).toBe(2);
+  });
+
+  it('counts the decisions of the run in the usage of the account', async () => {
+    const owner = await anAccount();
+    const task = await createTask(owner);
+    const workflow = await createWorkflow(owner, aGraph());
+
+    application().provider.scriptResult({ text: 'YES', usage: {} });
+    application().provider.scriptResult({ text: 'NO', usage: {} });
+
+    const run = await startRun(owner, workflow.id, { taskId: task.id });
+
+    expect(run.status).toBe(201);
+
+    const usage = await request(application().app.getHttpServer()).get(USAGE).set('authorization', credentialOf(owner));
+    const body = usage.body as UsageBody;
+
+    expect(usage.status).toBe(200);
+    expect(body.totals.attempts).toBe(2);
+    expect(body.kinds.decisions.attempts).toBe(2);
+    expect(body.kinds.decisions.succeeded).toBe(2);
   });
 
   it('follows the edge the answer selects', async () => {
