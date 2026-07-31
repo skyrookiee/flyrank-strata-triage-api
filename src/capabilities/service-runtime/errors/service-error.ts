@@ -120,6 +120,18 @@ export class AiInvalidOutputError extends ServiceError {
   }
 }
 
+export class AiInvalidInputError extends ServiceError {
+  constructor(details?: readonly ErrorDetail[] | null) {
+    super('ai_invalid_input', undefined, details);
+  }
+}
+
+export class ScheduleAlreadyExistsError extends ServiceError {
+  constructor() {
+    super('schedule_already_exists');
+  }
+}
+
 export class AiRequestTooLargeError extends ServiceError {
   constructor() {
     super('ai_request_too_large');

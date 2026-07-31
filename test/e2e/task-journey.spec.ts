@@ -19,6 +19,7 @@ const TASK_MEMBERS = [
   'completedAt',
   'createdAt',
   'description',
+  'done',
   'dueAt',
   'id',
   'priority',

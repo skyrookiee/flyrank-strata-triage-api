@@ -1,10 +1,11 @@
 import { ERROR_CATALOGUE, ERROR_CODES } from '../../src/capabilities/service-runtime/errors/error-catalogue';
 
 describe('the error catalogue', () => {
-  it('holds exactly the twenty three published codes', () => {
-    expect(ERROR_CODES).toHaveLength(23);
+  it('holds exactly the twenty five published codes', () => {
+    expect(ERROR_CODES).toHaveLength(25);
     expect([...ERROR_CODES].sort()).toEqual([
       'ai_disabled',
+      'ai_invalid_input',
       'ai_invalid_output',
       'ai_provider_timeout',
       'ai_provider_unavailable',
@@ -21,6 +22,7 @@ describe('the error catalogue', () => {
       'report_not_found',
       'report_not_ready',
       'route_not_found',
+      'schedule_already_exists',
       'schedule_not_found',
       'task_not_found',
       'unauthorized',
@@ -46,9 +48,11 @@ describe('the error catalogue', () => {
     expect(ERROR_CATALOGUE.email_already_registered.status).toBe(409);
     expect(ERROR_CATALOGUE.payload_too_large.status).toBe(413);
     expect(ERROR_CATALOGUE.ai_invalid_output.status).toBe(422);
+    expect(ERROR_CATALOGUE.ai_invalid_input.status).toBe(422);
+    expect(ERROR_CATALOGUE.schedule_already_exists.status).toBe(409);
     expect(ERROR_CATALOGUE.rate_limited.status).toBe(429);
     expect(ERROR_CATALOGUE.internal_error.status).toBe(500);
-    expect(ERROR_CATALOGUE.ai_provider_timeout.status).toBe(502);
+    expect(ERROR_CATALOGUE.ai_provider_timeout.status).toBe(504);
     expect(ERROR_CATALOGUE.ai_provider_unavailable.status).toBe(503);
     expect(ERROR_CATALOGUE.ai_disabled.status).toBe(503);
   });

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, OnModuleInit, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { ApiQueryParameters } from '../service-runtime/openapi/api-query.decorator';
@@ -12,6 +12,7 @@ import { toClassificationHistoryResponse, toClassificationResponse } from './cla
 import type { ClassificationEnvelope, ClassificationHistoryResponse } from './classification-response';
 import { ClassifyTaskCommand } from './commands/classify-task.command';
 import { CreateTaskCommand } from './commands/create-task.command';
+import { ReplaceTaskCommand } from './commands/replace-task.command';
 import { DecideTaskCommand } from './commands/decide-task.command';
 import { DeleteTaskCommand } from './commands/delete-task.command';
 import { UpdateTaskCommand } from './commands/update-task.command';
@@ -21,7 +22,7 @@ import type { DecisionResponse } from './decision-response';
 import { ListTaskClassificationsQuery } from './queries/list-task-classifications.query';
 import { ListTasksQuery } from './queries/list-tasks.query';
 import { ReadTaskQuery } from './queries/read-task.query';
-import { parseTaskListing, validateTaskAmendment, validateTaskCreation } from './task-request';
+import { parseTaskListing, validateTaskAmendment, validateTaskCreation, validateTaskReplacement } from './task-request';
 import { toTaskPageResponse, toTaskResponse } from './task-response';
 import type { TaskPageResponse, TaskResponse } from './task-response';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
@@ -54,6 +55,7 @@ export class TasksController implements OnModuleInit {
     this.catalog.register('GET', '/tasks/{id}');
     this.catalog.register('POST', '/tasks');
     this.catalog.register('PATCH', '/tasks/{id}');
+    this.catalog.register('PUT', '/tasks/{id}');
     this.catalog.register('DELETE', '/tasks/{id}');
     this.catalog.register('POST', '/tasks/{id}/classify');
     this.catalog.register('GET', '/tasks/{id}/classifications');
@@ -164,6 +166,23 @@ export class TasksController implements OnModuleInit {
   async create(@CurrentCaller() caller: CallerIdentity, @Body() body: unknown): Promise<TaskResponse> {
     const creation = validateTaskCreation(body);
     const task = await this.commandBus.execute(new CreateTaskCommand(caller.id, creation));
+
+    return toTaskResponse(task);
+  }
+
+  @ApiOperation({ summary: 'Replace one task.' })
+  @ApiBody({ schema: taskAmendmentSchema })
+  @ApiResponses(
+    responses({ status: 200, description: 'The task as it is now.', schema: taskSchema }, PROTECTED_ERROR_CODES),
+  )
+  @Put(':id')
+  async replace(
+    @CurrentCaller() caller: CallerIdentity,
+    @Param('id') taskId: string,
+    @Body() body: unknown,
+  ): Promise<TaskResponse> {
+    const replacement = validateTaskReplacement(body);
+    const task = await this.commandBus.execute(new ReplaceTaskCommand(caller.id, taskId, replacement));
 
     return toTaskResponse(task);
   }

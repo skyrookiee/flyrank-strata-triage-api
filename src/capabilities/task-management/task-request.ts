@@ -24,6 +24,10 @@ import {
 import type { TaskCategory, TaskPriority, TaskStatus } from './domain/task-values';
 import type { TaskListing } from './persistence/task-statements';
 
+export interface TaskReplacementRequest extends TaskCreationRequest {
+  readonly archived: boolean;
+}
+
 export interface TaskCreationRequest {
   readonly title: string;
   readonly description: string | null;
@@ -47,9 +51,15 @@ export function validateTaskCreation(body: unknown): TaskCreationRequest {
   const problems: ErrorDetail[] = [];
 
   for (const member of Object.keys(body)) {
-    if (!isTaskField(member)) {
+    if (member !== 'done' && !isTaskField(member)) {
       problems.push(refusedMember(member, 'cannot be set'));
     }
+  }
+
+  const done = body['done'];
+
+  if (done !== undefined && typeof done !== 'boolean') {
+    problems.push({ field: 'done', message: 'must be true or false' });
   }
 
   const dueAt = FIELD_RULES.dueAt(body['dueAt'] as TaskValue);
@@ -71,10 +81,19 @@ export function validateTaskCreation(body: unknown): TaskCreationRequest {
     throw new ValidationFailedError(problems);
   }
 
+  const status: TaskStatus =
+    body['status'] === undefined
+      ? done === true
+        ? 'done'
+        : done === false
+          ? 'open'
+          : DEFAULT_STATUS
+      : (body['status'] as TaskStatus);
+
   return {
     title: body['title'] as string,
     description: body['description'] === undefined ? '' : (body['description'] as string | null),
-    status: body['status'] === undefined ? DEFAULT_STATUS : (body['status'] as TaskStatus),
+    status,
     priority: body['priority'] === undefined ? null : (body['priority'] as TaskPriority | null),
     category: body['category'] === undefined ? null : (body['category'] as TaskCategory | null),
     dueAt: dueAt.value === null ? null : dueAt.value.toISOString(),
@@ -91,6 +110,21 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   const checks: FieldCheck<unknown>[] = [];
 
   for (const member of Object.keys(body)) {
+    if (member === 'done') {
+      const done = body['done'];
+
+      if (typeof done !== 'boolean') {
+        problems.push({ field: 'done', message: 'must be true or false' });
+        continue;
+      }
+
+      if (body['status'] === undefined) {
+        changes.push({ field: 'status', value: done ? 'done' : 'open' });
+      }
+
+      continue;
+    }
+
     if (!isTaskAmendmentField(member)) {
       problems.push(refusedMember(member, 'cannot be updated'));
       continue;
@@ -112,6 +146,45 @@ export function validateTaskAmendment(body: unknown): TaskChange[] {
   }
 
   return changes;
+}
+
+export function validateTaskReplacement(body: unknown): TaskReplacementRequest {
+  if (!isPlainObject(body)) {
+    throw new ValidationFailedError([{ field: 'body', message: 'must be an object' }]);
+  }
+
+  const { archived, ...rest } = body;
+  const problems: ErrorDetail[] = [];
+
+  if (archived !== undefined && typeof archived !== 'boolean') {
+    problems.push({ field: 'archived', message: 'must be true or false' });
+  }
+
+  let creation: TaskCreationRequest;
+
+  try {
+    creation = validateTaskCreation(rest);
+  } catch (error) {
+    if (error instanceof ValidationFailedError) {
+      problems.push(...(error.details ?? []));
+      creation = {
+        title: '',
+        description: '',
+        status: DEFAULT_STATUS,
+        priority: null,
+        category: null,
+        dueAt: null,
+      };
+    } else {
+      throw error;
+    }
+  }
+
+  if (problems.length > 0) {
+    throw new ValidationFailedError(problems);
+  }
+
+  return { ...creation, archived: archived === true };
 }
 
 export const LISTING_PARAMETERS = [

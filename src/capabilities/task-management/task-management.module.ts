@@ -15,6 +15,7 @@ import { GenerateReportHandler } from './commands/generate-report.handler';
 import { EmailReportHandler } from './commands/email-report.handler';
 import { CreateScheduleHandler } from './commands/create-schedule.handler';
 import { DeleteScheduleHandler } from './commands/delete-schedule.handler';
+import { ReplaceTaskHandler } from './commands/replace-task.handler';
 import { ReplaceWorkflowHandler } from './commands/replace-workflow.handler';
 import { StartWorkflowRunHandler } from './commands/start-workflow-run.handler';
 import { UpdateTaskHandler } from './commands/update-task.handler';
@@ -74,6 +75,7 @@ import { WorkflowsController } from './workflows.controller';
     { provide: REPORT_RENDERER, useClass: PdfKitReportRenderer },
     ClassificationApplication,
     CreateTaskHandler,
+    ReplaceTaskHandler,
     UpdateTaskHandler,
     DeleteTaskHandler,
     ClassifyTaskHandler,

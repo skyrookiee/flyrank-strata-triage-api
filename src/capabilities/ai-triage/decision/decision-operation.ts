@@ -2,14 +2,14 @@ import type { ProviderPort, ProviderResult } from '../provider/provider-port';
 import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import { TokenTotal } from '../provider/token-total';
 import type { PromptAsset } from '../prompt/prompt-asset';
-import { renderAsset } from '../prompt/prompt-builder';
+import { PromptRenderError, renderAsset } from '../prompt/prompt-builder';
 import { DESCRIPTION_PLACEHOLDER, QUESTION_PLACEHOLDER, TITLE_PLACEHOLDER } from '../prompt/placeholders';
 import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import type { FailureClass } from '../classification/classification-outcome';
 import { readDecision } from './decision-validator';
 import type { DecisionMetrics, DecisionOutcome } from './decision-outcome';
 import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
-import { AiDisabledError } from '../../service-runtime/errors/service-error';
+import { AiDisabledError, AiInvalidInputError } from '../../service-runtime/errors/service-error';
 
 export type Clock = () => number;
 
@@ -32,11 +32,21 @@ export class DecisionOperation {
       throw new AiDisabledError();
     }
 
-    const rendered = renderAsset(this.asset, {
-      [QUESTION_PLACEHOLDER]: request.question,
-      [TITLE_PLACEHOLDER]: request.title,
-      [DESCRIPTION_PLACEHOLDER]: request.description,
-    });
+    let rendered;
+
+    try {
+      rendered = renderAsset(this.asset, {
+        [QUESTION_PLACEHOLDER]: request.question,
+        [TITLE_PLACEHOLDER]: request.title,
+        [DESCRIPTION_PLACEHOLDER]: request.description,
+      });
+    } catch (error) {
+      if (error instanceof PromptRenderError) {
+        throw new AiInvalidInputError();
+      }
+
+      throw error;
+    }
 
     assertWithinInputBudget(rendered.systemPrompt, rendered.userPrompt, this.settings.maxInputTokens);
 

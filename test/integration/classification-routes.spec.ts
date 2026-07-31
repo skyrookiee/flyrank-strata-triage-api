@@ -286,7 +286,7 @@ describe('the classification routes against the database', () => {
         .set('authorization', credentialOf(owner));
 
       expect(response.body.code).toBe('ai_provider_timeout');
-      expect(response.status).toBe(502);
+      expect(response.status).toBe(504);
 
       const rows = await attemptRows(task.id);
 

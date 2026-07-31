@@ -221,7 +221,10 @@ describe('the request logging middleware', () => {
   });
 
   it('carries the request identifier, the method, the route, the status and the duration', () => {
-    const { records } = invoke({ headers: {}, method: 'GET', requestId: 'req_one', url: '/api/v1' }, 201);
+    const { records } = invoke(
+      { baseUrl: '/api/v1', headers: {}, method: 'GET', requestId: 'req_one', route: { path: '' }, url: '/api/v1' },
+      201,
+    );
 
     expect(records[0]).toMatchObject({
       requestId: 'req_one',
@@ -260,6 +263,6 @@ describe('the request logging middleware', () => {
       404,
     );
 
-    expect((records[0] as { route: string }).route).toBe('/api/v1/does-not-exist');
+    expect((records[0] as { route: string }).route).toBe('unmatched');
   });
 });

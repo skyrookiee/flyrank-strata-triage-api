@@ -305,7 +305,7 @@ describe('the classification routes over HTTP', () => {
         .post(`${TASKS}/${task.id}/classify`)
         .set('authorization', credentialOf(owner));
 
-      expect(response.status).toBe(502);
+      expect(response.status).toBe(504);
       expect((response.body as ErrorBody).code).toBe('ai_provider_timeout');
     });
 

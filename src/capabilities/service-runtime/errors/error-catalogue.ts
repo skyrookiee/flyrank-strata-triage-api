@@ -39,6 +39,16 @@ export const ERROR_CATALOGUE = {
   },
   payload_too_large: { status: 413, message: 'The request body exceeds the maximum allowed size.', retryable: false },
   ai_invalid_output: { status: 422, message: 'The provider response could not be validated.', retryable: false },
+  ai_invalid_input: {
+    status: 422,
+    message: 'The classification input could not be rendered.',
+    retryable: false,
+  },
+  schedule_already_exists: {
+    status: 409,
+    message: 'A schedule with that name already exists.',
+    retryable: false,
+  },
   ai_request_too_large: {
     status: 422,
     message: 'The request is larger than the input budget allows.',
@@ -46,7 +56,7 @@ export const ERROR_CATALOGUE = {
   },
   rate_limited: { status: 429, message: 'The request rate limit was exceeded.', retryable: true },
   internal_error: { status: 500, message: 'An unexpected error occurred.', retryable: false },
-  ai_provider_timeout: { status: 502, message: 'The provider did not answer within the time budget.', retryable: true },
+  ai_provider_timeout: { status: 504, message: 'The provider did not answer within the time budget.', retryable: true },
   ai_provider_unavailable: { status: 503, message: 'The provider is unavailable.', retryable: true },
   ai_disabled: { status: 503, message: 'The AI capability is disabled.', retryable: true },
 } as const satisfies Readonly<Record<string, CatalogueEntry>>;

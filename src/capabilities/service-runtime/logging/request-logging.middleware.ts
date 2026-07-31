@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Response } from 'express';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
-import { requestPath } from '../errors/request-identifier';
 import { MetricsService } from '../metrics/metrics.service';
 import type { IdentifiedRequest } from './request-identifier.middleware';
 
-function routeTemplate(request: IdentifiedRequest): string {
+export const UNMATCHED_ROUTE = 'unmatched';
+
+export function routeTemplate(request: IdentifiedRequest): string {
   const pattern = request.route?.path;
 
   if (typeof pattern === 'string' && !pattern.includes('{*path}')) {
@@ -14,7 +15,9 @@ function routeTemplate(request: IdentifiedRequest): string {
     return `${base}${pattern}`.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
   }
 
-  return requestPath(request);
+                                                                            
+                                                   
+  return UNMATCHED_ROUTE;
 }
 
 @Injectable()

@@ -18,6 +18,7 @@ interface TaskBody {
   readonly title: string;
   readonly description: string;
   readonly status: string;
+  readonly done: boolean;
   readonly priority: string | null;
   readonly category: string | null;
   readonly dueAt: string | null;
@@ -147,6 +148,7 @@ describe('the task routes over HTTP', () => {
         'completedAt',
         'createdAt',
         'description',
+        'done',
         'dueAt',
         'id',
         'priority',
@@ -158,6 +160,7 @@ describe('the task routes over HTTP', () => {
       expect(body.title).toBe('Checkout returns 500 on empty cart');
       expect(body.description).toBe('');
       expect(body.status).toBe('open');
+      expect(body.done).toBe(false);
       expect(body.priority).toBeNull();
       expect(body.category).toBeNull();
       expect(body.createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
@@ -421,6 +424,91 @@ describe('the task routes over HTTP', () => {
     });
   });
 
+  describe('replacing a task', () => {
+    it('answers 200 with the replacement, and the boolean done follows the status', async () => {
+      const created = await createTask({ title: 'A task to replace', description: 'Old body' });
+
+      const response = await call(
+        'PUT',
+        `${TASKS}/${created.id}`,
+        { title: 'The replacement', description: 'New body', status: 'done', priority: 'high' },
+        `Bearer ${token}`,
+      );
+
+      expect(response.status).toBe(200);
+
+      const body = await asTask(response);
+
+      expect(body.title).toBe('The replacement');
+      expect(body.description).toBe('New body');
+      expect(body.status).toBe('done');
+      expect(body.done).toBe(true);
+      expect(body.priority).toBe('high');
+      expect(body.category).toBeNull();
+    });
+
+    it('accepts done on its own and maps it to the lifecycle', async () => {
+      const created = await createTask({ title: 'A task made done' });
+      const response = await call(
+        'PUT',
+        `${TASKS}/${created.id}`,
+        { title: 'A task made done', done: true },
+        `Bearer ${token}`,
+      );
+
+      expect(response.status).toBe(200);
+      expect((await asTask(response)).status).toBe('done');
+      expect((await asTask(await call('GET', `${TASKS}/${created.id}`, undefined, `Bearer ${token}`))).done).toBe(true);
+    });
+
+    it('carries archived and refuses a done or archived that is not a boolean', async () => {
+      const created = await createTask({ title: 'A task to archive' });
+
+      const archived = await call(
+        'PUT',
+        `${TASKS}/${created.id}`,
+        { title: 'A task to archive', archived: true },
+        `Bearer ${token}`,
+      );
+
+      expect(archived.status).toBe(200);
+      expect((await asTask(archived)).archivedAt).not.toBeNull();
+
+      for (const body of [
+        { title: 'A task', done: 'yes' },
+        { title: 'A task', archived: 'yes' },
+      ]) {
+        const refused = await call('PUT', `${TASKS}/${created.id}`, body, `Bearer ${token}`);
+
+        expect(refused.status).toBe(400);
+      }
+    });
+
+    it('answers 400 for a replacement with no title', async () => {
+      const created = await createTask({ title: 'A task with a title' });
+      const response = await call('PUT', `${TASKS}/${created.id}`, { description: 'No title' }, `Bearer ${token}`);
+
+      expect(response.status).toBe(400);
+      expect((await asError(response)).details?.map((detail) => detail.field)).toContain('title');
+    });
+
+    it('answers 404 for a task that does not exist', async () => {
+      const response = await call('PUT', `${TASKS}/${UNKNOWN_ID}`, { title: 'Gone' }, `Bearer ${token}`);
+
+      expect(response.status).toBe(404);
+    });
+  });
+
+  describe('the operational roots', () => {
+    it('answers at /, /health and /health/ready', async () => {
+      for (const path of ['/', '/health', '/health/ready']) {
+        const response = await call('GET', path);
+
+        expect({ path, status: response.status }).toEqual({ path, status: 200 });
+      }
+    });
+  });
+
   describe('reading a task', () => {
     it('answers 200 with the eight-member representation of a task the caller owns', async () => {
       const created = await createTask({
@@ -442,6 +530,7 @@ describe('the task routes over HTTP', () => {
         'completedAt',
         'createdAt',
         'description',
+        'done',
         'dueAt',
         'id',
         'priority',
@@ -829,7 +918,11 @@ describe('the task routes over HTTP', () => {
     }, 60_000);
 
     function bodyFor(route: TaskRoute): unknown {
-      return route.method === 'PATCH' ? { status: 'done' } : undefined;
+      if (route.method === 'PATCH') {
+        return { status: 'done' };
+      }
+
+      return route.method === 'PUT' ? { title: 'A replacement', status: 'done' } : undefined;
     }
 
     function isTheProviderRoute(route: TaskRoute): boolean {

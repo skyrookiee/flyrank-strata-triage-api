@@ -38,11 +38,16 @@ export class ReadinessController implements OnModuleInit {
   @ApiResponses([{ status: 503, description: 'The database cannot be reached or holds no schema.' }])
   @Get('ready')
   async readiness(@Res({ passthrough: true }) response: Response): Promise<ReadinessAnswer> {
-    const answer = await this.checkDatabase();
+    const answer = await this.answer();
 
     response.status(answer.database === 'up' ? 200 : 503);
 
     return answer;
+  }
+
+                                                                               
+  async answer(): Promise<ReadinessAnswer> {
+    return this.checkDatabase();
   }
 
   private async checkDatabase(): Promise<ReadinessAnswer> {

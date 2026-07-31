@@ -50,7 +50,7 @@ export function createTask(creation: TaskCreation): Task {
     priority: priority.value,
     category: category.value,
     dueAt: dueAt.value,
-    completedAt: null,
+    completedAt: status.value === 'done' ? creation.now : null,
     archivedAt: null,
     createdAt: creation.now,
     updatedAt: creation.now,

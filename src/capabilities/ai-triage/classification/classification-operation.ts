@@ -1,7 +1,7 @@
 import type { ProviderPort, ProviderResult } from '../provider/provider-port';
 import { measuredCall, providerFailureOf, providerRequest, requestCeiling } from '../provider/provider-call';
 import type { PromptAsset } from '../prompt/prompt-asset';
-import { renderPrompt } from '../prompt/prompt-builder';
+import { PromptRenderError, renderPrompt } from '../prompt/prompt-builder';
 import { assertWithinInputBudget } from '../../service-runtime/limits/input-budget';
 import { TokenTotal } from '../provider/token-total';
 import type { Classification, PermittedValues } from '../response/classification-validator';
@@ -10,6 +10,7 @@ import { describeBrokenRules } from '../response/quarantine';
 import type { ClassificationMetrics, ClassificationOutcome, FailureClass } from './classification-outcome';
 import { renderRepairPrompt } from './repair-prompt';
 import type { AiSettings } from '../../service-runtime/configuration/ai-settings';
+import { AiInvalidInputError } from '../../service-runtime/errors/service-error';
 
 export type Clock = () => number;
 
@@ -40,10 +41,20 @@ export class ClassificationOperation {
       return this.fallback();
     }
 
-    const rendered = renderPrompt(this.asset, {
-      title: request.title,
-      description: request.description,
-    });
+    let rendered;
+
+    try {
+      rendered = renderPrompt(this.asset, {
+        title: request.title,
+        description: request.description,
+      });
+    } catch (error) {
+      if (error instanceof PromptRenderError) {
+        throw new AiInvalidInputError();
+      }
+
+      throw error;
+    }
 
     assertWithinInputBudget(rendered.systemPrompt, rendered.userPrompt, this.settings.maxInputTokens);
 

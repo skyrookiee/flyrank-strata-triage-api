@@ -266,8 +266,8 @@ describe('the classification operation', () => {
     const request = double.requests()[0]!;
 
     expect(request.systemPrompt).toBe(loadPromptAsset().systemPrompt);
-    expect(request.userPrompt).toContain('title: ' + TITLE);
-    expect(request.userPrompt).toContain('description: ' + DESCRIPTION);
+    expect(request.userPrompt).toContain('title: ' + JSON.stringify(TITLE));
+    expect(request.userPrompt).toContain('description: ' + JSON.stringify(DESCRIPTION));
     expect(request.model).toBe('a-model');
     expect(request.reasoningEffort).toBe('medium');
     expect(request.maxOutputTokens).toBe(4000);

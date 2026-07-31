@@ -65,11 +65,12 @@ const PUBLISHED: readonly PublishedRequest[] = [
   {
     name: 'the creation of a task',
     schema: taskCreationSchema,
-    accepted: TASK_FIELDS,
+    accepted: [...TASK_FIELDS, 'done'],
     body: {
       title: 'Checkout returns 500 on empty cart',
       description: 'A customer with an empty cart sees a 500 from the checkout endpoint.',
       status: 'open',
+      done: false,
       priority: 'high',
       category: 'bug',
       dueAt: '2026-10-21T12:00:00.000Z',
@@ -79,11 +80,12 @@ const PUBLISHED: readonly PublishedRequest[] = [
   {
     name: 'the amendment of a task',
     schema: taskAmendmentSchema,
-    accepted: TASK_AMENDMENT_FIELDS,
+    accepted: [...TASK_AMENDMENT_FIELDS, 'done'],
     body: {
       title: 'Checkout returns 500 on empty cart',
       description: 'A customer with an empty cart sees a 500 from the checkout endpoint.',
       status: 'open',
+      done: false,
       priority: 'high',
       category: 'bug',
       dueAt: '2026-10-21T12:00:00.000Z',

@@ -103,19 +103,6 @@ export class JobRepository {
   }
 
      
-                                                                   
-    
-                                                                               
-                                                                               
-                                                                               
-                      
-    
-                                                                           
-                                                                               
-                                                                             
-                                                                               
-     
-     
                                                    
     
                                                                           
@@ -129,6 +116,19 @@ export class JobRepository {
     return rows[0]?.depth ?? 0;
   }
 
+     
+                                                                   
+    
+                                                                               
+                                                                               
+                                                                               
+                      
+    
+                                                                           
+                                                                               
+                                                                             
+                                                                               
+     
   async lease(leaseOwner: string, leaseSeconds: number): Promise<Job | null> {
     const columns = JOB_COLUMNS.map((column) => `j.${column}`).join(', ');
     const rows = await this.dataSource.query<JobRow[]>(

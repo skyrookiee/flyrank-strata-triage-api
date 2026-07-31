@@ -1,6 +1,7 @@
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CreateTaskCommand } from '../../src/capabilities/task-management/commands/create-task.command';
 import { DeleteTaskCommand } from '../../src/capabilities/task-management/commands/delete-task.command';
+import { ReplaceTaskCommand } from '../../src/capabilities/task-management/commands/replace-task.command';
 import { UpdateTaskCommand } from '../../src/capabilities/task-management/commands/update-task.command';
 import type { Task } from '../../src/capabilities/task-management/domain/task';
 import { ListTasksQuery } from '../../src/capabilities/task-management/queries/list-tasks.query';
@@ -104,6 +105,7 @@ describe('the task endpoints', () => {
       { method: 'GET', path: '/api/v1/tasks/{id}' },
       { method: 'POST', path: '/api/v1/tasks' },
       { method: 'PATCH', path: '/api/v1/tasks/{id}' },
+      { method: 'PUT', path: '/api/v1/tasks/{id}' },
       { method: 'DELETE', path: '/api/v1/tasks/{id}' },
       { method: 'POST', path: '/api/v1/tasks/{id}/classify' },
       { method: 'GET', path: '/api/v1/tasks/{id}/classifications' },
@@ -117,7 +119,7 @@ describe('the task endpoints', () => {
     controller.onModuleInit();
 
     expect(catalog.methodMismatch('/api/v1/tasks', 'PUT')).toBe(true);
-    expect(catalog.methodMismatch('/api/v1/tasks/1f0c9d2e', 'PUT')).toBe(true);
+    expect(catalog.methodMismatch('/api/v1/tasks/1f0c9d2e', 'POST')).toBe(true);
     expect(catalog.methodMismatch('/api/v1/tasks-not-here', 'GET')).toBe(false);
   });
 
@@ -148,6 +150,7 @@ describe('the task endpoints', () => {
         'completedAt',
         'createdAt',
         'description',
+        'done',
         'dueAt',
         'id',
         'priority',
@@ -269,6 +272,7 @@ describe('the task endpoints', () => {
         'completedAt',
         'createdAt',
         'description',
+        'done',
         'dueAt',
         'id',
         'priority',
@@ -278,6 +282,35 @@ describe('the task endpoints', () => {
       ]);
       expect(response.priority).toBe('high');
       expect(response.category).toBe('bug');
+    });
+  });
+
+  describe('replacing a task', () => {
+    it('hands the caller, the identifier and the validated replacement to the command', async () => {
+      const bus = new FakeCommandBus();
+      bus.answer = aTask({ status: 'done', completedAt: T0 });
+      const { controller } = controllerOf(bus);
+
+      const response = await controller.replace(CALLER, TASK_ID, { title: 'A replacement', done: true });
+
+      const command = bus.commands[0] as ReplaceTaskCommand;
+
+      expect(command).toBeInstanceOf(ReplaceTaskCommand);
+      expect(command.ownerId).toBe(OWNER);
+      expect(command.taskId).toBe(TASK_ID);
+      expect(command.replacement.title).toBe('A replacement');
+      expect(command.replacement.status).toBe('done');
+      expect(response.done).toBe(true);
+    });
+
+    it('refuses a replacement with no title before the command is reached', async () => {
+      const bus = new FakeCommandBus();
+      const { controller } = controllerOf(bus);
+
+      await expect(controller.replace(CALLER, TASK_ID, { description: 'A body' })).rejects.toBeInstanceOf(
+        ValidationFailedError,
+      );
+      expect(bus.commands).toHaveLength(0);
     });
   });
 

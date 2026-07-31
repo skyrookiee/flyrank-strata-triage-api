@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from 'nestjs-pino';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { API_PREFIX } from './capabilities/service-runtime/service-identity';
 import {
@@ -12,6 +13,9 @@ import {
 import type { ServiceConfiguration } from './capabilities/service-runtime/configuration/configuration';
 import { PromptAssetError, loadPromptAsset } from './capabilities/ai-triage/prompt/prompt-asset';
 import { serveOpenApiDocument } from './capabilities/service-runtime/openapi/openapi-setup';
+import { LivenessController } from './capabilities/service-runtime/liveness.controller';
+import { ReadinessController } from './capabilities/service-runtime/readiness.controller';
+import { RootDescriptionController } from './capabilities/service-runtime/root-description.controller';
 
 function readConfiguration(): ServiceConfiguration {
   try {
@@ -46,11 +50,54 @@ export async function bootstrap(): Promise<void> {
   app.setGlobalPrefix(API_PREFIX);
 
   serveOpenApiDocument(app);
+  installOperationalAliases(app);
 
   await app.init();
   await app.listen(configuration.process.port);
 
   registerGracefulShutdown(app, configuration);
+}
+
+   
+                                                                         
+  
+                                                                              
+                                                                              
+                                                                            
+                                                                     
+   
+function installOperationalAliases(app: INestApplication): void {
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (request.method !== 'GET') {
+      next();
+      return;
+    }
+
+    if (request.path === '/') {
+      response.json(app.get(RootDescriptionController).describe());
+      return;
+    }
+
+    if (request.path === '/health') {
+      response.json(app.get(LivenessController).liveness());
+      return;
+    }
+
+    if (request.path === '/health/ready') {
+      void app
+        .get(ReadinessController)
+        .answer()
+        .then((answer) => {
+          response.status(answer.database === 'up' ? 200 : 503).json(answer);
+        })
+        .catch(() => {
+          response.status(503).json({ status: 'degraded', database: 'down', timestamp: new Date().toISOString() });
+        });
+      return;
+    }
+
+    next();
+  });
 }
 
    

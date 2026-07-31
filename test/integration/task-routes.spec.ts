@@ -26,6 +26,7 @@ interface TaskBody {
   readonly title: string;
   readonly description: string;
   readonly status: string;
+  readonly done: boolean;
   readonly priority: string | null;
   readonly category: string | null;
   readonly createdAt: string;
@@ -329,6 +330,56 @@ describe('the task routes against the database', () => {
     });
   });
 
+  describe('replacing a task', () => {
+    it('writes the replacement and derives done from the status', async () => {
+      const created = await createTask(owner, {
+        title: 'Original title',
+        description: 'Original body',
+        priority: 'low',
+        category: 'chore',
+      });
+
+      const response = await request(app.getHttpServer())
+        .put(`${TASKS}/${created.id}`)
+        .set('authorization', credentialOf(owner))
+        .send({ title: 'The replacement', description: 'New body', status: 'done', done: true });
+
+      expect(response.status).toBe(200);
+
+      const body = response.body as TaskBody;
+      expect(body.title).toBe('The replacement');
+      expect(body.description).toBe('New body');
+      expect(body.status).toBe('done');
+      expect(body.done).toBe(true);
+      expect(body.priority).toBeNull();
+      expect(body.category).toBeNull();
+
+      const row = await aStoredRow(created.id);
+      expect(row?.title).toBe('The replacement');
+      expect(row?.status).toBe('done');
+    });
+
+    it('accepts done alone and refuses a replacement with no title', async () => {
+      const created = await createTask(owner, { title: 'A task' });
+
+      const made = await request(app.getHttpServer())
+        .put(`${TASKS}/${created.id}`)
+        .set('authorization', credentialOf(owner))
+        .send({ title: 'A task', done: true });
+
+      expect(made.status).toBe(200);
+      expect((made.body as TaskBody).done).toBe(true);
+
+      const refused = await request(app.getHttpServer())
+        .put(`${TASKS}/${created.id}`)
+        .set('authorization', credentialOf(owner))
+        .send({ description: 'No title' });
+
+      expect(refused.status).toBe(400);
+      expect((refused.body as ErrorBody).details?.map((detail) => detail.field)).toContain('title');
+    });
+  });
+
   describe('deleting a task', () => {
     it('removes the row and its classification records', async () => {
       const created = await createTask(owner, { title: 'A task' });
@@ -407,6 +458,7 @@ describe('the task routes against the database', () => {
         'completedAt',
         'createdAt',
         'description',
+        'done',
         'dueAt',
         'id',
         'priority',

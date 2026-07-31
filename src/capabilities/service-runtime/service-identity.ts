@@ -21,6 +21,7 @@ export const ROUTE_GROUPS: Record<string, readonly string[]> = {
     `POST /${API_PREFIX}/tasks`,
     `GET /${API_PREFIX}/tasks/{id}`,
     `PATCH /${API_PREFIX}/tasks/{id}`,
+    `PUT /${API_PREFIX}/tasks/{id}`,
     `DELETE /${API_PREFIX}/tasks/{id}`,
   ],
   triage: [

@@ -140,7 +140,7 @@ describe('the OpenAPI document', () => {
     const schema = operation?.requestBody?.content?.['application/json']?.schema;
     const properties = Object.keys(schema?.properties ?? {});
 
-    expect(properties.sort()).toEqual(['category', 'description', 'dueAt', 'priority', 'status', 'title']);
+    expect(properties.sort()).toEqual(['category', 'description', 'done', 'dueAt', 'priority', 'status', 'title']);
     expect(operation?.requestBody?.required).toBe(true);
   });
 

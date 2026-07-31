@@ -21,6 +21,7 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'POST', path: '/api/v1/tasks', public: false },
   { method: 'GET', path: '/api/v1/tasks/{id}', public: false },
   { method: 'PATCH', path: '/api/v1/tasks/{id}', public: false },
+  { method: 'PUT', path: '/api/v1/tasks/{id}', public: false },
   { method: 'DELETE', path: '/api/v1/tasks/{id}', public: false },
   { method: 'POST', path: '/api/v1/tasks/{id}/classify', public: false },
   { method: 'POST', path: '/api/v1/tasks/{id}/decisions', public: false },

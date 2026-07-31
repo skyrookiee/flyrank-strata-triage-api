@@ -7,6 +7,8 @@ export interface TaskResponse {
   readonly title: string;
   readonly description: string;
   readonly status: TaskStatus;
+                                                                                  
+  readonly done: boolean;
   readonly priority: TaskPriority | null;
   readonly category: TaskCategory | null;
   readonly dueAt: string | null;
@@ -22,6 +24,7 @@ export function toTaskResponse(task: Task): TaskResponse {
     title: task.title,
     description: task.description,
     status: task.status,
+    done: task.status === 'done',
     priority: task.priority,
     category: task.category,
     dueAt: task.dueAt === null ? null : task.dueAt.toISOString(),

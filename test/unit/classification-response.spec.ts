@@ -142,7 +142,7 @@ describe('the classification failure', () => {
   it('maps a timeout onto the provider timeout', () => {
     const failure = classificationFailure('timeout');
 
-    expect(failure.status).toBe(502);
+    expect(failure.status).toBe(504);
     expect(failure.code).toBe('ai_provider_timeout');
   });
 

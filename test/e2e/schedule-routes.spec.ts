@@ -124,6 +124,25 @@ describe('the schedule routes', () => {
     expect((created.body as ErrorBody).code).toBe('validation_failed');
   });
 
+  it('answers 409 when the account already has a schedule of that name', async () => {
+    const credential = await credentialOf('schedule-duplicate@example.com');
+
+    const first = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', intervalMinutes: 60 });
+
+    expect(first.status).toBe(201);
+
+    const second = await request(application().app.getHttpServer())
+      .post(SCHEDULES)
+      .set('authorization', credential)
+      .send({ name: 'report', intervalMinutes: 60 });
+
+    expect(second.status).toBe(409);
+    expect((second.body as ErrorBody).code).toBe('schedule_already_exists');
+  });
+
   it('answers with the schedules of the account', async () => {
     const credential = await credentialOf('schedule-lists@example.com');
 

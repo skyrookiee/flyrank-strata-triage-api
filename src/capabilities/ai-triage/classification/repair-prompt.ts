@@ -13,7 +13,7 @@ export function renderRepairPrompt(failures: readonly Failure[], task: PromptTas
     '',
     'Reply with a single corrected JSON object and nothing else. Do not explain the correction.',
     '',
-    `Task title: ${task.title}`,
-    `Task description: ${task.description}`,
+    `Task title: ${JSON.stringify(task.title)}`,
+    `Task description: ${JSON.stringify(task.description)}`,
   ].join('\n');
 }

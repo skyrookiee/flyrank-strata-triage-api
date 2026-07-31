@@ -5,6 +5,7 @@ import {
   parseTaskListing,
   validateTaskAmendment,
   validateTaskCreation,
+  validateTaskReplacement,
 } from '../../src/capabilities/task-management/task-request';
 
 function detailsOf(validate: (body: unknown) => unknown, body: unknown): readonly ErrorDetail[] {
@@ -128,6 +129,46 @@ describe('the create request', () => {
 
   it('refuses a member the task does not have and names it', () => {
     expect(fieldsOf(validateTaskCreation, { title: 'A task', role: 'admin' })).toEqual(['role']);
+  });
+});
+
+describe('the replacement request', () => {
+  it('accepts a title alone and resets every optional member', () => {
+    expect(validateTaskReplacement({ title: 'A replacement' })).toEqual({
+      title: 'A replacement',
+      description: '',
+      status: 'open',
+      priority: null,
+      category: null,
+      dueAt: null,
+      archived: false,
+    });
+  });
+
+  it('maps done onto the lifecycle when status is not named', () => {
+    expect(validateTaskReplacement({ title: 'A done task', done: true }).status).toBe('done');
+    expect(validateTaskReplacement({ title: 'An open task', done: false }).status).toBe('open');
+  });
+
+  it('lets status win over done when both are named', () => {
+    expect(validateTaskReplacement({ title: 'A task', status: 'in_progress', done: true }).status).toBe('in_progress');
+  });
+
+  it('accepts archived and refuses a non-boolean archived', () => {
+    expect(validateTaskReplacement({ title: 'A task', archived: true }).archived).toBe(true);
+    expect(fieldsOf(validateTaskReplacement, { title: 'A task', archived: 'yes' })).toEqual(['archived']);
+  });
+
+  it('refuses a non-boolean done and names it', () => {
+    expect(fieldsOf(validateTaskReplacement, { title: 'A task', done: 'yes' })).toEqual(['done']);
+  });
+
+  it('refuses a body with no title and names it', () => {
+    expect(fieldsOf(validateTaskReplacement, { description: 'A body' })).toContain('title');
+  });
+
+  it('refuses a body that is not an object', () => {
+    expect(fieldsOf(validateTaskReplacement, null)).toEqual(['body']);
   });
 });
 

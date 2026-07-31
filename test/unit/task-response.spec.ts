@@ -39,6 +39,7 @@ describe('the task representation', () => {
       'completedAt',
       'createdAt',
       'description',
+      'done',
       'dueAt',
       'id',
       'priority',

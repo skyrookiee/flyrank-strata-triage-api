@@ -21,8 +21,40 @@ export class PromptRenderError extends Error {
   }
 }
 
-function substitute(text: string, placeholder: string, value: string): string {
-  return text.split(placeholder).join(value);
+const PLACEHOLDER = /\{\{([a-z]+)\}\}/g;
+
+   
+                                                                
+  
+                                                                             
+                                                                              
+                                                                        
+                                                                             
+                                                          
+   
+function substitute(text: string, values: Readonly<Record<string, string>>): string {
+  const missing = new Set<string>();
+
+  const rendered = text.replace(PLACEHOLDER, (match, name: string) => {
+    const key = `{{${name}}}`;
+    const value = values[key];
+
+    if (value === undefined) {
+      missing.add(key);
+      return match;
+    }
+
+    return JSON.stringify(value);
+  });
+
+  if (missing.size > 0) {
+    throw new PromptRenderError(
+      `the prompt asks for ${[...missing].join(', ')} and the caller gave no value`,
+      rendered,
+    );
+  }
+
+  return rendered;
 }
 
 export function renderPrompt(asset: PromptAsset, task: PromptTask): RenderedPrompt {
@@ -33,21 +65,8 @@ export function renderPrompt(asset: PromptAsset, task: PromptTask): RenderedProm
 }
 
 export function renderAsset(asset: PromptAsset, values: Readonly<Record<string, string>>): RenderedPrompt {
-  let userPrompt = asset.userPromptTemplate;
-
-  for (const [placeholder, value] of Object.entries(values)) {
-    userPrompt = substitute(userPrompt, placeholder, value);
-  }
-
-  if (userPrompt.includes('{') || userPrompt.includes('}')) {
-    throw new PromptRenderError(
-      'the rendered user prompt still contains a brace; the asset and the renderer have drifted apart',
-      userPrompt,
-    );
-  }
-
   return {
     systemPrompt: asset.systemPrompt,
-    userPrompt,
+    userPrompt: substitute(asset.userPromptTemplate, values),
   };
 }

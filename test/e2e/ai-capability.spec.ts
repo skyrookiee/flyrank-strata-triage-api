@@ -279,7 +279,7 @@ describe('the AI triage capability over HTTP', () => {
 
       const classified = await classify(caller, task.id);
 
-      expect(classified.status).toBe(502);
+      expect(classified.status).toBe(504);
       expect((classified.body as unknown as ErrorBody).code).toBe('ai_provider_timeout');
       expect(suite().provider.requests()).toHaveLength(1);
 

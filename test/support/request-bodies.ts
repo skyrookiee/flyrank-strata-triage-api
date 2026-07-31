@@ -61,12 +61,18 @@ export const REQUEST_BODIES: readonly RequestBody[] = [
     schema: refreshRequestSchema,
     accepted: Object.keys(refreshRequest.shape),
   },
-  { method: 'POST', path: '/api/v1/tasks', schema: taskCreationSchema, accepted: TASK_FIELDS },
+  { method: 'POST', path: '/api/v1/tasks', schema: taskCreationSchema, accepted: [...TASK_FIELDS, 'done'] },
   {
     method: 'PATCH',
     path: '/api/v1/tasks/{id}',
     schema: taskAmendmentSchema,
-    accepted: TASK_AMENDMENT_FIELDS,
+    accepted: [...TASK_AMENDMENT_FIELDS, 'done'],
+  },
+  {
+    method: 'PUT',
+    path: '/api/v1/tasks/{id}',
+    schema: taskAmendmentSchema,
+    accepted: [...TASK_AMENDMENT_FIELDS, 'done'],
   },
   {
     method: 'POST',

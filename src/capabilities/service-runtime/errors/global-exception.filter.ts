@@ -40,6 +40,39 @@ function frameworkStatus(exception: unknown): number | undefined {
   return undefined;
 }
 
+interface DriverError {
+  readonly code?: unknown;
+  readonly constraint?: unknown;
+}
+
+function driverError(exception: unknown): DriverError | undefined {
+  if (typeof exception !== 'object' || exception === null) {
+    return undefined;
+  }
+
+  const candidate = (exception as { driverError?: unknown }).driverError;
+
+  return typeof candidate === 'object' && candidate !== null ? candidate : undefined;
+}
+
+function fromDatabase(exception: unknown): MappedFailure | null {
+  const driver = driverError(exception);
+
+  if (driver?.code !== '23505') {
+    return null;
+  }
+
+  if (driver.constraint === 'job_schedules_owner_name_unique') {
+    return fromCode('schedule_already_exists');
+  }
+
+  if (driver.constraint === 'users_email_lower_key') {
+    return fromCode('email_already_registered');
+  }
+
+  return null;
+}
+
 function fromCode(code: ErrorCode, details: readonly ErrorDetail[] | null = null): MappedFailure {
   return { code, message: ERROR_CATALOGUE[code].message, details, retryAfterSeconds: undefined };
 }
@@ -61,6 +94,12 @@ export function mapException(exception: unknown, request: RequestLike, catalog: 
       details: exception.issues.flatMap((issue) => toDetails(issue, 'body')),
       retryAfterSeconds: undefined,
     };
+  }
+
+  const database = fromDatabase(exception);
+
+  if (database !== null) {
+    return database;
   }
 
   const status = frameworkStatus(exception);

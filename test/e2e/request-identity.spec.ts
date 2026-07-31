@@ -46,7 +46,7 @@ describe('the request identity over HTTP', () => {
     const records = await waitForRequestRecords(service, envelope.requestId, 1);
 
     expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({ method: 'GET', route: '/api/v1/does-not-exist', statusCode: 404 });
+    expect(records[0]).toMatchObject({ method: 'GET', route: 'unmatched', statusCode: 404 });
   });
 
   it('returns a caller-supplied identifier unchanged', async () => {

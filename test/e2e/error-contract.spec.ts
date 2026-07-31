@@ -8,6 +8,7 @@ import { GlobalExceptionFilter } from '../../src/capabilities/service-runtime/er
 import { RouteCatalog } from '../../src/capabilities/service-runtime/route-catalog';
 import {
   AiDisabledError,
+  AiInvalidInputError,
   AiInvalidOutputError,
   AiProviderTimeoutError,
   AiProviderUnavailableError,
@@ -26,6 +27,7 @@ import {
   ReportNotFoundError,
   ReportNotReadyError,
   ReportFileMissingError,
+  ScheduleAlreadyExistsError,
   ScheduleNotFoundError,
   MailDisabledError,
   JobNotFoundError,
@@ -52,6 +54,8 @@ const failures: Record<ErrorCode, () => Error> = {
   email_already_registered: () => new EmailAlreadyRegisteredError(),
   payload_too_large: () => new PayloadTooLargeError(),
   ai_invalid_output: () => new AiInvalidOutputError(),
+  ai_invalid_input: () => new AiInvalidInputError(),
+  schedule_already_exists: () => new ScheduleAlreadyExistsError(),
   ai_request_too_large: () => new AiRequestTooLargeError(),
   rate_limited: () => new RateLimitedError(30),
   internal_error: () => new InternalError(),

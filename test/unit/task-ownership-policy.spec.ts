@@ -17,6 +17,8 @@ import { DeleteTaskCommand } from '../../src/capabilities/task-management/comman
 import { DeleteTaskHandler } from '../../src/capabilities/task-management/commands/delete-task.handler';
 import { DecideTaskCommand } from '../../src/capabilities/task-management/commands/decide-task.command';
 import { DecideTaskHandler } from '../../src/capabilities/task-management/commands/decide-task.handler';
+import { ReplaceTaskCommand } from '../../src/capabilities/task-management/commands/replace-task.command';
+import { ReplaceTaskHandler } from '../../src/capabilities/task-management/commands/replace-task.handler';
 import { UpdateTaskCommand } from '../../src/capabilities/task-management/commands/update-task.command';
 import { UpdateTaskHandler } from '../../src/capabilities/task-management/commands/update-task.handler';
 import type { ClassificationApplication } from '../../src/capabilities/task-management/persistence/classification-application';
@@ -118,6 +120,18 @@ function refusalFor(
     'PATCH /api/v1/tasks/{id}': () =>
       new UpdateTaskHandler(repository).execute(
         new UpdateTaskCommand(OWNER, taskId, [{ field: 'status', value: 'done' }]),
+      ),
+    'PUT /api/v1/tasks/{id}': () =>
+      new ReplaceTaskHandler(repository).execute(
+        new ReplaceTaskCommand(OWNER, taskId, {
+          title: 'A replacement',
+          description: '',
+          status: 'open',
+          priority: null,
+          category: null,
+          dueAt: null,
+          archived: false,
+        }),
       ),
     'DELETE /api/v1/tasks/{id}': () => new DeleteTaskHandler(repository).execute(new DeleteTaskCommand(OWNER, taskId)),
     'POST /api/v1/tasks/{id}/classify': () =>
