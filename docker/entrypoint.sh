@@ -34,8 +34,8 @@ DB_PASSWORD="${DATABASE_PASSWORD:-}"
 GRACE_SECONDS="${SHUTDOWN_GRACE_SECONDS:-10}"
                                                                             
                                                                           
-                                                     
-REPORT_STORAGE_PATH="${REPORT_STORAGE_PATH:-$PGDATA/strata-reports}"
+                                                                    
+REPORT_STORAGE_PATH="$PGDATA/strata-reports"
                                                                            
                                                                   
 KILL_AFTER_SECONDS=$((GRACE_SECONDS * 2))
@@ -191,12 +191,18 @@ else
   log "stage 6/7: the demonstration set was not written; the service starts without it"
 fi
 
-                                                                             
-log "stage 7/7: starting the API on port ${APP_PORT:-3000}"
-                                                                            
-                                                                    
-setsid npm run start:prod &
-API_PID=$!
+                                                                              
+                                                                              
+                                                                       
+                                                                          
+                         
+if [ "$#" -eq 0 ]; then
+  set -- npm run start:prod
+fi
+
+log "stage 7/7: running $*"
+setsid "$@" &
+API_PID=$!;
 
 set +e
 wait "$API_PID"

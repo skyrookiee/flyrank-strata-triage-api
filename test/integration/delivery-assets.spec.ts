@@ -171,14 +171,25 @@ describe('the entrypoint script', () => {
   });
 
   it('keeps the report files on the data directory', () => {
-    expect(entrypoint).toMatch(/REPORT_STORAGE_PATH="\$\{REPORT_STORAGE_PATH:-\$PGDATA\/strata-reports\}"/);
+    expect(entrypoint).toContain('REPORT_STORAGE_PATH="$PGDATA/strata-reports"');
     expect(entrypoint).toContain('export REPORT_STORAGE_PATH="$REPORT_STORAGE_PATH"');
   });
 });
 
 describe('the image definition', () => {
-  it('is built in two stages', () => {
-    expect(dockerfile.match(/^FROM /gm)).toHaveLength(2);
+  it('builds the runtime from a builder stage and a runtime stage', () => {
+    const stages = dockerfile
+      .split(/^FROM /m)
+      .slice(1)
+      .map((stage) => stage.split('\n')[0]?.trim());
+
+    expect(stages[0]).toContain('AS builder');
+    expect(stages[1]).toContain('AS runtime');
+  });
+
+  it('carries a test stage that is never the target of the deployment', () => {
+    expect(dockerfile).toContain('AS test');
+    expect(dockerfile.indexOf('AS test')).toBeGreaterThan(dockerfile.indexOf('AS runtime'));
   });
 
   it('installs the development dependencies in the builder stage only', () => {
@@ -209,7 +220,7 @@ describe('the image definition', () => {
 
 describe('the build context exclusions', () => {
   it('leave out everything the runtime image does not need', () => {
-    for (const excluded of ['node_modules', 'dist', 'coverage', '.git', 'test', 'tmp', '.env']) {
+    for (const excluded of ['node_modules', 'dist', 'coverage', '.git', 'tmp', '.env']) {
       expect(dockerignore.split(/\r?\n/)).toContain(excluded);
     }
   });

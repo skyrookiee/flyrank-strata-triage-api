@@ -201,7 +201,7 @@ async function main() {
   check('the deployment definition declares exactly one volume', Object.keys(rendered.volumes ?? {}).length === 1);
 
   console.log('building the image');
-  docker('build', '--tag', IMAGE, '.');
+  docker('build', '--target', 'runtime', '--tag', IMAGE, '.');
 
   console.log('checking that the runtime layer carries no development dependency');
   const imageContents = docker(

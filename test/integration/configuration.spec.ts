@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { AppModule } from '../../src/app.module';
@@ -154,15 +154,14 @@ describe('the validation of the capability budgets', () => {
 
 describe('the budgets the capability spends', () => {
   it('reads them from the configuration in no other component', () => {
-    const readers = sourceFiles(join(workspaceRoot, 'src')).filter(
-      (file) => !file.includes(`${workspaceRoot}\\src\\capabilities\\service-runtime\\configuration`),
-    );
+    const configuration = join(workspaceRoot, 'src', 'capabilities', 'service-runtime', 'configuration');
+    const readers = sourceFiles(join(workspaceRoot, 'src')).filter((file) => !file.startsWith(configuration));
 
     for (const file of readers) {
       expect({
-        file: file.replace(`${workspaceRoot}\\`, ''),
+        file: relative(workspaceRoot, file),
         reads: readFileSync(file, 'utf8').includes('aiCapability'),
-      }).toEqual({ file: file.replace(`${workspaceRoot}\\`, ''), reads: false });
+      }).toEqual({ file: relative(workspaceRoot, file), reads: false });
     }
   });
 
@@ -173,7 +172,7 @@ describe('the budgets the capability spends', () => {
     for (const file of sourceFiles(join(workspaceRoot, 'src', 'capabilities', 'ai-triage'))) {
       for (const literal of literalsIn(readFileSync(file, 'utf8'))) {
         if (defaults.includes(literal)) {
-          offenders.push(`${file.replace(`${workspaceRoot}\\`, '')} carries ${literal}`);
+          offenders.push(`${relative(workspaceRoot, file)} carries ${literal}`);
         }
       }
     }
@@ -188,8 +187,8 @@ describe('the single read of the environment', () => {
       readFileSync(file, 'utf8').includes('process.env'),
     );
 
-    expect(readers.map((file) => file.replace(`${workspaceRoot}\\`, ''))).toEqual([
-      'src\\capabilities\\service-runtime\\configuration\\configuration.ts',
+    expect(readers.map((file) => relative(workspaceRoot, file))).toEqual([
+      join('src', 'capabilities', 'service-runtime', 'configuration', 'configuration.ts'),
     ]);
   });
 

@@ -12,10 +12,8 @@ node_modules
 dist
 coverage
 .git
-.gitignore
 docs
 openspec
-test
 tmp
 logs
 *.log
