@@ -67,6 +67,19 @@ describe('the evaluation harness', () => {
     }
   });
 
+  it('writes a stub report that says what it measured and what it did not', async () => {
+    const result = await runHarness({ live: false, stub: true, reportDirectory });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.reportPath).toContain('-stub-');
+
+    const written = JSON.parse(readFileSync(result.reportPath as string, 'utf8')) as EvaluationReport;
+
+    expect(written.model).toBe('the local provider');
+    expect(written.groups.overall.count).toBeGreaterThan(0);
+    expect(result.lines.join('\n')).toContain('says nothing about the model');
+  });
+
   it('records every fixture, scores the run and writes the report', async () => {
     const fixtures = loadFixtureSet(fixturePath);
 

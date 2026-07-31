@@ -110,21 +110,29 @@ async function runAgainstTheLocalProvider(options: HarnessOptions): Promise<Harn
   const asset = loadPromptAsset();
   const settings = stubSettings();
   const { outcomes } = await measure(asset, settings, fixtures, new StubProvider());
+  const moment = new Date();
 
   const report = scoreRun(fixtures, outcomes, {
     model: settings.model ?? '',
     promptVersion: asset.version,
-    recordedAt: new Date().toISOString(),
+    recordedAt: moment.toISOString(),
   });
+
+  const reportDirectory = options.reportDirectory ?? defaultReportDirectory();
+  mkdirSync(reportDirectory, { recursive: true });
+
+  const reportPath = join(reportDirectory, `${report.promptVersion}-stub-${fileTimestamp(moment)}.json`);
+  writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 
   const lines = [
     'the measurement was made against the local provider: no provider call was spent',
     `the cases: ${report.groups.overall?.count ?? 0}`,
     `the prompt: ${report.promptVersion}`,
+    `report: ${reportPath}`,
     'the score of this measurement says nothing about the model; the measurement that does is the one made with --live',
   ];
 
-  return { exitCode: 0, lines, report, reportPath: null, movement: null, variantReportPath: null };
+  return { exitCode: 0, lines, report, reportPath, movement: null, variantReportPath: null };
 }
 
    
