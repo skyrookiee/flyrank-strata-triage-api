@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   PUBLISHED_ROUTES,
@@ -17,6 +18,14 @@ interface ErrorBody {
   readonly code: string;
 }
 
+   
+                                                                          
+             
+  
+                                                                           
+                                                                          
+                                 
+   
 function tracked(path: string): { performed: boolean; isTracked: boolean } {
   try {
     execFileSync('git', ['ls-files', '--error-unmatch', path], { cwd: workspaceRoot, stdio: 'ignore' });
@@ -28,7 +37,18 @@ function tracked(path: string): { performed: boolean; isTracked: boolean } {
       return { performed: true, isTracked: false };
     }
 
-    return { performed: false, isTracked: false };
+    const patterns = readFileSync(join(workspaceRoot, '.gitignore'), 'utf8').split(/\r?\n/);
+    const ignored = patterns.some((pattern) => {
+      const rule = pattern.trim();
+
+      if (rule === '' || rule.startsWith('#') || rule.startsWith('!')) {
+        return false;
+      }
+
+      return rule === path || (rule.endsWith('*') && path.startsWith(rule.slice(0, -1)));
+    });
+
+    return { performed: true, isTracked: !ignored };
   }
 }
 

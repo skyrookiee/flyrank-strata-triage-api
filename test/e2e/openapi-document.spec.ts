@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
 import { PUBLISHED_ROUTES } from '../support/route-inventory';
@@ -7,13 +8,43 @@ import { DOCUMENT_URL } from '../../src/capabilities/service-runtime/openapi/ope
 
 const workspaceRoot = join(__dirname, '..', '..');
 
-function handWrittenContracts(): string[] {
-  const output = execFileSync('git', ['ls-files'], { cwd: workspaceRoot, encoding: 'utf8' });
+function filesUnder(directory: string, prefix = ''): string[] {
+  const found: string[] = [];
 
-  return output
-    .split('\n')
-    .filter((path) => /(openapi|swagger)/i.test(path))
-    .filter((path) => /\.(json|ya?ml)$/.test(path));
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') {
+        continue;
+      }
+
+      found.push(...filesUnder(join(directory, entry.name), path));
+      continue;
+    }
+
+    found.push(path);
+  }
+
+  return found;
+}
+
+   
+                                                  
+  
+                                                                             
+                                                                    
+   
+function handWrittenContracts(): string[] {
+  let paths: string[];
+
+  try {
+    paths = execFileSync('git', ['ls-files'], { cwd: workspaceRoot, encoding: 'utf8' }).split('\n');
+  } catch {
+    paths = filesUnder(workspaceRoot);
+  }
+
+  return paths.filter((path) => /(openapi|swagger)/i.test(path)).filter((path) => /\.(json|ya?ml)$/.test(path));
 }
 
 interface Operation {
