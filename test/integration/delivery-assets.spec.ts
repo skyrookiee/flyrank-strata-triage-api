@@ -43,15 +43,14 @@ function runtimeStage(): string {
 }
 
 describe('the deployment definition', () => {
-  it('declares the service, and holds the rest behind a profile', () => {
-    const services = namesUnder('services', compose);
+  it('declares exactly one service, so the whole system is one container', () => {
+    expect(namesUnder('services', compose)).toEqual(['app']);
+  });
 
-    expect(services).toContain('app');
-
-    for (const service of services.filter((name) => name !== 'app')) {
-      expect(compose).toContain(`  ${service}:`);
-      expect(compose).toMatch(new RegExp(`\\n  ${service}:[\\s\\S]*?\\n    profiles:\\n      - \\w+`));
-    }
+  it('reads its configuration from the .env file of the project', () => {
+    expect(compose).toContain('env_file:');
+    expect(compose).toContain('- path: .env');
+    expect(compose).toContain('required: false');
   });
 
   it('declares exactly one named volume', () => {

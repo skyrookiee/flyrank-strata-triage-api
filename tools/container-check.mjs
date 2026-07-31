@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -84,21 +86,32 @@ async function waitForExit(timeoutMs = 60_000) {
   return false;
 }
 
-function containerEnvironment() {
-  return [
-    '-e',
-    'NODE_ENV=development',
-    '-e',
-    'LOG_LEVEL=info',
-    '-e',
-    `APP_PORT=${CONTAINER_PORT}`,
-    '-e',
-    `DATABASE_PASSWORD=${PASSWORD}`,
-    '-e',
-    `JWT_SECRET=${SECRET}`,
-    '-e',
-    'AI_ENABLED=false',
-  ];
+   
+                                                                          
+  
+                                                                        
+                                                                          
+                                      
+   
+function writeEnvironmentFile() {
+  const path = join(workspaceRoot, 'tmp', 'container-check.env');
+
+  mkdirSync(dirname(path), { recursive: true });
+
+  writeFileSync(
+    path,
+    [
+      'NODE_ENV=development',
+      'LOG_LEVEL=info',
+      `APP_PORT=${CONTAINER_PORT}`,
+      `DATABASE_PASSWORD=${PASSWORD}`,
+      `JWT_SECRET=${SECRET}`,
+      'AI_ENABLED=false',
+    ].join('\n') + '\n',
+    'utf8',
+  );
+
+  return path;
 }
 
 function startContainer(hostPort) {
@@ -111,7 +124,8 @@ function startContainer(hostPort) {
     `127.0.0.1:${hostPort}:${CONTAINER_PORT}`,
     '--volume',
     `${VOLUME}:/var/lib/postgresql/data`,
-    ...containerEnvironment(),
+    '--env-file',
+    writeEnvironmentFile(),
     IMAGE,
   );
 }
