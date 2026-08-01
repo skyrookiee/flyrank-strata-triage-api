@@ -18,6 +18,7 @@ const required = [
   'docs/compliance.md',
   'docs/runbook.md',
   'docs/evidence/README.md',
+  'docs/evidence/release.md',
   'docs/evidence/flow-editor.jpg',
   'docs/evidence/ops-page.jpg',
   'docs/evidence/report-usage.pdf',
