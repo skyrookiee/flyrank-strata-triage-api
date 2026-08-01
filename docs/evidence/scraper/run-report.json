@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-11-10T21:37:56.412Z",
+  "duration_ms": 39,
+  "catalogue_pages": 3,
+  "discovered": 60,
+  "unique_urls": 60,
+  "detail_pages": 60,
+  "cache_hits": 63,
+  "fetched": 60,
+  "valid": 60,
+  "invalid": 0,
+  "failed_pages": 0,
+  "errors": []
+}

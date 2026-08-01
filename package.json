@@ -13,6 +13,7 @@
     "prove:work": "npm run build && node tools/prove-work.mjs",
     "scrape": "npm run build && node dist/scraper/main.js",
     "scrape:live": "npm run build && node dist/scraper/main.js --live",
+    "docs:check": "node tools/docs-check.mjs",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --check .",
