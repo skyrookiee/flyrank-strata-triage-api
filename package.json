@@ -29,6 +29,7 @@
     "start:worker": "node --env-file-if-exists=.env dist/worker.js",
     "seed": "node --env-file-if-exists=.env dist/seed/main.js",
     "seed:if-absent": "node --env-file-if-exists=.env dist/seed/if-absent.js",
+    "seed:report": "node --env-file-if-exists=.env dist/seed/report.js",
     "eval": "tsc -p tsconfig.evaluation.json && node --env-file-if-exists=.env dist-evaluation/test/evaluation/main.js",
     "rematch": "npm run build && tsc -p tsconfig.rematch.json && node --env-file-if-exists=.env dist-rematch/test/rematch/main.js",
     "measure:performance": "tsc -p tsconfig.measurement.json && node --env-file-if-exists=.env dist-measurement/test/measurement/main.js",
