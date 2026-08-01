@@ -5,6 +5,7 @@ import {
   CONNECTION_POOL_SIZE,
   CONNECTION_TIMEOUT_MILLISECONDS,
   IDLE_TIMEOUT_MILLISECONDS,
+  STATEMENT_TIMEOUT_MILLISECONDS,
 } from '../../src/capabilities/service-runtime/connection/data-source';
 
 const configuration = parseConfiguration({
@@ -47,6 +48,8 @@ describe('the data source the application builds', () => {
     expect(extra['max']).toBe(10);
     expect(extra['connectionTimeoutMillis']).toBe(5_000);
     expect(extra['idleTimeoutMillis']).toBe(30_000);
+    expect(extra['statement_timeout']).toBe(30_000);
+    expect(extra['query_timeout']).toBe(30_000);
     expect(extra['application_name']).toBe('strata');
   });
 
@@ -64,6 +67,7 @@ describe('the data source the application builds', () => {
     expect(CONNECTION_POOL_SIZE).toBe(10);
     expect(CONNECTION_TIMEOUT_MILLISECONDS).toBe(5_000);
     expect(IDLE_TIMEOUT_MILLISECONDS).toBe(30_000);
+    expect(STATEMENT_TIMEOUT_MILLISECONDS).toBe(30_000);
     expect(APPLICATION_NAME).toBe('strata');
   });
 });

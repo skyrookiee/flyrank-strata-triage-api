@@ -3,6 +3,7 @@ import { Logger } from 'nestjs-pino';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
+import type { Server } from 'node:http';
 import { AppModule } from './app.module';
 import { API_PREFIX } from './capabilities/service-runtime/service-identity';
 import {
@@ -57,6 +58,7 @@ export async function bootstrap(): Promise<void> {
 
   await app.init();
   await app.listen(configuration.process.port);
+  configureServerTimeouts(app);
 
   registerGracefulShutdown(app, configuration);
 }
@@ -107,6 +109,21 @@ function installOperationalAliases(app: INestApplication): void {
 
     next();
   });
+}
+
+   
+                                                  
+  
+                                                                            
+                                                                          
+                                                                  
+   
+function configureServerTimeouts(app: INestApplication): void {
+  const server = app.getHttpServer() as Server;
+
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 25_000;
+  server.keepAliveTimeout = 5_000;
 }
 
    

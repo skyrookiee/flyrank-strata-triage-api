@@ -89,6 +89,7 @@ describe('the hardening headers', () => {
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
       'Cross-Origin-Resource-Policy': 'same-origin',
+      'Content-Security-Policy': expect.stringContaining("default-src 'self'"),
     });
     expect(next).toHaveBeenCalled();
   });

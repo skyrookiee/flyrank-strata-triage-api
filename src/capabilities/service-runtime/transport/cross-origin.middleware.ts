@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { CONFIGURATION } from '../configuration/configuration.module';
 import type { ServiceConfiguration } from '../configuration/configuration';
 
-const ALLOWED_METHODS = 'GET, POST, PATCH, DELETE, OPTIONS';
+const ALLOWED_METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 
 const ALLOWED_HEADERS = 'Authorization, Content-Type';
 

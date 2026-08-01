@@ -85,6 +85,12 @@ services:
       - strata-data:/var/lib/postgresql/data
     restart: unless-stopped
     stop_grace_period: 30s
+    # A long-running local deployment must not fill the disk with JSON logs.
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
     healthcheck:
       test:
         - CMD
