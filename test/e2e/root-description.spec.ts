@@ -19,7 +19,7 @@ describe('the service over HTTP', () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       name: 'Strata API',
-      version: '1.1.0',
+      version: '1.1.1',
       documentation: 'docs/openapi.json',
       routeGroups: {
         public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready', 'GET /api/v1/ops'],
@@ -29,6 +29,7 @@ describe('the service over HTTP', () => {
           'GET /api/v1/auth/me',
           'POST /api/v1/auth/refresh',
           'POST /api/v1/auth/logout',
+          'POST /api/v1/auth/logout-all',
           'GET /api/v1/public/info',
           'GET /api/v1/protected/profile',
         ],

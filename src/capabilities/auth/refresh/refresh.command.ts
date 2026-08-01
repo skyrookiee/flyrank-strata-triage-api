@@ -1,7 +1,7 @@
 import { Command } from '@nestjs/cqrs';
-import type { IssuedToken } from '../tokens/token.service';
+import type { IssuedSession } from '../session';
 
-export class RefreshCommand extends Command<IssuedToken> {
+export class RefreshCommand extends Command<IssuedSession> {
   constructor(public readonly refreshToken: string) {
     super();
   }

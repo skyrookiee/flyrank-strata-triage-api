@@ -8,7 +8,7 @@ describe('root description', () => {
 
     expect(controller.describe()).toEqual({
       name: 'Strata API',
-      version: '1.1.0',
+      version: '1.1.1',
       documentation: 'docs/openapi.json',
       routeGroups: {
         public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready', 'GET /api/v1/ops'],
@@ -18,6 +18,7 @@ describe('root description', () => {
           'GET /api/v1/auth/me',
           'POST /api/v1/auth/refresh',
           'POST /api/v1/auth/logout',
+          'POST /api/v1/auth/logout-all',
           'GET /api/v1/public/info',
           'GET /api/v1/protected/profile',
         ],

@@ -8,9 +8,9 @@ import { RouteCatalog } from '../service-runtime/route-catalog';
 import { CREDENTIAL_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
 import { RefreshCommand } from './refresh/refresh.command';
 import { refreshRequest } from './refresh/refresh-request';
-import { refreshRequestSchema, tokenSchema } from './openapi/auth-schemas';
+import { refreshRequestSchema, sessionSchema } from './openapi/auth-schemas';
 import type { RefreshRequest } from './refresh/refresh-request';
-import type { IssuedToken } from './tokens/token.service';
+import type { IssuedSession } from './session';
 
 @Controller('auth')
 export class RefreshController implements OnModuleInit {
@@ -24,14 +24,17 @@ export class RefreshController implements OnModuleInit {
   }
 
   @PublicRoute()
-  @ApiOperation({ summary: 'Exchange a refresh token for a fresh access token.' })
+  @ApiOperation({ summary: 'Exchange a refresh token for a fresh access token and its replacement.' })
   @ApiBody({ schema: refreshRequestSchema })
   @ApiResponses(
-    responses({ status: 200, description: 'The fresh access token.', schema: tokenSchema }, CREDENTIAL_ERROR_CODES),
+    responses(
+      { status: 200, description: 'The fresh access token and its rotated refresh token.', schema: sessionSchema },
+      CREDENTIAL_ERROR_CODES,
+    ),
   )
   @Post('refresh')
   @HttpCode(200)
-  async refresh(@Body(bodyValidation(refreshRequest)) body: RefreshRequest): Promise<IssuedToken> {
+  async refresh(@Body(bodyValidation(refreshRequest)) body: RefreshRequest): Promise<IssuedSession> {
     return this.commandBus.execute(new RefreshCommand(body.refreshToken));
   }
 }

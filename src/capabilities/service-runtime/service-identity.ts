@@ -20,6 +20,7 @@ export const ROUTE_GROUPS: Record<string, readonly string[]> = {
     `GET /${API_PREFIX}/auth/me`,
     `POST /${API_PREFIX}/auth/refresh`,
     `POST /${API_PREFIX}/auth/logout`,
+    `POST /${API_PREFIX}/auth/logout-all`,
     `GET /${API_PREFIX}/public/info`,
     `GET /${API_PREFIX}/protected/profile`,
   ],

@@ -17,6 +17,7 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'POST', path: '/api/v1/auth/login', public: true },
   { method: 'POST', path: '/api/v1/auth/refresh', public: true },
   { method: 'POST', path: '/api/v1/auth/logout', public: true },
+  { method: 'POST', path: '/api/v1/auth/logout-all', public: false },
   { method: 'GET', path: '/api/v1/auth/me', public: false },
   { method: 'GET', path: '/api/v1/public/info', public: true },
   { method: 'GET', path: '/api/v1/protected/profile', public: false },

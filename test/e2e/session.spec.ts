@@ -1,10 +1,13 @@
 import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { hashRefreshToken, newRefreshToken } from '../../src/capabilities/auth/tokens/refresh-token';
 import { ACCOUNT_PASSWORD } from '../support/account';
 import { registerIdentityApplication } from '../support/identity-application';
 
 const LOGIN = '/api/v1/auth/login';
 const REFRESH = '/api/v1/auth/refresh';
 const LOGOUT = '/api/v1/auth/logout';
+const LOGOUT_ALL = '/api/v1/auth/logout-all';
 const ME = '/api/v1/auth/me';
 
 interface SessionBody {
@@ -45,7 +48,7 @@ describe('the session over HTTP', () => {
     expect(session.refreshTokenExpiresIn).toBeGreaterThan(session.expiresIn);
   });
 
-  it('exchanges the refresh token for an access token that works', async () => {
+  it('exchanges the refresh token for a fresh access token and its replacement', async () => {
     const session = await logIn('session-2@example.com');
 
     const refreshed = await request(application().server).post(REFRESH).send({ refreshToken: session.refreshToken });
@@ -53,16 +56,51 @@ describe('the session over HTTP', () => {
     expect(refreshed.status).toBe(200);
     const renewed = refreshed.body as SessionBody;
     expect(renewed.accessToken).toEqual(expect.any(String));
-    expect(renewed.refreshToken).toBeUndefined();
+    expect(renewed.refreshToken).toEqual(expect.any(String));
+    expect(renewed.refreshToken).not.toBe(session.refreshToken);
+    expect(renewed.refreshTokenExpiresIn).toBeGreaterThan(renewed.expiresIn);
 
     const current = await request(application().server).get(ME).set('Authorization', `Bearer ${renewed.accessToken}`);
     expect(current.status).toBe(200);
+  });
+
+  it('revokes the whole family when a spent refresh token is presented again', async () => {
+    const session = await logIn('session-reuse@example.com');
+    const first = await request(application().server).post(REFRESH).send({ refreshToken: session.refreshToken });
+    const renewed = first.body as SessionBody;
+
+    const reused = await request(application().server).post(REFRESH).send({ refreshToken: session.refreshToken });
+
+    expect(reused.status).toBe(401);
+    expect((reused.body as ErrorBody).code).toBe('invalid_credentials');
+
+    const next = await request(application().server).post(REFRESH).send({ refreshToken: renewed.refreshToken });
+
+    expect(next.status).toBe(401);
   });
 
   it('refuses a refresh token that was never issued', async () => {
     const response = await request(application().server)
       .post(REFRESH)
       .send({ refreshToken: 'a-refresh-token-that-was-never-issued' });
+
+    expect(response.status).toBe(401);
+    expect((response.body as ErrorBody).code).toBe('invalid_credentials');
+  });
+
+  it('refuses a refresh token whose moment has passed', async () => {
+    const session = await logIn('session-expired@example.com');
+    const current = await request(application().server).get(ME).set('Authorization', `Bearer ${session.accessToken}`);
+    const account = current.body as { id: string };
+    const expired = newRefreshToken();
+    const dataSource = application().app.get(DataSource);
+
+    await dataSource.query(
+      "INSERT INTO refresh_tokens (owner_id, token_hash, expires_at, family_id) VALUES ($1, $2, now() - interval '1 minute', gen_random_uuid())",
+      [account.id, hashRefreshToken(expired)],
+    );
+
+    const response = await request(application().server).post(REFRESH).send({ refreshToken: expired });
 
     expect(response.status).toBe(401);
     expect((response.body as ErrorBody).code).toBe('invalid_credentials');
@@ -125,5 +163,30 @@ describe('the session over HTTP', () => {
     const current = await request(application().server).get(ME).set('Authorization', `Bearer ${session.accessToken}`);
 
     expect(current.status).toBe(200);
+  });
+
+  it('ends every session of the account with the access token', async () => {
+    const email = 'session-all@example.com';
+    const first = await logIn(email);
+    const secondLogin = await request(application().server).post(LOGIN).send({ email, password: ACCOUNT_PASSWORD });
+    const second = secondLogin.body as SessionBody;
+
+    const ended = await request(application().server)
+      .post(LOGOUT_ALL)
+      .set('Authorization', `Bearer ${first.accessToken}`);
+
+    expect(ended.status).toBe(204);
+
+    for (const session of [first, second]) {
+      const refreshed = await request(application().server).post(REFRESH).send({ refreshToken: session.refreshToken });
+
+      expect(refreshed.status).toBe(401);
+    }
+  });
+
+  it('refuses logout-all without a credential', async () => {
+    const response = await request(application().server).post(LOGOUT_ALL);
+
+    expect(response.status).toBe(401);
   });
 });

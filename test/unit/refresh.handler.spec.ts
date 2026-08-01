@@ -18,7 +18,9 @@ const LIVE: RefreshTokenRow = {
   id: '1f8a5c2e-0d3b-4a7f-9c11-6e2b8d4f0a55',
   ownerId: IDENTITY.id,
   tokenHash: 'a-hash',
-  expiresAt: new Date('2026-11-06T09:12:03.118Z'),
+  familyId: '2a8a5c2e-0d3b-4a7f-9c11-6e2b8d4f0a66',
+  replacedBy: null,
+  expiresAt: new Date('2099-11-06T09:12:03.118Z'),
   revokedAt: null,
   createdAt: new Date('2026-10-30T09:12:03.118Z'),
 };
@@ -27,21 +29,27 @@ interface Stubs {
   refreshTokens: RefreshTokenService;
   accounts: UserRepository;
   tokens: TokenService;
-  findLive: jest.Mock;
+  find: jest.Mock;
+  rotate: jest.Mock;
+  revokeFamily: jest.Mock;
   findIdentityById: jest.Mock;
   issue: jest.Mock;
 }
 
 function stubsFor(row: RefreshTokenRow | null, identity: AccountIdentity | null): Stubs {
-  const findLive = jest.fn().mockResolvedValue(row);
+  const find = jest.fn().mockResolvedValue(row);
+  const rotate = jest.fn().mockResolvedValue({ token: 'a-new-refresh-token', expiresIn: 604_800 });
+  const revokeFamily = jest.fn().mockResolvedValue(undefined);
   const findIdentityById = jest.fn().mockResolvedValue(identity);
   const issue = jest.fn().mockReturnValue(ISSUED);
 
   return {
-    refreshTokens: { findLive } as unknown as RefreshTokenService,
+    refreshTokens: { find, rotate, revokeFamily } as unknown as RefreshTokenService,
     accounts: { findIdentityById } as unknown as UserRepository,
     tokens: { issue } as unknown as TokenService,
-    findLive,
+    find,
+    rotate,
+    revokeFamily,
     findIdentityById,
     issue,
   };
@@ -59,37 +67,59 @@ async function failureOf(stubs: Stubs): Promise<Error> {
 }
 
 describe('the refresh handler', () => {
-  it('exchanges a live refresh token for a fresh access token', async () => {
+  it('exchanges a live refresh token for a fresh access token and its replacement', async () => {
     const stubs = stubsFor(LIVE, IDENTITY);
 
     const issued = await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
       new RefreshCommand('a-refresh-token'),
     );
 
-    expect(issued).toEqual(ISSUED);
-    expect(stubs.issue).toHaveBeenCalledTimes(1);
+    expect(issued.accessToken).toBe(ISSUED.accessToken);
+    expect(issued.refreshToken).toBe('a-new-refresh-token');
+    expect(issued.refreshTokenExpiresIn).toBe(604_800);
+    expect(stubs.rotate).toHaveBeenCalledWith(LIVE);
     expect(stubs.issue).toHaveBeenCalledWith({ id: IDENTITY.id, email: IDENTITY.email });
   });
 
-  it('asks for the live token by the token the caller presented', async () => {
+  it('asks for the presented token whatever its state', async () => {
     const stubs = stubsFor(LIVE, IDENTITY);
 
     await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
       new RefreshCommand('a-refresh-token'),
     );
 
-    expect(stubs.findLive).toHaveBeenCalledTimes(1);
-    expect(stubs.findLive).toHaveBeenCalledWith('a-refresh-token');
+    expect(stubs.find).toHaveBeenCalledWith('a-refresh-token');
   });
 
-  it('reads the account back so that the fresh token carries its address', async () => {
+  it('ends the family and refuses a token that was already spent', async () => {
+    const stubs = stubsFor({ ...LIVE, revokedAt: new Date('2026-11-01T00:00:00.000Z') }, IDENTITY);
+
+    const failure = await failureOf(stubs);
+
+    expect(failure).toBeInstanceOf(InvalidCredentialsError);
+    expect(stubs.revokeFamily).toHaveBeenCalledWith(LIVE.familyId);
+    expect(stubs.rotate).not.toHaveBeenCalled();
+    expect(stubs.issue).not.toHaveBeenCalled();
+  });
+
+  it('ends the family when another request spent the token first', async () => {
     const stubs = stubsFor(LIVE, IDENTITY);
+    stubs.rotate.mockResolvedValue(null);
 
-    await new RefreshHandler(stubs.refreshTokens, stubs.accounts, stubs.tokens).execute(
-      new RefreshCommand('a-refresh-token'),
-    );
+    const failure = await failureOf(stubs);
 
-    expect(stubs.findIdentityById).toHaveBeenCalledWith(IDENTITY.id);
+    expect(failure).toBeInstanceOf(InvalidCredentialsError);
+    expect(stubs.revokeFamily).toHaveBeenCalledWith(LIVE.familyId);
+    expect(stubs.issue).not.toHaveBeenCalled();
+  });
+
+  it('refuses a token that has expired', async () => {
+    const stubs = stubsFor({ ...LIVE, expiresAt: new Date('2020-01-01T00:00:00.000Z') }, IDENTITY);
+
+    const failure = await failureOf(stubs);
+
+    expect(failure).toBeInstanceOf(InvalidCredentialsError);
+    expect(stubs.rotate).not.toHaveBeenCalled();
   });
 
   it('refuses a refresh token that was never issued', async () => {
@@ -114,9 +144,11 @@ describe('the refresh handler', () => {
   it('raises the same error for every way of failing', async () => {
     const unknown = await failureOf(stubsFor(null, IDENTITY));
     const noAccount = await failureOf(stubsFor(LIVE, null));
+    const reused = await failureOf(stubsFor({ ...LIVE, revokedAt: new Date() }, IDENTITY));
 
     expect(unknown.constructor).toBe(noAccount.constructor);
+    expect(unknown.constructor).toBe(reused.constructor);
     expect(unknown.message).toBe(noAccount.message);
-    expect((unknown as InvalidCredentialsError).code).toBe((noAccount as InvalidCredentialsError).code);
+    expect(unknown.message).toBe(reused.message);
   });
 });

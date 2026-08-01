@@ -18,6 +18,7 @@ import { AttemptLimiter } from './limits/attempt-limiter';
 import { LoginHandler } from './login/login.handler';
 import { LoginController } from './login.controller';
 import { LogoutController } from './logout.controller';
+import { LogoutAllHandler } from './logout/logout-all.handler';
 import { LogoutHandler } from './logout/logout.handler';
 import { PasswordService } from './password/password.service';
 import { RefreshHandler } from './refresh/refresh.handler';
@@ -59,6 +60,7 @@ registerManagedEntity(Account);
     RefreshTokenService,
     RefreshHandler,
     LogoutHandler,
+    LogoutAllHandler,
     { provide: APP_GUARD, useClass: AuthenticationGuard },
   ],
   exports: [UserRepository, PasswordService],

@@ -100,4 +100,52 @@ describe('the refresh token store', () => {
     );
     expect(rows[0]?.revoked_at).toEqual(first);
   });
+
+  it('rotates a token into the same family and records its replacement', async () => {
+    const account = await commandBus.execute<{ id: string }>(new RegisterAccountCommand('ruth@example.com', PASSWORD));
+    const firstHash = hashRefreshToken(newRefreshToken());
+    const secondHash = hashRefreshToken(newRefreshToken());
+    const first = await store.insert(account.id, firstHash, new Date(Date.now() + 60_000));
+    const now = new Date();
+
+    const second = await store.rotate(first, secondHash, new Date(Date.now() + 60_000), now);
+
+    expect(second?.familyId).toBe(first.familyId);
+    expect(second?.revokedAt).toBeNull();
+    expect(await store.findLiveByHash(firstHash, new Date())).toBeNull();
+    expect(await store.findLiveByHash(secondHash, new Date())).not.toBeNull();
+
+    const spent = await store.findByHash(firstHash);
+    expect(spent?.replacedBy).toBe(second?.id);
+    expect(spent?.revokedAt).toEqual(now);
+  });
+
+  it('lets only one of two concurrent rotations spend the token', async () => {
+    const account = await commandBus.execute<{ id: string }>(new RegisterAccountCommand('homer@example.com', PASSWORD));
+    const first = await store.insert(account.id, hashRefreshToken(newRefreshToken()), new Date(Date.now() + 60_000));
+    const now = new Date();
+
+    const [left, right] = await Promise.all([
+      store.rotate(first, hashRefreshToken(newRefreshToken()), new Date(Date.now() + 60_000), now),
+      store.rotate(first, hashRefreshToken(newRefreshToken()), new Date(Date.now() + 60_000), now),
+    ]);
+
+    expect([left, right].filter((row) => row !== null)).toHaveLength(1);
+  });
+
+  it('revokes a family and every token of an account', async () => {
+    const account = await commandBus.execute<{ id: string }>(new RegisterAccountCommand('jane@example.com', PASSWORD));
+    const first = await store.insert(account.id, hashRefreshToken(newRefreshToken()), new Date(Date.now() + 60_000));
+    const second = await store.insert(account.id, hashRefreshToken(newRefreshToken()), new Date(Date.now() + 60_000));
+    const now = new Date();
+
+    await store.revokeFamily(first.familyId, now);
+
+    expect(await store.findLiveByHash(first.tokenHash, new Date())).toBeNull();
+    expect(await store.findLiveByHash(second.tokenHash, new Date())).not.toBeNull();
+
+    await store.revokeAllForOwner(account.id, now);
+
+    expect(await store.findLiveByHash(second.tokenHash, new Date())).toBeNull();
+  });
 });
