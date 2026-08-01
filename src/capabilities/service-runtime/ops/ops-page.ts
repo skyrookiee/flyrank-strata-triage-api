@@ -166,9 +166,10 @@ export const OPS_PAGE = `<!doctype html>
         notice('schedules-notice', 'Enter a token to read the schedules.');
         return Promise.resolve();
       }
-      return get('/api/v1/job-schedules?page=1&pageSize=10').then(function (page) {
-        notice('schedules-notice', page.items.length === 0 ? 'No schedules yet.' : '');
-        document.getElementById('schedules').innerHTML = page.items.map(function (schedule) {
+      return get('/api/v1/job-schedules').then(function (answer) {
+        var schedules = Array.isArray(answer) ? answer : (answer.items || []);
+        notice('schedules-notice', schedules.length === 0 ? 'No schedules yet.' : '');
+        document.getElementById('schedules').innerHTML = schedules.map(function (schedule) {
           return '<tr><td>' + escapeHtml(schedule.name) + '</td><td>' + escapeHtml(schedule.nextFireInWords) + '</td><td>' +
             escapeHtml(schedule.deliver) + '</td></tr>';
         }).join('');
