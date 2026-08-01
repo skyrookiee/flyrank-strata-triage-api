@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 
@@ -47,7 +47,25 @@ function copyMigrations() {
   }
 }
 
+   
+                                                                        
+  
+                                                                             
+                                                                             
+                          
+   
+function buildWeb() {
+  const config = join(workspaceRoot, 'web', 'vite.config.ts');
+
+  if (!existsSync(config)) {
+    return;
+  }
+
+  run(join(workspaceRoot, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--config', config);
+}
+
 cleanOutput();
 run(join(workspaceRoot, 'node_modules', 'typescript', 'bin', 'tsc'), '-p', 'tsconfig.build.json');
 copyMigrations();
 run(join(workspaceRoot, 'tools', 'check-import-graph.mjs'), join(workspaceRoot, 'src'));
+buildWeb();

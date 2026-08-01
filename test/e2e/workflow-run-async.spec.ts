@@ -3,7 +3,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { RegisterAccountCommand } from '../../src/capabilities/auth/accounts/registration.command';
 import { TokenService } from '../../src/capabilities/auth/tokens/token.service';
-import { JobWorker } from '../../src/capabilities/task-management/jobs/job-worker';
+import { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 import { registerTaskApplication } from '../support/task-application';
 
                                                                            
@@ -124,7 +124,10 @@ describe('a workflow run the worker executes', () => {
     expect(pending.steps).toHaveLength(0);
     expect(application().provider.requests()).toHaveLength(0);
 
-    await application().app.get(JobWorker).runOnce();
+                                                                              
+                                                                              
+                                                                   
+    await application().app.get(WorkflowRunProcessor).execute(pending.id);
 
     const done = await request(application().app.getHttpServer())
       .get(`${WORKFLOWS}/${workflow.id}/runs/${pending.id}`)
@@ -166,7 +169,7 @@ describe('a workflow run the worker executes', () => {
       [id],
     );
 
-    await application().app.get(JobWorker).runOnce();
+    await application().app.get(WorkflowRunProcessor).execute(id);
 
     const done = await request(application().app.getHttpServer())
       .get(`${WORKFLOWS}/${workflow.id}/runs/${id}`)

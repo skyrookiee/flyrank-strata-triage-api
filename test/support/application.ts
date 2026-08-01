@@ -11,6 +11,7 @@ import { AI_SETTINGS } from '../../src/capabilities/service-runtime/configuratio
 import type { AiSettings } from '../../src/capabilities/service-runtime/configuration/ai-settings';
 import { API_PREFIX } from '../../src/capabilities/service-runtime/service-identity';
 import { serveOpenApiDocument } from '../../src/capabilities/service-runtime/openapi/openapi-setup';
+import { installFlowPage } from '../../src/capabilities/service-runtime/flow/static-flow';
 import { CONFIGURATION } from '../../src/capabilities/service-runtime/configuration/configuration.module';
 import { loadConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import { MAIL_TRANSPORT } from '../../src/capabilities/task-management/reporting/mail.service';
@@ -76,6 +77,7 @@ export async function createApplication(
   app.setGlobalPrefix(API_PREFIX);
 
   serveOpenApiDocument(app);
+  installFlowPage(app);
 
   await app.init();
   app.useLogger(app.get(Logger));

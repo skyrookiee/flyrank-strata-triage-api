@@ -18,6 +18,7 @@ RUN npm ci
 
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
+COPY web ./web
 COPY tools ./tools
 RUN npm run build && npm prune --omit=dev
 

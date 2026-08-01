@@ -17,6 +17,7 @@ import { LivenessController } from './capabilities/service-runtime/liveness.cont
 import { ReadinessController } from './capabilities/service-runtime/readiness.controller';
 import { RootDescriptionController } from './capabilities/service-runtime/root-description.controller';
 import { OPS_PAGE } from './capabilities/service-runtime/ops/ops-page';
+import { installFlowPage } from './capabilities/service-runtime/flow/static-flow';
 
 function readConfiguration(): ServiceConfiguration {
   try {
@@ -51,6 +52,7 @@ export async function bootstrap(): Promise<void> {
   app.setGlobalPrefix(API_PREFIX);
 
   serveOpenApiDocument(app);
+  installFlowPage(app);
   installOperationalAliases(app);
 
   await app.init();
