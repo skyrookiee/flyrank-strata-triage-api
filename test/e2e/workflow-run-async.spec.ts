@@ -7,8 +7,10 @@ import { WorkflowRunProcessor } from '../../src/capabilities/task-management/wor
 import { registerTaskApplication } from '../support/task-application';
 
                                                                            
-                                                                               
+                                                                             
+                                                        
 process.env['WORKFLOW_RUN_SYNC_MAX_NODES'] = '0';
+process.env['WORKER_ENABLED'] = 'false';
 
 const PASSWORD = 'a-long-enough-password';
 const TASKS = '/api/v1/tasks';
