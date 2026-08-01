@@ -1,6 +1,6 @@
 {
   "name": "strata-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Strata — AI-assisted task classification and triage API",
   "private": true,
   "license": "UNLICENSED",
@@ -11,8 +11,8 @@
     "build": "node tools/build.mjs",
     "render:report": "npm run build && node tools/render-report.mjs",
     "prove:work": "npm run build && node tools/prove-work.mjs",
-    "scrape": "npm run build && node dist/scraper/main.js",
-    "scrape:live": "npm run build && node dist/scraper/main.js --live",
+    "scrape": "node tools/scrape.mjs",
+    "scrape:live": "node tools/scrape.mjs --live",
     "docs:check": "node tools/docs-check.mjs",
     "lint": "eslint . && prettier --check .",
     "lint:fix": "eslint . --fix",

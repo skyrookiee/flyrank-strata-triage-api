@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CachingFetcher, HttpFetcher } from './fetch';
 import { FIXTURE_BASE, FixtureFetcher, fixtureBrokenUrl, fixtureCataloguePages } from './fixtures';
@@ -22,9 +24,28 @@ function readArguments(argv: readonly string[]): Arguments {
   return {
     live: argv.includes('--live'),
     broken: argv.includes('--broken'),
-    outputDirectory: valueOf('--out') ?? join('scraper', 'output'),
-    cacheDirectory: argv.includes('--no-cache') ? null : (valueOf('--cache') ?? join('scraper', 'cache')),
+    outputDirectory: valueOf('--out') ?? aScraperDirectory('output') ?? join(tmpdir(), 'strata-scraper-output'),
+    cacheDirectory: argv.includes('--no-cache') ? null : (valueOf('--cache') ?? aScraperDirectory('cache') ?? null),
   };
+}
+
+   
+                                                                              
+  
+                                                                              
+                                                                               
+                                                                         
+   
+function aScraperDirectory(name: string): string | null {
+  const directory = join(process.cwd(), 'scraper', name);
+
+  try {
+    mkdirSync(directory, { recursive: true });
+
+    return directory;
+  } catch {
+    return null;
+  }
 }
 
 async function main(): Promise<void> {

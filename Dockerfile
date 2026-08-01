@@ -54,6 +54,7 @@ COPY --from=builder /app/package.json ./package.json
                                                                               
 COPY src/capabilities/service-runtime/persistence/migrations ./dist/capabilities/service-runtime/persistence/migrations
 COPY prompts ./prompts
+COPY tools/scrape.mjs ./tools/scrape.mjs
 
 COPY docker/entrypoint.sh /usr/local/bin/strata-entrypoint
 RUN chmod 0755 /usr/local/bin/strata-entrypoint \
