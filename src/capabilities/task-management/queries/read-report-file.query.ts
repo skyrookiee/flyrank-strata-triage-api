@@ -4,6 +4,8 @@ import type { Report } from '../reporting/report';
 export interface ReportFile {
   readonly report: Report;
   readonly path: string;
+                                                                                
+  readonly byteSize: number;
 }
 
 export class ReadReportFileQuery extends Query<ReportFile> {

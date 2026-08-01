@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 
@@ -32,6 +32,18 @@ describe('the store of the report documents', () => {
     await store.write(REPORT_ID, Buffer.from('%PDF-1.4 the report'));
 
     expect((await store.read(REPORT_ID)).toString('latin1')).toBe('%PDF-1.4 the report');
+  });
+
+  it('gives a relative storage path an absolute document path and the real size', async () => {
+    const relative = new ReportFileStore({
+      reporting: { storagePath: './tmp/relative-reports', retentionDays: 90 },
+    } as unknown as ServiceConfiguration);
+
+    expect(relative.pathFor(REPORT_ID)).toBe(resolve('tmp/relative-reports', `${REPORT_ID}.pdf`));
+
+    await store.write(REPORT_ID, Buffer.from('the document'));
+
+    expect(await store.sizeOf(REPORT_ID)).toBe(Buffer.byteLength('the document'));
   });
 
   it('says whether the document is there', async () => {

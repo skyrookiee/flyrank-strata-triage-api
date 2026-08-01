@@ -203,7 +203,7 @@ export class ReportsController implements OnModuleInit {
 
     response.status(200);
     response.setHeader('Content-Type', 'application/pdf');
-    response.setHeader('Content-Length', String(file.report.byteSize));
+    response.setHeader('Content-Length', String(file.byteSize));
     response.setHeader('Content-Disposition', `${disposition}; filename="${name}"`);
     response.setHeader('ETag', `"${file.report.id}"`);
     response.setHeader('Last-Modified', file.report.createdAt.toUTCString());

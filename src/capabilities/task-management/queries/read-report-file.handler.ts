@@ -37,6 +37,6 @@ export class ReadReportFileHandler implements IQueryHandler<ReadReportFileQuery,
       throw new ReportFileMissingError();
     }
 
-    return { report, path: this.files.pathFor(report.id) };
+    return { report, path: this.files.pathFor(report.id), byteSize: await this.files.sizeOf(report.id) };
   }
 }

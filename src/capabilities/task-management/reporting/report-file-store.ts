@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 
@@ -9,7 +9,19 @@ export class ReportFileStore {
   constructor(@Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration) {}
 
   pathFor(reportId: string): string {
-    return join(this.configuration.reporting.storagePath, `${reportId}.pdf`);
+    return resolve(this.configuration.reporting.storagePath, `${reportId}.pdf`);
+  }
+
+     
+                                          
+    
+                                                                             
+                                                                            
+                                                                           
+                     
+     
+  async sizeOf(reportId: string): Promise<number> {
+    return (await stat(this.pathFor(reportId))).size;
   }
 
   async write(reportId: string, document: Buffer): Promise<string> {
