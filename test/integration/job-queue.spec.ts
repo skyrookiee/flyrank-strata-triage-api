@@ -57,6 +57,21 @@ describe('the job queue', () => {
     expect(job.payload).toEqual({ kind: 'usage', force: false });
   });
 
+  it('counts the four states of the queue in one place', async () => {
+    await fixture.drain();
+
+    const before = await jobs.stateCounts();
+
+    await jobs.enqueue(owner, 'report', { kind: 'usage', force: false }, 3);
+
+    const after = await jobs.stateCounts();
+
+    expect(after.pending).toBe(before.pending + 1);
+    expect(after.running).toBe(before.running);
+    expect(after.done).toBe(before.done);
+    expect(after.failed).toBe(before.failed);
+  });
+
   it('takes the waiting work and does it in its steps', async () => {
     await fixture.drain();
 

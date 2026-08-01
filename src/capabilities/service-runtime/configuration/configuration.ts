@@ -72,6 +72,7 @@ export interface ServiceConfiguration {
     readonly backoffBaseMs: number;
     readonly backoffMaxMs: number;
     readonly maxConcurrency: number;
+    readonly heartbeatIntervalMs?: number;
   };
   readonly workflowRuns?: {
        
@@ -280,6 +281,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       backoffBaseMs: parsed.JOB_BACKOFF_BASE_MS,
       backoffMaxMs: parsed.JOB_BACKOFF_MAX_MS,
       maxConcurrency: parsed.JOB_MAX_CONCURRENCY,
+      heartbeatIntervalMs: parsed.JOB_HEARTBEAT_INTERVAL_MS,
     },
     workflowRuns: {
       syncMaxNodes: parsed.WORKFLOW_RUN_SYNC_MAX_NODES,

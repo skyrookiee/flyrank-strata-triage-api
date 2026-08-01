@@ -26,6 +26,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
   private held = 0;
   private maintenanceAt = 0;
+  private heartbeatAt = 0;
 
   constructor(
     private readonly jobs: JobRepository,
@@ -72,11 +73,13 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       const job = await this.take();
 
       if (job === null) {
-        return;
+        break;
       }
 
       void this.hold(job);
     }
+
+    await this.sayHeartbeat();
   }
 
      
@@ -114,6 +117,43 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+     
+                                                        
+    
+                                                                              
+                                                                             
+                                                                           
+                                              
+     
+  private async sayHeartbeat(): Promise<void> {
+    const now = Date.now();
+    const interval = this.configuration.jobs.heartbeatIntervalMs ?? 60_000;
+
+    if (this.heartbeatAt !== 0 && now - this.heartbeatAt < interval) {
+      return;
+    }
+
+    this.heartbeatAt = now;
+
+    try {
+      const counts = await this.jobs.stateCounts();
+
+      this.logger.log(
+        {
+          event: 'worker_heartbeat',
+          pending: counts.pending,
+          running: counts.running,
+          done: counts.done,
+          failed: counts.failed,
+          uptimeSeconds: Math.floor((now - this.startedAt.getTime()) / 1000),
+        },
+        'the queue at the heartbeat',
+      );
+    } catch (error) {
+      this.logger.error(`the heartbeat of the queue could not be read: ${describe(error)}`);
+    }
+  }
+
   private async fireSchedules(): Promise<void> {
     try {
       await this.schedules.fireDue(this.startedAt, this.configuration.jobs.maxAttempts);
@@ -124,6 +164,8 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
   async runOnce(): Promise<boolean> {
     const job = await this.take();
+
+    await this.sayHeartbeat();
 
     if (job === null) {
       await this.publishTheDepth();

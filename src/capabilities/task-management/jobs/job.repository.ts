@@ -117,6 +117,26 @@ export class JobRepository {
   }
 
      
+                                                            
+    
+                                                                      
+                                                                              
+     
+  async stateCounts(): Promise<Record<'pending' | 'running' | 'done' | 'failed', number>> {
+    const rows = await this.dataSource.query<{ pending: number; running: number; done: number; failed: number }[]>(
+      `SELECT count(*) FILTER (WHERE state = 'pending')::int AS pending, count(*) FILTER (WHERE state = 'running')::int AS running, count(*) FILTER (WHERE state = 'done')::int AS done, count(*) FILTER (WHERE state = 'failed')::int AS failed FROM background_jobs`,
+    );
+    const row = rows[0];
+
+    return {
+      pending: row?.pending ?? 0,
+      running: row?.running ?? 0,
+      done: row?.done ?? 0,
+      failed: row?.failed ?? 0,
+    };
+  }
+
+     
                                                                    
     
                                                                                

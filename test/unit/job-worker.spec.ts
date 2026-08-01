@@ -92,6 +92,7 @@ function aHarness(
     completeStep,
     failStep,
     pendingCount: jest.fn().mockResolvedValue(3),
+    stateCounts: jest.fn().mockResolvedValue({ pending: 1, running: 0, done: 2, failed: 0 }),
   } as unknown as JobRepository;
   const schedules = { fireDue: jest.fn().mockResolvedValue([]) } as unknown as ScheduleRepository;
 
@@ -162,6 +163,30 @@ describe('the worker of the service', () => {
 
     expect(await worker.runOnce()).toBe(false);
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it('says the four states of the queue in one heartbeat line', async () => {
+    const { worker } = aHarness(null);
+    const logger = (worker as unknown as { logger: { log: jest.Mock } }).logger;
+    logger.log = jest.fn();
+
+    await worker.runOnce();
+
+    expect(logger.log).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'worker_heartbeat', pending: 1, running: 0, done: 2, failed: 0 }),
+      expect.any(String),
+    );
+  });
+
+  it('says the heartbeat once per interval', async () => {
+    const { worker } = aHarness(null);
+    const logger = (worker as unknown as { logger: { log: jest.Mock } }).logger;
+    logger.log = jest.fn();
+
+    await worker.runOnce();
+    await worker.runOnce();
+
+    expect(logger.log).toHaveBeenCalledTimes(1);
   });
 
   it('does the work of the job it takes and completes it', async () => {
