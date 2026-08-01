@@ -11,7 +11,7 @@ describe('root description', () => {
       version: '1.0.0',
       documentation: 'docs/openapi.json',
       routeGroups: {
-        public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready'],
+        public: ['GET /api/v1', 'GET /api/v1/health', 'GET /api/v1/health/ready', 'GET /api/v1/ops'],
         authentication: [
           'POST /api/v1/auth/register',
           'POST /api/v1/auth/login',
@@ -77,6 +77,7 @@ describe('root description', () => {
       'GET /api/v1',
       'GET /api/v1/health',
       'GET /api/v1/health/ready',
+      'GET /api/v1/ops',
     ]);
   });
 });

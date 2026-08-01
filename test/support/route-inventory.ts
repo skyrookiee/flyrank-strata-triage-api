@@ -12,6 +12,7 @@ export const PUBLISHED_ROUTES: readonly PublishedRoute[] = [
   { method: 'GET', path: '/api/v1/health', public: true },
   { method: 'GET', path: '/api/v1/health/ready', public: true },
   { method: 'GET', path: '/api/v1/metrics', public: true },
+  { method: 'GET', path: '/api/v1/ops', public: true },
   { method: 'POST', path: '/api/v1/auth/register', public: true },
   { method: 'POST', path: '/api/v1/auth/login', public: true },
   { method: 'POST', path: '/api/v1/auth/refresh', public: true },

@@ -8,7 +8,12 @@ export const DOCUMENTATION_LOCATION = 'docs/openapi.json';
 export const API_PREFIX = 'api/v1';
 
 export const ROUTE_GROUPS: Record<string, readonly string[]> = {
-  public: [`GET /${API_PREFIX}`, `GET /${API_PREFIX}/health`, `GET /${API_PREFIX}/health/ready`],
+  public: [
+    `GET /${API_PREFIX}`,
+    `GET /${API_PREFIX}/health`,
+    `GET /${API_PREFIX}/health/ready`,
+    `GET /${API_PREFIX}/ops`,
+  ],
   authentication: [
     `POST /${API_PREFIX}/auth/register`,
     `POST /${API_PREFIX}/auth/login`,

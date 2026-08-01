@@ -16,6 +16,7 @@ import { serveOpenApiDocument } from './capabilities/service-runtime/openapi/ope
 import { LivenessController } from './capabilities/service-runtime/liveness.controller';
 import { ReadinessController } from './capabilities/service-runtime/readiness.controller';
 import { RootDescriptionController } from './capabilities/service-runtime/root-description.controller';
+import { OPS_PAGE } from './capabilities/service-runtime/ops/ops-page';
 
 function readConfiguration(): ServiceConfiguration {
   try {
@@ -93,6 +94,12 @@ function installOperationalAliases(app: INestApplication): void {
         .catch(() => {
           response.status(503).json({ status: 'degraded', database: 'down', timestamp: new Date().toISOString() });
         });
+      return;
+    }
+
+    if (request.path === '/ops') {
+      response.setHeader('content-type', 'text/html; charset=utf-8');
+      response.send(OPS_PAGE);
       return;
     }
 
