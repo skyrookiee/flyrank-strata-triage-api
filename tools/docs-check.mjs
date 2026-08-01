@@ -13,6 +13,7 @@ if (!existsSync(join(root, 'README.md'))) {
 const required = [
   'README.md',
   'JOB-CARD.md',
+  'CHANGELOG.md',
   'docs/decisions.md',
   'docs/compliance.md',
   'docs/runbook.md',
