@@ -25,6 +25,7 @@ import { toReportPageResponse, toReportResponse } from './reporting/report-respo
 import type { ReportPageResponse, ReportResponseBody } from './reporting/report-response';
 import { reportFileName } from './reporting/report-file-name';
 import { PROTECTED_ERROR_CODES, responses } from '../service-runtime/openapi/error-schemas';
+import { ReportNotReadyError } from '../service-runtime/errors/service-error';
 import { reportEmailRequestSchema, reportPageSchema, reportRequestSchema, reportSchema } from './openapi/task-schemas';
 
 @ApiTags('reports')
@@ -157,6 +158,11 @@ export class ReportsController implements OnModuleInit {
   ): Promise<{ readonly to: string }> {
     const request = validateReportEmailRequest(body);
     const report = await this.queryBus.execute(new ReadReportQuery(caller.id, reportId));
+
+    if (report.state !== 'ready') {
+      throw new ReportNotReadyError();
+    }
+
     const to = request.to ?? caller.email;
 
     await this.commandBus.execute(

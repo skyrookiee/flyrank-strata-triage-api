@@ -72,4 +72,53 @@ describe('the route that emails a report', () => {
     expect(emailed.status).toBe(202);
     expect(sent[sent.length - 1]?.to).toBe('someone@example.com');
   });
+
+  it('sends one message for a repeated request to the same address', async () => {
+    const credential = await credentialOf('reporter-once@example.com');
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({});
+    const body = created.body as { readonly id: string };
+    const before = sent.filter((message) => message.to === 'once@example.com').length;
+
+    const first = await request(application().app.getHttpServer())
+      .post(`${REPORTS}/${body.id}/email`)
+      .set('authorization', credential)
+      .send({ to: 'once@example.com' });
+
+    expect(first.status).toBe(202);
+    const afterFirst = sent.filter((message) => message.to === 'once@example.com').length;
+
+    expect(afterFirst).toBe(before + 1);
+
+    const second = await request(application().app.getHttpServer())
+      .post(`${REPORTS}/${body.id}/email`)
+      .set('authorization', credential)
+      .send({ to: 'once@example.com' });
+
+    expect(second.status).toBe(202);
+    expect(sent.filter((message) => message.to === 'once@example.com').length).toBe(afterFirst);
+  });
+
+  it('refuses to email a report that is still pending', async () => {
+    const credential = await credentialOf('reporter-pending@example.com');
+    const created = await request(application().app.getHttpServer())
+      .post(REPORTS)
+      .set('authorization', credential)
+      .send({ later: true });
+    const body = created.body as { readonly id: string; state: string };
+    const before = sent.length;
+
+    expect(body.state).toBe('pending');
+
+    const emailed = await request(application().app.getHttpServer())
+      .post(`${REPORTS}/${body.id}/email`)
+      .set('authorization', credential)
+      .send({});
+
+    expect(emailed.status).toBe(409);
+    expect((emailed.body as { code: string }).code).toBe('report_not_ready');
+    expect(sent.length).toBe(before);
+  });
 });

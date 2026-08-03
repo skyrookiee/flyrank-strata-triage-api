@@ -30,6 +30,8 @@ import { PdfKitReportRenderer } from './reporting/pdfkit-report-renderer';
 import { WorkflowRunProcessor } from './workflows/workflow-run-processor';
 import { ReportAggregateRepository } from './reporting/report-aggregate.repository';
 import { ReportFileStore } from './reporting/report-file-store';
+import { ReportDeliveryRepository } from './reporting/report-delivery.repository';
+import { ReportDeliveryService } from './reporting/report-delivery.service';
 import { ReportMaker } from './reporting/report-maker';
 import { ReportMaintenance } from './reporting/report-maintenance';
 import { MAIL_TRANSPORT, MailService, SmtpMailTransport } from './reporting/mail.service';
@@ -65,6 +67,8 @@ import { WorkflowsController } from './workflows.controller';
     ReportAggregateRepository,
     ReportRepository,
     ReportFileStore,
+    ReportDeliveryRepository,
+    ReportDeliveryService,
     ReportMaker,
     ReportMaintenance,
     MailService,

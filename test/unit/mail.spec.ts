@@ -59,7 +59,12 @@ describe('the message that carries a report', () => {
         return Promise.resolve();
       },
     };
-    const handler = new EmailReportHandler(mail as never);
+    const handler = new EmailReportHandler(
+      mail as never,
+      {
+        deliver: (_reportId: string, _to: string, send: () => Promise<void>) => send(),
+      } as never,
+    );
 
     await handler.execute(
       new EmailReportCommand(

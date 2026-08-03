@@ -5,6 +5,7 @@ import type { ReportMaker } from '../../src/capabilities/task-management/reporti
 import type { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import type { ReportDeliveryService } from '../../src/capabilities/task-management/reporting/report-delivery.service';
 import type { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
@@ -53,6 +54,7 @@ function aWorker(
       maker,
       maintenance,
       { send: jest.fn() } as unknown as MailService,
+      { deliver: jest.fn() } as unknown as ReportDeliveryService,
       new MetricsService(),
       { execute: jest.fn(), giveUp: jest.fn() } as unknown as WorkflowRunProcessor,
       configuration(workerEnabled, pollIntervalMs),

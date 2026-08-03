@@ -5,6 +5,7 @@ import { CONFIGURATION } from '../../service-runtime/configuration/configuration
 import { MetricsService } from '../../service-runtime/metrics/metrics.service';
 import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { MailService } from '../reporting/mail.service';
+import { ReportDeliveryService } from '../reporting/report-delivery.service';
 import { ReportMaker } from '../reporting/report-maker';
 import type { DrawnDocument } from '../reporting/report-maker';
 import { ReportMaintenance } from '../reporting/report-maintenance';
@@ -35,6 +36,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     private readonly maker: ReportMaker,
     private readonly maintenance: ReportMaintenance,
     private readonly mail: MailService,
+    private readonly deliveries: ReportDeliveryService,
     private readonly metrics: MetricsService,
     private readonly workflowRuns: WorkflowRunProcessor,
     @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
@@ -375,17 +377,19 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
 
     const link = `${this.configuration.public.baseUrl}/${API_PREFIX}/reports/${reportId}/file`;
 
-    await this.mail.send({
-      to: owner,
-      subject: 'Your Strata report is ready',
-      text: [
-        'Your Strata report is ready.',
-        '',
-        `Open it here: ${link}`,
-        '',
-        'The link opens the document in the service. The document is not attached to this message, so every copy of it stays where it was made.',
-      ].join('\n'),
-    });
+    await this.deliveries.deliver(reportId, owner, () =>
+      this.mail.send({
+        to: owner,
+        subject: 'Your Strata report is ready',
+        text: [
+          'Your Strata report is ready.',
+          '',
+          `Open it here: ${link}`,
+          '',
+          'The link opens the document in the service. The document is not attached to this message, so every copy of it stays where it was made.',
+        ].join('\n'),
+      }),
+    );
 
     return owner;
   }

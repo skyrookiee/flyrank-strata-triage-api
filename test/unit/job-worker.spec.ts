@@ -11,6 +11,7 @@ import type { ReportMaintenance } from '../../src/capabilities/task-management/r
 import type { Job } from '../../src/capabilities/task-management/jobs/job';
 import type { ServiceConfiguration } from '../../src/capabilities/service-runtime/configuration/configuration';
 import type { MailService } from '../../src/capabilities/task-management/reporting/mail.service';
+import type { ReportDeliveryService } from '../../src/capabilities/task-management/reporting/report-delivery.service';
 import type { WorkflowRunProcessor } from '../../src/capabilities/task-management/workflows/workflow-run-processor';
 import { MetricsService } from '../../src/capabilities/service-runtime/metrics/metrics.service';
 
@@ -138,6 +139,9 @@ function aHarness(
       maker,
       maintenance,
       mail,
+      {
+        deliver: (_reportId: string, _to: string, send: () => Promise<void>) => send(),
+      } as unknown as ReportDeliveryService,
       metrics,
       processor as unknown as WorkflowRunProcessor,
       {

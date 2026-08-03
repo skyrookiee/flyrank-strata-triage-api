@@ -6,6 +6,8 @@ import { DeterministicReportRenderer } from './deterministic-report-renderer';
 import { ReportAggregateRepository } from '../../src/capabilities/task-management/reporting/report-aggregate.repository';
 import type { ReportAggregateRow } from '../../src/capabilities/task-management/reporting/report-data';
 import { ReportFileStore } from '../../src/capabilities/task-management/reporting/report-file-store';
+import { ReportDeliveryRepository } from '../../src/capabilities/task-management/reporting/report-delivery.repository';
+import { ReportDeliveryService } from '../../src/capabilities/task-management/reporting/report-delivery.service';
 import { ReportMaker } from '../../src/capabilities/task-management/reporting/report-maker';
 import { ReportMaintenance } from '../../src/capabilities/task-management/reporting/report-maintenance';
 import type { ReportData } from '../../src/capabilities/task-management/reporting/report-data';
@@ -188,6 +190,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
     ...configuration,
     mail: { ...configuration.mail, enabled: true },
   });
+  const deliveries = new ReportDeliveryService(new ReportDeliveryRepository(dataSource));
 
   const workerWith = (
     bounds: Partial<ServiceConfiguration['jobs']>,
@@ -199,6 +202,7 @@ export async function buildJobFixture(): Promise<JobFixture> {
       makerWith(reportRenderer),
       maintenance,
       mail,
+      deliveries,
       metrics,
       {} as unknown as WorkflowRunProcessor,
       {
