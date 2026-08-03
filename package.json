@@ -1,6 +1,6 @@
 {
   "name": "strata-api",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Strata — AI-assisted task classification and triage API",
   "private": true,
   "license": "UNLICENSED",
