@@ -26,6 +26,7 @@ const required = [
   'docs/evidence/scraper/books.json',
   'docs/evidence/scraper/run-report.json',
   'docs/evidence/evaluation-live-2026-10-29.json',
+  'docs/evidence/explain.txt',
 ];
 
 for (const file of required) {

@@ -36,7 +36,8 @@
     "measure:performance": "tsc -p tsconfig.measurement.json && node --env-file-if-exists=.env dist-measurement/test/measurement/main.js",
     "container:check": "node tools/container-check.mjs",
     "load": "node tools/load.mjs",
-    "load:smoke": "node tools/load.mjs --smoke"
+    "load:smoke": "node tools/load.mjs --smoke",
+    "explain": "node tools/explain.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
