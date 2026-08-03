@@ -34,7 +34,9 @@
     "eval": "tsc -p tsconfig.evaluation.json && node --env-file-if-exists=.env dist-evaluation/test/evaluation/main.js",
     "rematch": "npm run build && tsc -p tsconfig.rematch.json && node --env-file-if-exists=.env dist-rematch/test/rematch/main.js",
     "measure:performance": "tsc -p tsconfig.measurement.json && node --env-file-if-exists=.env dist-measurement/test/measurement/main.js",
-    "container:check": "node tools/container-check.mjs"
+    "container:check": "node tools/container-check.mjs",
+    "load": "node tools/load.mjs",
+    "load:smoke": "node tools/load.mjs --smoke"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

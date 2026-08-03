@@ -17,6 +17,7 @@ const required = [
   'docs/decisions.md',
   'docs/compliance.md',
   'docs/runbook.md',
+  'docs/performance.md',
   'docs/evidence/README.md',
   'docs/evidence/release.md',
   'docs/evidence/flow-editor.jpg',
@@ -61,6 +62,7 @@ for (const document of [
   'JOB-CARD.md',
   'docs/compliance.md',
   'docs/runbook.md',
+  'docs/performance.md',
   'docs/evidence/README.md',
 ]) {
   const text = readFileSync(join(root, document), 'utf8');
