@@ -56,13 +56,13 @@ describe('the repository of the reports', () => {
   });
 
   it('removes the report of the account', async () => {
-    const { dataSource } = aDataSource([[{ id: REPORT_ROW.id }]]);
+    const { dataSource } = aDataSource([[[{ id: REPORT_ROW.id }], 1]]);
 
     expect(await new ReportRepository(dataSource).remove('an-owner', REPORT_ROW.id)).toBe(true);
   });
 
   it('removes no report that is not there', async () => {
-    const { dataSource } = aDataSource([[]]);
+    const { dataSource } = aDataSource([[[], 0]]);
 
     expect(await new ReportRepository(dataSource).remove('an-owner', REPORT_ROW.id)).toBe(false);
   });
@@ -179,7 +179,7 @@ describe('the repository of the schedules', () => {
   });
 
   it('removes the schedule of the account', async () => {
-    const { dataSource } = aDataSource([[{ id: SCHEDULE_ROW.id }]]);
+    const { dataSource } = aDataSource([[[{ id: SCHEDULE_ROW.id }], 1]]);
 
     expect(
       await new ScheduleRepository(dataSource, {} as never).remove(
@@ -190,7 +190,7 @@ describe('the repository of the schedules', () => {
   });
 
   it('removes no schedule that is not there', async () => {
-    const { dataSource } = aDataSource([[]]);
+    const { dataSource } = aDataSource([[[], 0]]);
 
     expect(
       await new ScheduleRepository(dataSource, {} as never).remove(

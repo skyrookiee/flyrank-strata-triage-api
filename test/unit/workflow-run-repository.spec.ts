@@ -81,10 +81,10 @@ describe('the workflow run repository', () => {
   });
 
   it('claims a run that has not ended', async () => {
-    const claimed = aRepository([[{ id: RUN_ROW.id }]]);
+    const claimed = aRepository([[[{ id: RUN_ROW.id }], 1]]);
     expect(await claimed.repository.claim(RUN_ROW.id)).toBe(true);
 
-    const alreadyRunning = aRepository([[]]);
+    const alreadyRunning = aRepository([[[], 0]]);
     expect(await alreadyRunning.repository.claim(RUN_ROW.id)).toBe(false);
   });
 

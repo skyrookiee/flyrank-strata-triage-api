@@ -78,7 +78,7 @@ export class WorkflowRunRepository {
                
      
   async claim(runId: string): Promise<boolean> {
-    const rows = await this.dataSource.query<{ id: string }[]>(
+    const [rows] = await this.dataSource.query<[{ id: string }[], number]>(
       `UPDATE workflow_runs SET state = 'running' WHERE id = $1 AND state IN ('pending', 'running') RETURNING id`,
       [runId],
     );

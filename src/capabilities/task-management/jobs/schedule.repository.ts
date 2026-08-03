@@ -90,7 +90,7 @@ export class ScheduleRepository {
   }
 
   async remove(ownerId: string, id: string): Promise<boolean> {
-    const rows = await this.dataSource.query<{ id: string }[]>(
+    const [rows] = await this.dataSource.query<[{ id: string }[], number]>(
       'DELETE FROM job_schedules WHERE owner_id = $1 AND id = $2 RETURNING id',
       [ownerId, id],
     );
