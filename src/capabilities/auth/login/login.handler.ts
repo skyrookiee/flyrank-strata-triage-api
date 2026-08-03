@@ -40,7 +40,7 @@ export class LoginHandler implements ICommandHandler<LoginCommand, IssuedSession
   async execute(command: LoginCommand): Promise<IssuedSession> {
     const address = normaliseEmailAddress(command.email);
     const now = Date.now();
-    const limit = this.limiter.check(address, now);
+    const limit = this.limiter.check(address, now, command.ip);
 
     if (!limit.allowed) {
       throw new RateLimitedError(retryAfterSeconds(limit.retryAfterMs));
@@ -50,12 +50,12 @@ export class LoginHandler implements ICommandHandler<LoginCommand, IssuedSession
 
     if (account === null) {
       await this.passwords.dummyVerify(command.password);
-      this.limiter.recordFailure(address, now);
+      this.limiter.recordFailure(address, now, command.ip);
       throw new InvalidCredentialsError();
     }
 
     if (!(await this.passwords.verify(command.password, account.passwordHash))) {
-      this.limiter.recordFailure(address, now);
+      this.limiter.recordFailure(address, now, command.ip);
       throw new InvalidCredentialsError();
     }
 

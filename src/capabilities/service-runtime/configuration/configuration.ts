@@ -21,6 +21,7 @@ export interface ServiceConfiguration {
     readonly jwtExpiresInSeconds: number;
     readonly refreshTokenExpiresInSeconds: number;
     readonly maxFailedAttempts: number;
+    readonly maxFailedAttemptsPerIp?: number;
     readonly failedAttemptWindowSeconds: number;
   };
   readonly aiProvider: {
@@ -230,6 +231,7 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
       jwtExpiresInSeconds: parsed.JWT_EXPIRES_IN_SECONDS,
       refreshTokenExpiresInSeconds: parsed.AUTH_REFRESH_TOKEN_EXPIRES_IN_SECONDS,
       maxFailedAttempts: parsed.AUTH_MAX_FAILED_ATTEMPTS,
+      maxFailedAttemptsPerIp: parsed.AUTH_MAX_FAILED_ATTEMPTS_PER_IP,
       failedAttemptWindowSeconds: parsed.AUTH_FAILED_ATTEMPT_WINDOW_SECONDS,
     },
     aiProvider: {

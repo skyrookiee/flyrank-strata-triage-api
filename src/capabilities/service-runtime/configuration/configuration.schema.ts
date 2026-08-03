@@ -89,6 +89,7 @@ export const environmentSchema = z.object({
   JWT_EXPIRES_IN_SECONDS: integer(900, 1, 86_400),
   AUTH_REFRESH_TOKEN_EXPIRES_IN_SECONDS: integer(604_800, 1, 31_536_000),
   AUTH_MAX_FAILED_ATTEMPTS: integer(5, 1, 1000),
+  AUTH_MAX_FAILED_ATTEMPTS_PER_IP: integer(50, 1, 100_000),
   AUTH_FAILED_ATTEMPT_WINDOW_SECONDS: integer(900, 1, 86_400),
   OPENAI_BASE_URL: z.string({ required_error: 'is required' }).trim().url('expected an absolute URL').optional(),
   OPENAI_API_KEY: z.string({ required_error: 'is required' }).optional(),

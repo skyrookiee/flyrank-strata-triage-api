@@ -1,9 +1,11 @@
-import { Body, Controller, HttpCode, OnModuleInit, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, OnModuleInit, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiBody, ApiOperation } from '@nestjs/swagger';
 import { ApiResponses } from '../service-runtime/openapi/api-responses.decorator';
 import { CommandBus } from '@nestjs/cqrs';
 import { PublicRoute } from '../service-runtime/errors/public-route.decorator';
 import { bodyValidation } from '../service-runtime/errors/validation.pipe';
+import { clientIp } from '../service-runtime/transport/client-ip';
 import { RouteCatalog } from '../service-runtime/route-catalog';
 import { LoginCommand } from './login/login.command';
 import { loginRequest } from './login/login-request';
@@ -34,7 +36,7 @@ export class LoginController implements OnModuleInit {
   )
   @Post('login')
   @HttpCode(200)
-  async login(@Body(bodyValidation(loginRequest)) body: LoginRequest): Promise<IssuedSession> {
-    return this.commandBus.execute(new LoginCommand(body.email, body.password));
+  async login(@Body(bodyValidation(loginRequest)) body: LoginRequest, @Req() request: Request): Promise<IssuedSession> {
+    return this.commandBus.execute(new LoginCommand(body.email, body.password, clientIp(request)));
   }
 }

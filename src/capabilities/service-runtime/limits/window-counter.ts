@@ -1,7 +1,18 @@
+   
+                                                    
+  
+                                                                              
+                                                                             
+                                                                              
+                                             
+   
 export class WindowCounter {
   private readonly seen = new Map<string, number[]>();
 
-  constructor(private readonly windowMs: number) {}
+  constructor(
+    private readonly windowMs: number,
+    private readonly maximumKeys = 10_000,
+  ) {}
 
   trackedKeys(): number {
     return this.seen.size;
@@ -10,16 +21,43 @@ export class WindowCounter {
   record(key: string, now: number): void {
     const moments = this.seen.get(key) ?? [];
     moments.push(now);
-    this.seen.set(key, moments);
+    this.touch(key, moments);
+    this.evict();
   }
 
   moments(key: string, now: number): readonly number[] {
     this.forgetExpired(now);
-    return this.seen.get(key) ?? [];
+
+    const moments = this.seen.get(key);
+
+    if (moments === undefined) {
+      return [];
+    }
+
+    this.touch(key, moments);
+
+    return moments;
   }
 
   forget(key: string): void {
     this.seen.delete(key);
+  }
+
+  private touch(key: string, moments: number[]): void {
+    this.seen.delete(key);
+    this.seen.set(key, moments);
+  }
+
+  private evict(): void {
+    while (this.seen.size > this.maximumKeys) {
+      const oldest = this.seen.keys().next().value;
+
+      if (oldest === undefined) {
+        return;
+      }
+
+      this.seen.delete(oldest);
+    }
   }
 
   private forgetExpired(now: number): void {

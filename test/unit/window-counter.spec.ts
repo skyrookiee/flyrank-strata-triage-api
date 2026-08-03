@@ -53,4 +53,31 @@ describe('the window counter', () => {
 
     expect(counter.trackedKeys()).toBe(0);
   });
+
+  it('keeps the moments inside the window when an older one falls out', () => {
+    const counter = new WindowCounter(60_000);
+
+    counter.record(KEY, START);
+    counter.record(KEY, START + 60_000);
+
+    expect(counter.moments(KEY, START + 60_001)).toEqual([START + 60_000]);
+    expect(counter.trackedKeys()).toBe(1);
+  });
+
+  it('keeps the bounded number of keys and evicts the one touched longest ago', () => {
+    const counter = new WindowCounter(60_000, 2);
+
+    counter.record(KEY, START);
+    counter.record(OTHER_KEY, START);
+    counter.record('third@example.com', START);
+
+    expect(counter.trackedKeys()).toBe(2);
+    expect(counter.moments(KEY, START)).toEqual([]);
+
+    counter.moments(OTHER_KEY, START);
+    counter.record('fourth@example.com', START);
+
+    expect(counter.trackedKeys()).toBe(2);
+    expect(counter.moments('third@example.com', START)).toEqual([]);
+  });
 });

@@ -63,4 +63,36 @@ describe('the attempt limiter', () => {
     expect(limiter.check(ADDRESS, START).allowed).toBe(true);
     expect(limiter.trackedAddresses()).toBe(0);
   });
+
+  it('counts the failures from one IP across the addresses it tries', () => {
+    const limiter = new AttemptLimiter(5, WINDOW_MS, 2);
+
+    limiter.recordFailure(ADDRESS, START, '10.0.0.1');
+    limiter.recordFailure(OTHER_ADDRESS, START, '10.0.0.1');
+
+    expect(limiter.check('third@example.com', START, '10.0.0.1').allowed).toBe(false);
+    expect(limiter.check('third@example.com', START, '10.0.0.2').allowed).toBe(true);
+    expect(limiter.trackedIps()).toBe(1);
+  });
+
+  it('keeps the IP failures when one address succeeds', () => {
+    const limiter = new AttemptLimiter(5, WINDOW_MS, 2);
+
+    limiter.recordFailure(ADDRESS, START, '10.0.0.1');
+    limiter.recordFailure(ADDRESS, START + 1, '10.0.0.1');
+    limiter.clear(ADDRESS);
+
+    expect(limiter.check(OTHER_ADDRESS, START + 2, '10.0.0.1').allowed).toBe(false);
+  });
+
+  it('bounds both maps when callers invent addresses and IPs', () => {
+    const limiter = new AttemptLimiter(5, WINDOW_MS, 5, 2);
+
+    limiter.recordFailure('one@example.com', START, '10.0.0.1');
+    limiter.recordFailure('two@example.com', START, '10.0.0.2');
+    limiter.recordFailure('three@example.com', START, '10.0.0.3');
+
+    expect(limiter.trackedAddresses()).toBe(2);
+    expect(limiter.trackedIps()).toBe(2);
+  });
 });

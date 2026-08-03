@@ -242,4 +242,20 @@ describe('the login handler', () => {
     expect(known.message).toBe(unknown.message);
     expect((known as RateLimitedError).code).toBe((unknown as RateLimitedError).code);
   });
+
+  it('refuses a third address from an IP that has already failed twice', async () => {
+    const stubs = stubsFor(null, true);
+    stubs.limiter = new AttemptLimiter(5, 900_000, 2);
+    const handler = new LoginHandler(stubs.accounts, stubs.passwords, stubs.tokens, stubs.refreshTokens, stubs.limiter);
+
+    for (const email of ['one@example.com', 'two@example.com']) {
+      await expect(handler.execute(new LoginCommand(email, 'wrong-password', '10.0.0.1'))).rejects.toBeInstanceOf(
+        InvalidCredentialsError,
+      );
+    }
+
+    await expect(
+      handler.execute(new LoginCommand('three@example.com', 'wrong-password', '10.0.0.1')),
+    ).rejects.toBeInstanceOf(RateLimitedError);
+  });
 });

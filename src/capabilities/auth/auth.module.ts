@@ -50,6 +50,7 @@ registerManagedEntity(Account);
         new AttemptLimiter(
           configuration.authentication.maxFailedAttempts,
           configuration.authentication.failedAttemptWindowSeconds * 1000,
+          configuration.authentication.maxFailedAttemptsPerIp ?? 50,
         ),
       inject: [CONFIGURATION],
     },

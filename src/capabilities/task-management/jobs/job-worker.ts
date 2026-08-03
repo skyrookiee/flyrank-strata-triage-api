@@ -27,6 +27,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private held = 0;
   private maintenanceAt = 0;
   private heartbeatAt = 0;
+  private stopped = false;
 
   constructor(
     private readonly jobs: JobRepository,
@@ -44,6 +45,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    this.stopped = false;
     const interval = this.configuration.jobs.pollIntervalMs;
 
     if (interval === 0) {
@@ -57,6 +59,8 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy(): void {
+    this.stopped = true;
+
     if (this.timer !== undefined) {
       clearInterval(this.timer);
       this.timer = undefined;
@@ -64,12 +68,16 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async takeWork(): Promise<void> {
+    if (this.stopped) {
+      return;
+    }
+
     await this.fireSchedules();
     await this.keepTheServiceTidy();
 
     void this.publishTheDepth();
 
-    while (this.held < this.bound()) {
+    while (!this.stopped && this.held < this.bound()) {
       const job = await this.take();
 
       if (job === null) {
@@ -79,7 +87,9 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
       void this.hold(job);
     }
 
-    await this.sayHeartbeat();
+    if (!this.stopped) {
+      await this.sayHeartbeat();
+    }
   }
 
      
@@ -180,7 +190,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async take(): Promise<Job | null> {
-    if (this.held >= this.bound()) {
+    if (this.stopped || this.held >= this.bound()) {
       return null;
     }
 

@@ -43,7 +43,7 @@ describe('the versioned environment contract', () => {
 
   it('names exactly the variables the schema knows, and no others', () => {
     expect(Object.keys(example).sort()).toEqual([...CONFIGURATION_VARIABLE_NAMES].sort());
-    expect(CONFIGURATION_VARIABLE_NAMES).toHaveLength(54);
+    expect(CONFIGURATION_VARIABLE_NAMES).toHaveLength(55);
   });
 
   it('carries a value every variable accepts', () => {
