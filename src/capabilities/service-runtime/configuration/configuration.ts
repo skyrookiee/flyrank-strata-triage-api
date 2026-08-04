@@ -143,10 +143,7 @@ function freeze<T>(value: T): T {
                                                                             
                                                       
    
-function readEnvironment<TParsed>(
-  source: NodeJS.ProcessEnv,
-  schema: z.ZodType<TParsed, z.ZodTypeDef, unknown>,
-): TParsed {
+function readEnvironment<TParsed>(source: NodeJS.ProcessEnv, schema: z.ZodType<TParsed, unknown>): TParsed {
   const values = readVariables(source);
   const result = schema.safeParse(values);
 

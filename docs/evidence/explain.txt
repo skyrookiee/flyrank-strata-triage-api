@@ -1,150 +1,150 @@
 == task list: one page of one owner ==
                                                          QUERY PLAN                                                         
 ----------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.42..22.09 rows=20 width=207) (actual rows=20 loops=1)
+ Limit  (cost=0.42..21.05 rows=20 width=207) (actual rows=20 loops=1)
    Buffers: shared hit=23
-   ->  Index Scan using tasks_owner_created_idx on tasks  (cost=0.42..5575.71 rows=5145 width=207) (actual rows=20 loops=1)
+   ->  Index Scan using tasks_owner_created_idx on tasks  (cost=0.42..4997.02 rows=4843 width=207) (actual rows=20 loops=1)
          Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
          Filter: (archived_at IS NULL)
          Buffers: shared hit=23
  Planning:
-   Buffers: shared hit=98
- Planning Time: 0.204 ms
- Execution Time: 0.039 ms
+   Buffers: shared hit=106
+ Planning Time: 0.196 ms
+ Execution Time: 0.038 ms
 (10 rows)
 
 == task list: the count beside the page ==
                                                          QUERY PLAN                                                         
 ----------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=3026.36..3026.37 rows=1 width=8) (actual rows=1 loops=1)
-   Buffers: shared hit=151
-   ->  Bitmap Heap Scan on tasks  (cost=85.23..3013.50 rows=5145 width=0) (actual rows=4865 loops=1)
+ Aggregate  (cost=3028.61..3028.62 rows=1 width=8) (actual rows=1 loops=1)
+   Buffers: shared hit=145
+   ->  Bitmap Heap Scan on tasks  (cost=62.85..3016.51 rows=4843 width=0) (actual rows=4865 loops=1)
          Recheck Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
          Filter: (archived_at IS NULL)
          Rows Removed by Filter: 135
-         Heap Blocks: exact=145
-         Buffers: shared hit=151
-         ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..83.95 rows=5287 width=0) (actual rows=5000 loops=1)
+         Heap Blocks: exact=139
+         Buffers: shared hit=145
+         ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..61.63 rows=4979 width=0) (actual rows=5000 loops=1)
                Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                Buffers: shared hit=6
  Planning:
    Buffers: shared hit=6
- Planning Time: 0.044 ms
- Execution Time: 0.921 ms
+ Planning Time: 0.315 ms
+ Execution Time: 0.850 ms
 (15 rows)
 
 == report aggregate: thirty days ==
                                                                                                QUERY PLAN                                                                                               
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Result  (cost=24793.01..24793.02 rows=1 width=868) (actual rows=1 loops=1)
-   Buffers: shared hit=3465
+ Result  (cost=24332.49..24332.50 rows=1 width=868) (actual rows=1 loops=1)
+   Buffers: shared hit=3440 read=2
    CTE scoped
-     ->  Hash Join  (cost=3255.24..6328.28 rows=449 width=28) (actual rows=419 loops=1)
+     ->  Hash Join  (cost=3212.61..6280.28 rows=415 width=28) (actual rows=419 loops=1)
            Hash Cond: (a.task_id = t.id)
-           Buffers: shared hit=689
-           ->  Bitmap Heap Scan on ai_classifications a  (cost=175.62..3226.30 rows=8519 width=44) (actual rows=8423 loops=1)
+           Buffers: shared hit=676
+           ->  Bitmap Heap Scan on ai_classifications a  (cost=133.84..3179.60 rows=8345 width=44) (actual rows=8396 loops=1)
                  Recheck Cond: ((created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
-                 Heap Blocks: exact=524
-                 Buffers: shared hit=538
-                 ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..173.49 rows=8519 width=0) (actual rows=8423 loops=1)
+                 Heap Blocks: exact=520
+                 Buffers: shared hit=531
+                 ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..131.75 rows=8345 width=0) (actual rows=8396 loops=1)
                        Index Cond: ((created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
-                       Buffers: shared hit=14
-           ->  Hash  (cost=3013.53..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                       Buffers: shared hit=11
+           ->  Hash  (cost=3016.54..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                  Buckets: 8192  Batches: 1  Memory Usage: 299kB
-                 Buffers: shared hit=151
-                 ->  Bitmap Heap Scan on tasks t  (cost=85.27..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                 Buffers: shared hit=145
+                 ->  Bitmap Heap Scan on tasks t  (cost=62.88..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                        Recheck Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
-                       Heap Blocks: exact=145
-                       Buffers: shared hit=151
-                       ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..83.95 rows=5287 width=0) (actual rows=5000 loops=1)
+                       Heap Blocks: exact=139
+                       Buffers: shared hit=145
+                       ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..61.63 rows=4979 width=0) (actual rows=5000 loops=1)
                              Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                              Buffers: shared hit=6
    InitPlan 2 (returns $1)
-     ->  Subquery Scan on totals  (cost=21.33..21.38 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=689
-           ->  Aggregate  (cost=21.33..21.36 rows=1 width=32) (actual rows=1 loops=1)
-                 Buffers: shared hit=689
-                 ->  CTE Scan on scoped  (cost=0.00..8.98 rows=449 width=16) (actual rows=419 loops=1)
-                       Buffers: shared hit=689
+     ->  Subquery Scan on totals  (cost=19.72..19.76 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=676
+           ->  Aggregate  (cost=19.72..19.75 rows=1 width=32) (actual rows=1 loops=1)
+                 Buffers: shared hit=676
+                 ->  CTE Scan on scoped  (cost=0.00..8.30 rows=415 width=16) (actual rows=419 loops=1)
+                       Buffers: shared hit=676
    InitPlan 3 (returns $2)
-     ->  Subquery Scan on previous_totals  (cost=6359.39..6359.43 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=683
-           ->  Aggregate  (cost=6359.39..6359.42 rows=1 width=32) (actual rows=1 loops=1)
-                 Buffers: shared hit=683
-                 ->  Hash Join  (cost=3254.58..6347.12 rows=446 width=16) (actual rows=421 loops=1)
+     ->  Subquery Scan on previous_totals  (cost=6315.33..6315.37 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=678
+           ->  Aggregate  (cost=6315.33..6315.36 rows=1 width=32) (actual rows=1 loops=1)
+                 Buffers: shared hit=678
+                 ->  Hash Join  (cost=3213.33..6303.80 rows=419 width=16) (actual rows=421 loops=1)
                        Hash Cond: (a_1.task_id = t_1.id)
-                       Buffers: shared hit=683
-                       ->  Bitmap Heap Scan on ai_classifications a_1  (cost=174.96..3245.31 rows=8454 width=32) (actual rows=8420 loops=1)
+                       Buffers: shared hit=678
+                       ->  Bitmap Heap Scan on ai_classifications a_1  (cost=134.56..3202.93 rows=8415 width=32) (actual rows=8420 loops=1)
                              Recheck Cond: ((created_at >= (now() - '60 days'::interval)) AND (created_at < (now() - '30 days'::interval)))
                              Heap Blocks: exact=520
-                             Buffers: shared hit=532
-                             ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..172.84 rows=8454 width=0) (actual rows=8420 loops=1)
+                             Buffers: shared hit=533
+                             ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..132.45 rows=8415 width=0) (actual rows=8420 loops=1)
                                    Index Cond: ((created_at >= (now() - '60 days'::interval)) AND (created_at < (now() - '30 days'::interval)))
-                                   Buffers: shared hit=12
-                       ->  Hash  (cost=3013.53..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                                   Buffers: shared hit=13
+                       ->  Hash  (cost=3016.54..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                              Buckets: 8192  Batches: 1  Memory Usage: 299kB
-                             Buffers: shared hit=151
-                             ->  Bitmap Heap Scan on tasks t_1  (cost=85.27..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                             Buffers: shared hit=145
+                             ->  Bitmap Heap Scan on tasks t_1  (cost=62.88..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                                    Recheck Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
-                                   Heap Blocks: exact=145
-                                   Buffers: shared hit=151
-                                   ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..83.95 rows=5287 width=0) (actual rows=5000 loops=1)
+                                   Heap Blocks: exact=139
+                                   Buffers: shared hit=145
+                                   ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..61.63 rows=4979 width=0) (actual rows=5000 loops=1)
                                          Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                                          Buffers: shared hit=6
    InitPlan 4 (returns $3)
-     ->  Aggregate  (cost=27.59..27.60 rows=1 width=32) (actual rows=1 loops=1)
+     ->  Aggregate  (cost=26.14..26.15 rows=1 width=32) (actual rows=1 loops=1)
            Buffers: shared hit=3
-           ->  Subquery Scan on days  (cost=19.08..26.58 rows=200 width=32) (actual rows=31 loops=1)
-                 ->  HashAggregate  (cost=19.08..24.58 rows=200 width=20) (actual rows=31 loops=1)
+           ->  Subquery Scan on days  (cost=17.64..25.14 rows=200 width=32) (actual rows=31 loops=1)
+                 ->  HashAggregate  (cost=17.64..23.14 rows=200 width=20) (actual rows=31 loops=1)
                        Group Key: (date_trunc('day'::text, (scoped_1.created_at AT TIME ZONE 'UTC'::text)))::date
                        Batches: 1  Memory Usage: 40kB
-                       ->  CTE Scan on scoped scoped_1  (cost=0.00..12.35 rows=449 width=16) (actual rows=419 loops=1)
+                       ->  CTE Scan on scoped scoped_1  (cost=0.00..11.41 rows=415 width=16) (actual rows=419 loops=1)
    InitPlan 5 (returns $4)
-     ->  Aggregate  (cost=23.63..23.64 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=11
-           ->  Subquery Scan on categories  (cost=23.54..23.60 rows=5 width=24) (actual rows=5 loops=1)
-                 Buffers: shared hit=11
-                 ->  Limit  (cost=23.54..23.55 rows=5 width=44) (actual rows=5 loops=1)
-                       Buffers: shared hit=11
-                       ->  Sort  (cost=23.54..24.04 rows=200 width=44) (actual rows=5 loops=1)
+     ->  Aggregate  (cost=22.44..22.45 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=9 read=2
+           ->  Subquery Scan on categories  (cost=22.35..22.41 rows=5 width=24) (actual rows=5 loops=1)
+                 Buffers: shared hit=9 read=2
+                 ->  Limit  (cost=22.35..22.36 rows=5 width=44) (actual rows=5 loops=1)
+                       Buffers: shared hit=9 read=2
+                       ->  Sort  (cost=22.35..22.85 rows=200 width=44) (actual rows=5 loops=1)
                              Sort Key: ((count(*))::integer) DESC, (COALESCE((scoped_2.category)::text, 'uncategorised'::text))
                              Sort Method: quicksort  Memory: 25kB
-                             Buffers: shared hit=11
-                             ->  HashAggregate  (cost=15.72..20.22 rows=200 width=44) (actual rows=5 loops=1)
+                             Buffers: shared hit=9 read=2
+                             ->  HashAggregate  (cost=14.53..19.02 rows=200 width=44) (actual rows=5 loops=1)
                                    Group Key: COALESCE((scoped_2.category)::text, 'uncategorised'::text)
                                    Batches: 1  Memory Usage: 40kB
-                                   Buffers: shared hit=11
-                                   ->  CTE Scan on scoped scoped_2  (cost=0.00..11.23 rows=449 width=40) (actual rows=419 loops=1)
-                                         Buffers: shared hit=11
+                                   Buffers: shared hit=9 read=2
+                                   ->  CTE Scan on scoped scoped_2  (cost=0.00..10.38 rows=415 width=40) (actual rows=419 loops=1)
+                                         Buffers: shared hit=9 read=2
    InitPlan 6 (returns $5)
-     ->  Aggregate  (cost=6351.19..6351.20 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=693
-           ->  Subquery Scan on entries  (cost=6347.69..6350.19 rows=200 width=81) (actual rows=200 loops=1)
-                 Buffers: shared hit=689
-                 ->  Limit  (cost=6347.69..6348.19 rows=200 width=57) (actual rows=200 loops=1)
-                       Buffers: shared hit=689
-                       ->  Sort  (cost=6347.69..6348.81 rows=449 width=57) (actual rows=200 loops=1)
+     ->  Aggregate  (cost=6301.72..6301.73 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=680
+           ->  Subquery Scan on entries  (cost=6298.22..6300.72 rows=200 width=81) (actual rows=200 loops=1)
+                 Buffers: shared hit=676
+                 ->  Limit  (cost=6298.22..6298.72 rows=200 width=57) (actual rows=200 loops=1)
+                       Buffers: shared hit=676
+                       ->  Sort  (cost=6298.22..6299.25 rows=415 width=57) (actual rows=200 loops=1)
                              Sort Key: a_2.created_at DESC, a_2.id DESC
                              Sort Method: top-N heapsort  Memory: 72kB
-                             Buffers: shared hit=689
-                             ->  Hash Join  (cost=3255.24..6328.28 rows=449 width=57) (actual rows=419 loops=1)
+                             Buffers: shared hit=676
+                             ->  Hash Join  (cost=3212.61..6280.28 rows=415 width=57) (actual rows=419 loops=1)
                                    Hash Cond: (a_2.task_id = t_2.id)
-                                   Buffers: shared hit=689
-                                   ->  Bitmap Heap Scan on ai_classifications a_2  (cost=175.62..3226.30 rows=8519 width=73) (actual rows=8423 loops=1)
+                                   Buffers: shared hit=676
+                                   ->  Bitmap Heap Scan on ai_classifications a_2  (cost=133.84..3179.60 rows=8345 width=73) (actual rows=8396 loops=1)
                                          Recheck Cond: ((created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
-                                         Heap Blocks: exact=524
-                                         Buffers: shared hit=538
-                                         ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..173.49 rows=8519 width=0) (actual rows=8423 loops=1)
+                                         Heap Blocks: exact=520
+                                         Buffers: shared hit=531
+                                         ->  Bitmap Index Scan on ai_classifications_created_idx  (cost=0.00..131.75 rows=8345 width=0) (actual rows=8396 loops=1)
                                                Index Cond: ((created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
-                                               Buffers: shared hit=14
-                                   ->  Hash  (cost=3013.53..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                                               Buffers: shared hit=11
+                                   ->  Hash  (cost=3016.54..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                                          Buckets: 8192  Batches: 1  Memory Usage: 299kB
-                                         Buffers: shared hit=151
-                                         ->  Bitmap Heap Scan on tasks t_2  (cost=85.27..3013.53 rows=5287 width=16) (actual rows=5000 loops=1)
+                                         Buffers: shared hit=145
+                                         ->  Bitmap Heap Scan on tasks t_2  (cost=62.88..3016.54 rows=4979 width=16) (actual rows=5000 loops=1)
                                                Recheck Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
-                                               Heap Blocks: exact=145
-                                               Buffers: shared hit=151
-                                               ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..83.95 rows=5287 width=0) (actual rows=5000 loops=1)
+                                               Heap Blocks: exact=139
+                                               Buffers: shared hit=145
+                                               ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..61.63 rows=4979 width=0) (actual rows=5000 loops=1)
                                                      Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                                                      Buffers: shared hit=6
    InitPlan 7 (returns $6)
@@ -152,43 +152,43 @@
            Index Cond: (id = '00000000-0000-4000-8000-000000000001'::uuid)
            Buffers: shared hit=3
    InitPlan 8 (returns $7)
-     ->  Subquery Scan on tasks_of_the_period  (cost=854.81..854.86 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=409
-           ->  Aggregate  (cost=854.81..854.85 rows=1 width=40) (actual rows=1 loops=1)
-                 Buffers: shared hit=409
-                 ->  Index Scan using tasks_owner_created_idx on tasks  (cost=0.42..834.16 rows=459 width=28) (actual rows=419 loops=1)
+     ->  Subquery Scan on tasks_of_the_period  (cost=750.35..750.40 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=414
+           ->  Aggregate  (cost=750.35..750.39 rows=1 width=40) (actual rows=1 loops=1)
+                 Buffers: shared hit=414
+                 ->  Index Scan using tasks_owner_created_idx on tasks  (cost=0.42..731.27 rows=424 width=28) (actual rows=419 loops=1)
                        Index Cond: ((owner_id = '00000000-0000-4000-8000-000000000001'::uuid) AND (created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
-                       Buffers: shared hit=409
+                       Buffers: shared hit=414
    InitPlan 9 (returns $8)
-     ->  Subquery Scan on tasks_finished_in_the_period  (cost=3078.47..3078.49 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=151
-           ->  Aggregate  (cost=3078.47..3078.48 rows=1 width=4) (actual rows=1 loops=1)
-                 Buffers: shared hit=151
-                 ->  Bitmap Heap Scan on tasks tasks_1  (cost=83.96..3078.31 rows=62 width=0) (actual rows=60 loops=1)
+     ->  Subquery Scan on tasks_finished_in_the_period  (cost=3077.71..3077.74 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=145
+           ->  Aggregate  (cost=3077.71..3077.72 rows=1 width=4) (actual rows=1 loops=1)
+                 Buffers: shared hit=145
+                 ->  Bitmap Heap Scan on tasks tasks_1  (cost=61.65..3077.55 rows=65 width=0) (actual rows=60 loops=1)
                        Recheck Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                        Filter: ((completed_at < now()) AND (completed_at >= (now() - '30 days'::interval)))
                        Rows Removed by Filter: 4940
-                       Heap Blocks: exact=145
-                       Buffers: shared hit=151
-                       ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..83.95 rows=5287 width=0) (actual rows=5000 loops=1)
+                       Heap Blocks: exact=139
+                       Buffers: shared hit=145
+                       ->  Bitmap Index Scan on tasks_owner_category_idx  (cost=0.00..61.63 rows=4979 width=0) (actual rows=5000 loops=1)
                              Index Cond: (owner_id = '00000000-0000-4000-8000-000000000001'::uuid)
                              Buffers: shared hit=6
    InitPlan 10 (returns $9)
-     ->  Aggregate  (cost=876.74..876.75 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=410
-           ->  Subquery Scan on tasks_by_day  (cost=857.89..874.54 rows=440 width=24) (actual rows=31 loops=1)
-                 Buffers: shared hit=410
-                 ->  GroupAggregate  (cost=857.89..870.14 rows=440 width=8) (actual rows=31 loops=1)
+     ->  Aggregate  (cost=770.39..770.40 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=414
+           ->  Subquery Scan on tasks_by_day  (cost=752.96..768.35 rows=407 width=24) (actual rows=31 loops=1)
+                 Buffers: shared hit=414
+                 ->  GroupAggregate  (cost=752.96..764.28 rows=407 width=8) (actual rows=31 loops=1)
                        Group Key: ((date_trunc('day'::text, (tasks_2.created_at AT TIME ZONE 'UTC'::text)))::date)
-                       Buffers: shared hit=410
-                       ->  Sort  (cost=857.89..859.04 rows=459 width=4) (actual rows=419 loops=1)
+                       Buffers: shared hit=414
+                       ->  Sort  (cost=752.96..754.02 rows=424 width=4) (actual rows=419 loops=1)
                              Sort Key: ((date_trunc('day'::text, (tasks_2.created_at AT TIME ZONE 'UTC'::text)))::date)
                              Sort Method: quicksort  Memory: 25kB
-                             Buffers: shared hit=410
-                             ->  Index Only Scan using tasks_owner_created_idx on tasks tasks_2  (cost=0.42..837.60 rows=459 width=4) (actual rows=419 loops=1)
+                             Buffers: shared hit=414
+                             ->  Index Only Scan using tasks_owner_created_idx on tasks tasks_2  (cost=0.42..734.45 rows=424 width=4) (actual rows=419 loops=1)
                                    Index Cond: ((owner_id = '00000000-0000-4000-8000-000000000001'::uuid) AND (created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
                                    Heap Fetches: 419
-                                   Buffers: shared hit=410
+                                   Buffers: shared hit=414
    InitPlan 11 (returns $10)
      ->  Subquery Scan on runs_of_the_period  (cost=8.22..8.26 rows=1 width=32) (actual rows=1 loops=1)
            Buffers: shared hit=2
@@ -225,35 +225,35 @@
                                                      Index Cond: (run_id = r.id)
                                                      Filter: ((outcome)::text = 'failed'::text)
    InitPlan 13 (returns $13)
-     ->  Aggregate  (cost=838.39..838.40 rows=1 width=32) (actual rows=1 loops=1)
-           Buffers: shared hit=409
-           ->  Subquery Scan on late_tasks  (cost=838.30..838.36 rows=5 width=76) (actual rows=5 loops=1)
-                 Buffers: shared hit=409
-                 ->  Limit  (cost=838.30..838.31 rows=5 width=60) (actual rows=5 loops=1)
-                       Buffers: shared hit=409
-                       ->  Sort  (cost=838.30..838.36 rows=24 width=60) (actual rows=5 loops=1)
+     ->  Aggregate  (cost=735.21..735.22 rows=1 width=32) (actual rows=1 loops=1)
+           Buffers: shared hit=414
+           ->  Subquery Scan on late_tasks  (cost=735.12..735.19 rows=5 width=76) (actual rows=5 loops=1)
+                 Buffers: shared hit=414
+                 ->  Limit  (cost=735.12..735.14 rows=5 width=60) (actual rows=5 loops=1)
+                       Buffers: shared hit=414
+                       ->  Sort  (cost=735.12..735.18 rows=23 width=60) (actual rows=5 loops=1)
                              Sort Key: tasks_3.due_at
                              Sort Method: top-N heapsort  Memory: 25kB
-                             Buffers: shared hit=409
-                             ->  Index Scan using tasks_owner_created_idx on tasks tasks_3  (cost=0.42..837.90 rows=24 width=60) (actual rows=90 loops=1)
+                             Buffers: shared hit=414
+                             ->  Index Scan using tasks_owner_created_idx on tasks tasks_3  (cost=0.42..734.74 rows=23 width=60) (actual rows=90 loops=1)
                                    Index Cond: ((owner_id = '00000000-0000-4000-8000-000000000001'::uuid) AND (created_at >= (now() - '30 days'::interval)) AND (created_at < now()))
                                    Filter: ((due_at IS NOT NULL) AND (status <> 'done'::task_status) AND (due_at < now()))
                                    Rows Removed by Filter: 329
-                                   Buffers: shared hit=409
+                                   Buffers: shared hit=414
  Planning:
-   Buffers: shared hit=354
- Planning Time: 1.313 ms
- Execution Time: 6.701 ms
+   Buffers: shared hit=338 read=7
+ Planning Time: 1.416 ms
+ Execution Time: 7.586 ms
 (208 rows)
 
 == job lease: one waiting job ==
                                                                                                  QUERY PLAN                                                                                                  
 -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- CTE Scan on taken  (cost=637.14..637.16 rows=1 width=1032) (actual rows=1 loops=1)
-   Buffers: shared hit=40
+ CTE Scan on taken  (cost=564.78..564.80 rows=1 width=1032) (actual rows=1 loops=1)
+   Buffers: shared hit=33
    CTE spent
      ->  Update on background_jobs  (cost=0.43..16.52 rows=1 width=804) (actual rows=100 loops=1)
-           Buffers: shared hit=1416 dirtied=4 written=4
+           Buffers: shared hit=1413 dirtied=3 written=3
            ->  Nested Loop  (cost=0.43..16.52 rows=1 width=804) (actual rows=100 loops=1)
                  Buffers: shared hit=406
                  ->  Subquery Scan on exhausted  (cost=0.15..8.21 rows=1 width=56) (actual rows=100 loops=1)
@@ -269,23 +269,23 @@
                        Index Cond: (id = exhausted.id)
                        Buffers: shared hit=300
    CTE candidate
-     ->  Limit  (cost=612.27..612.29 rows=1 width=38) (actual rows=1 loops=1)
-           Buffers: shared hit=21
-           ->  LockRows  (cost=612.27..613.95 rows=134 width=38) (actual rows=1 loops=1)
-                 Buffers: shared hit=21
-                 ->  Sort  (cost=612.27..612.61 rows=134 width=38) (actual rows=1 loops=1)
+     ->  Limit  (cost=539.91..539.92 rows=1 width=38) (actual rows=1 loops=1)
+           Buffers: shared hit=16
+           ->  LockRows  (cost=539.91..541.59 rows=134 width=38) (actual rows=1 loops=1)
+                 Buffers: shared hit=16
+                 ->  Sort  (cost=539.91..540.25 rows=134 width=38) (actual rows=1 loops=1)
                        Sort Key: background_jobs_2.available_at, background_jobs_2.created_at
                        Sort Method: quicksort  Memory: 64kB
-                       Buffers: shared hit=20
-                       ->  Bitmap Heap Scan on background_jobs background_jobs_2  (cost=83.38..611.60 rows=134 width=38) (actual rows=500 loops=1)
+                       Buffers: shared hit=15
+                       ->  Bitmap Heap Scan on background_jobs background_jobs_2  (cost=15.38..539.24 rows=134 width=38) (actual rows=500 loops=1)
                              Recheck Cond: (((available_at <= now()) AND ((state)::text = 'pending'::text)) OR ((lease_expires_at < now()) AND ((state)::text = 'running'::text)))
                              Filter: ((attempts < max_attempts) AND ((((state)::text = 'pending'::text) AND (available_at <= now())) OR (((state)::text = 'running'::text) AND (lease_expires_at < now()))))
                              Rows Removed by Filter: 100
-                             Heap Blocks: exact=18
-                             Buffers: shared hit=20
-                             ->  BitmapOr  (cost=83.38..83.38 rows=402 width=0) (actual rows=0 loops=1)
+                             Heap Blocks: exact=13
+                             Buffers: shared hit=15
+                             ->  BitmapOr  (cost=15.38..15.38 rows=402 width=0) (actual rows=0 loops=1)
                                    Buffers: shared hit=2
-                                   ->  Bitmap Index Scan on background_jobs_ready_idx  (cost=0.00..79.15 rows=400 width=0) (actual rows=400 loops=1)
+                                   ->  Bitmap Index Scan on background_jobs_ready_idx  (cost=0.00..11.15 rows=400 width=0) (actual rows=419 loops=1)
                                          Index Cond: (available_at <= now())
                                          Buffers: shared hit=1
                                    ->  Bitmap Index Scan on background_jobs_lease_idx  (cost=0.00..4.16 rows=2 width=0) (actual rows=200 loops=1)
@@ -293,34 +293,34 @@
                                          Buffers: shared hit=1
    CTE taken
      ->  Update on background_jobs j  (cost=0.29..8.34 rows=1 width=390) (actual rows=1 loops=1)
-           Buffers: shared hit=40
+           Buffers: shared hit=33
            ->  Nested Loop  (cost=0.29..8.34 rows=1 width=390) (actual rows=1 loops=1)
-                 Buffers: shared hit=24
+                 Buffers: shared hit=19
                  ->  CTE Scan on candidate c  (cost=0.00..0.02 rows=1 width=56) (actual rows=1 loops=1)
-                       Buffers: shared hit=21
+                       Buffers: shared hit=16
                  ->  Index Scan using background_jobs_pkey on background_jobs j  (cost=0.29..8.30 rows=1 width=34) (actual rows=1 loops=1)
                        Index Cond: (id = c.id)
                        Buffers: shared hit=3
  Planning:
-   Buffers: shared hit=76
- Planning Time: 0.257 ms
+   Buffers: shared hit=82
+ Planning Time: 0.321 ms
  Trigger for constraint background_jobs_owner_id_fkey on background_jobs: calls=101
- Execution Time: 1.539 ms
+ Execution Time: 1.440 ms
 (57 rows)
 
 == due schedules ==
                                                               QUERY PLAN                                                               
 ---------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.29..0.76 rows=10 width=72) (actual rows=10 loops=1)
+ Limit  (cost=0.29..0.73 rows=10 width=72) (actual rows=10 loops=1)
    Buffers: shared hit=13
-   ->  LockRows  (cost=0.29..932.73 rows=20000 width=72) (actual rows=10 loops=1)
+   ->  LockRows  (cost=0.29..872.73 rows=20000 width=72) (actual rows=10 loops=1)
          Buffers: shared hit=13
-         ->  Index Scan using job_schedules_due_idx on job_schedules  (cost=0.29..732.73 rows=20000 width=72) (actual rows=10 loops=1)
+         ->  Index Scan using job_schedules_due_idx on job_schedules  (cost=0.29..672.73 rows=20000 width=72) (actual rows=10 loops=1)
                Index Cond: (next_fire_at <= now())
                Buffers: shared hit=3
  Planning:
    Buffers: shared hit=46
- Planning Time: 0.080 ms
- Execution Time: 0.021 ms
+ Planning Time: 0.091 ms
+ Execution Time: 0.020 ms
 (11 rows)
 

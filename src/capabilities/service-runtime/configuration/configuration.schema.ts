@@ -10,16 +10,16 @@ export const FALSEY_TOKENS = ['false', '0', 'no', 'off'] as const;
 export const BOOLEAN_TOKENS = [...TRUTHY_TOKENS, ...FALSEY_TOKENS] as const;
 
 function oneOf(values: readonly string[]) {
-  return { errorMap: () => ({ message: `expected one of ${values.join(', ')}` }) };
+  return { error: `expected one of ${values.join(', ')}` };
 }
 
 function text(fallback: string) {
-  return z.string({ required_error: 'is required' }).min(1, 'must not be empty').default(fallback);
+  return z.string({ error: 'is required' }).min(1, 'must not be empty').default(fallback);
 }
 
 function integer(fallback: number, minimum: number, maximum: number) {
   return z.coerce
-    .number({ invalid_type_error: 'expected a number' })
+    .number({ error: 'expected a number' })
     .int('expected an integer')
     .min(minimum, `expected at least ${minimum}`)
     .max(maximum, `expected at most ${maximum}`)
@@ -35,7 +35,7 @@ function flag(fallback: 'true' | 'false') {
 
 function email() {
   return z
-    .string({ required_error: 'is required' })
+    .string({ error: 'is required' })
     .min(3, 'must not be empty')
     .email('must be an email address')
     .default('strata@example.com');
@@ -43,7 +43,7 @@ function email() {
 
 function decimal(fallback: number, minimum: number, maximum: number) {
   return z.coerce
-    .number({ invalid_type_error: 'expected a number' })
+    .number({ error: 'expected a number' })
     .min(minimum, `expected at least ${minimum}`)
     .max(maximum, `expected at most ${maximum}`)
     .default(fallback);
@@ -83,17 +83,17 @@ export const environmentSchema = z.object({
   DATABASE_PORT: integer(5432, 1, 65535),
   DATABASE_NAME: text('strata'),
   DATABASE_USER: text('strata'),
-  DATABASE_PASSWORD: z.string({ required_error: 'is required' }).min(1, 'must not be empty'),
+  DATABASE_PASSWORD: z.string({ error: 'is required' }).min(1, 'must not be empty'),
   TEST_DATABASE_NAME: text('strata_test'),
-  JWT_SECRET: z.string({ required_error: 'is required' }).min(32, 'expected at least 32 characters'),
+  JWT_SECRET: z.string({ error: 'is required' }).min(32, 'expected at least 32 characters'),
   JWT_EXPIRES_IN_SECONDS: integer(900, 1, 86_400),
   AUTH_REFRESH_TOKEN_EXPIRES_IN_SECONDS: integer(604_800, 1, 31_536_000),
   AUTH_MAX_FAILED_ATTEMPTS: integer(5, 1, 1000),
   AUTH_MAX_FAILED_ATTEMPTS_PER_IP: integer(50, 1, 100_000),
   AUTH_FAILED_ATTEMPT_WINDOW_SECONDS: integer(900, 1, 86_400),
-  OPENAI_BASE_URL: z.string({ required_error: 'is required' }).trim().url('expected an absolute URL').optional(),
-  OPENAI_API_KEY: z.string({ required_error: 'is required' }).optional(),
-  OPENAI_MODEL: z.string({ required_error: 'is required' }).trim().min(1, 'must not be empty').optional(),
+  OPENAI_BASE_URL: z.string({ error: 'is required' }).trim().url('expected an absolute URL').optional(),
+  OPENAI_API_KEY: z.string({ error: 'is required' }).optional(),
+  OPENAI_MODEL: z.string({ error: 'is required' }).trim().min(1, 'must not be empty').optional(),
   OPENAI_REASONING_EFFORT: z.enum(REASONING_EFFORTS, oneOf(REASONING_EFFORTS)).optional(),
   AI_ENABLED: switchFlag('true'),
   AI_PROVIDER: z.enum(PROVIDER_MODES, oneOf(PROVIDER_MODES)).default('remote'),
@@ -111,15 +111,10 @@ export const environmentSchema = z.object({
   AI_STUB_MODEL_NAME: text('stub'),
   MAX_REQUEST_BODY_BYTES: integer(65_536, 1, 100_000_000),
   CORS_ALLOWED_ORIGINS: z
-    .string({ required_error: 'is required' })
+    .string({ error: 'is required' })
     .default('')
     .transform(splitOrigins)
-    .refine(
-      (entries) => entries.every(isValidOrigin),
-      (entries) => ({
-        message: `expected a comma-separated list of valid origins, received "${entries.find((entry) => !isValidOrigin(entry))}"`,
-      }),
-    ),
+    .refine((entries) => entries.every(isValidOrigin), { message: 'expected a comma-separated list of valid origins' }),
   LIVE_PROVIDER_TESTS: flag('false'),
   REPORT_STORAGE_PATH: text('./.strata-reports'),
   REPORT_RETENTION_DAYS: integer(90, 1, 3650),
