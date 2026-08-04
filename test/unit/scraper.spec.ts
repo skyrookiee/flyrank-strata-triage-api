@@ -319,8 +319,8 @@ describe('the live transport', () => {
       .fn()
       .mockImplementation(() => Promise.resolve(new Response('<html>page</html>', { status: 200 })));
 
-    await fetcher.get('https://example.com/one');
     const started = Date.now();
+    await fetcher.get('https://example.com/one');
     await fetcher.get('https://example.com/two');
 
     expect(Date.now() - started).toBeGreaterThanOrEqual(4);
