@@ -1,7 +1,7 @@
 {
   "model": "the local provider",
   "promptVersion": "strata-classify-task.v1",
-  "recordedAt": "2026-11-10T22:29:27.216Z",
+  "recordedAt": "2026-11-11T08:44:08.198Z",
   "groups": {
     "overall": {
       "count": 29,
@@ -10,7 +10,7 @@
       "priorityAccuracy": 0.52,
       "combinedAccuracy": 0,
       "repairRate": 0,
-      "meanLatencyMs": 0.07,
+      "meanLatencyMs": 0.03,
       "meanConfidenceCorrect": 0,
       "meanConfidenceIncorrect": 0.2
     },
@@ -32,7 +32,7 @@
       "priorityAccuracy": 0.86,
       "combinedAccuracy": 0,
       "repairRate": 0,
-      "meanLatencyMs": 0.14,
+      "meanLatencyMs": 0,
       "meanConfidenceCorrect": 0,
       "meanConfidenceIncorrect": 0.2
     },
@@ -387,7 +387,7 @@
       "confidence": 0.2,
       "repairCount": 0,
       "failureReason": null,
-      "elapsedMs": 1,
+      "elapsedMs": 0,
       "expectedCategory": "chore",
       "expectedPriority": "medium",
       "band": "hard",
