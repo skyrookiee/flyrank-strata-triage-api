@@ -29,6 +29,7 @@ const required = [
   'docs/evidence/explain.txt',
   'docs/evidence/soak-5min.txt',
   'docs/evidence/soak-60min.txt',
+  'docs/evidence/contract.txt',
 ];
 
 for (const file of required) {

@@ -1,0 +1,4 @@
+README routes: 43
+inventory routes: 43
+OpenAPI routes: 43
+contract: the three descriptions agree; 0 drift

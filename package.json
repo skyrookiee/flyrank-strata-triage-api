@@ -1,6 +1,6 @@
 {
   "name": "strata-api",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "Strata — AI-assisted task classification and triage API",
   "private": true,
   "license": "UNLICENSED",
@@ -39,7 +39,11 @@
     "load:smoke": "node tools/load.mjs --smoke",
     "explain": "node tools/explain.mjs",
     "soak": "node tools/load.mjs --soak 60",
-    "soak:smoke": "node tools/load.mjs --soak 2 --soak-rate 120"
+    "soak:smoke": "node tools/load.mjs --soak 2 --soak-rate 120",
+    "backup": "node tools/backup.mjs",
+    "restore": "node tools/restore.mjs",
+    "backup:check": "node tools/backup-check.mjs",
+    "contract:check": "node tools/contract-check.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

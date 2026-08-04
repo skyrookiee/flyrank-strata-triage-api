@@ -110,6 +110,7 @@ export const environmentSchema = z.object({
   AI_QUARANTINE_MODE: z.enum(['hash', 'full']).default('hash'),
   AI_STUB_MODEL_NAME: text('stub'),
   MAX_REQUEST_BODY_BYTES: integer(65_536, 1, 100_000_000),
+  METRICS_PUBLIC: flag('true'),
   CORS_ALLOWED_ORIGINS: z
     .string({ error: 'is required' })
     .default('')

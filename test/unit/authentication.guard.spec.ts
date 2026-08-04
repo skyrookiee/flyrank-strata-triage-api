@@ -28,6 +28,14 @@ function openHandler(): void {}
 
 Reflect.defineMetadata(PUBLIC_ROUTE_METADATA, true, openHandler);
 
+function conditionalHandler(): void {}
+
+Reflect.defineMetadata(
+  PUBLIC_ROUTE_METADATA,
+  (configuration: { observability?: { metricsPublic: boolean } }) => configuration.observability?.metricsPublic ?? true,
+  conditionalHandler,
+);
+
 function closedHandler(): void {}
 
 interface RequestLike {
@@ -62,10 +70,20 @@ function aRepository(identity: AccountIdentity | null): { repository: UserReposi
 function aGuard(
   identity: AccountIdentity | null,
   secret = SECRET,
+  metricsPublic = true,
 ): { guard: AuthenticationGuard; findIdentityById: jest.Mock } {
   const { repository, findIdentityById } = aRepository(identity);
+  const configuration = parseConfiguration({
+    JWT_SECRET: secret,
+    DATABASE_PASSWORD: 'a-database-password',
+    AI_ENABLED: 'false',
+    ...(metricsPublic ? {} : { METRICS_PUBLIC: 'false' }),
+  });
 
-  return { guard: new AuthenticationGuard(new Reflector(), aTokenService(secret), repository), findIdentityById };
+  return {
+    guard: new AuthenticationGuard(new Reflector(), aTokenService(secret), repository, configuration),
+    findIdentityById,
+  };
 }
 
 function aRequest(authorization?: string): RequestLike {
@@ -98,6 +116,17 @@ describe('the authentication guard', () => {
 
     expect(allowed).toBe(true);
     expect(findIdentityById).not.toHaveBeenCalled();
+  });
+
+  it('lets a route whose visibility is a setting decide', async () => {
+    const open = aGuard(IDENTITY, SECRET, true);
+    const closed = aGuard(IDENTITY, SECRET, false);
+
+    expect(await open.guard.canActivate(aContext(aRequest(), ProtectedController, conditionalHandler))).toBe(true);
+
+    await expect(
+      closed.guard.canActivate(aContext(aRequest(), ProtectedController, conditionalHandler)),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 
   it('refuses a request with no credential', async () => {

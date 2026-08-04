@@ -17,7 +17,7 @@ export class MetricsController implements OnModuleInit {
     this.catalog.register('GET', '/metrics');
   }
 
-  @PublicRoute()
+  @PublicRoute((configuration) => configuration.observability?.metricsPublic ?? true)
   @ApiOperation({ summary: 'The measurements of the service.' })
   @ApiResponses(responses({ status: 200, description: 'The measurements, written for a scraper.' }, PUBLIC_ERROR_CODES))
   @Get()

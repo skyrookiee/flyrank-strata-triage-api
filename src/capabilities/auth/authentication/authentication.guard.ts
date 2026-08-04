@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CanActivate, ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 import { Reflector } from '@nestjs/core';
 import { UserRepository } from '../accounts/user.repository';
+import { CONFIGURATION } from '../../service-runtime/configuration/configuration.module';
+import type { ServiceConfiguration } from '../../service-runtime/configuration/configuration';
 import { PUBLIC_ROUTE_METADATA } from '../../service-runtime/errors/public-route.decorator';
+import type { PublicRoutePredicate } from '../../service-runtime/errors/public-route.decorator';
 import { UnauthorizedError } from '../../service-runtime/errors/service-error';
 import { TokenService } from '../tokens/token.service';
 import { isAccountIdentifier } from '../accounts/account-identifier';
@@ -31,6 +34,7 @@ export class AuthenticationGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly tokens: TokenService,
     private readonly accounts: UserRepository,
+    @Inject(CONFIGURATION) private readonly configuration: ServiceConfiguration,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -58,10 +62,16 @@ export class AuthenticationGuard implements CanActivate {
   }
 
   private isPublic(context: ExecutionContext): boolean {
-    return (
-      this.reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE_METADATA, [context.getHandler(), context.getClass()]) ===
-      true
-    );
+    const marker = this.reflector.getAllAndOverride<boolean | PublicRoutePredicate>(PUBLIC_ROUTE_METADATA, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    if (marker === true) {
+      return true;
+    }
+
+    return typeof marker === 'function' ? marker(this.configuration) : false;
   }
 
      

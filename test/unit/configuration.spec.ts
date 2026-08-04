@@ -85,6 +85,11 @@ describe('configuration parsing', () => {
     expect(configuration.transport).toEqual({ maxRequestBodyBytes: 65_536, corsAllowedOrigins: [] });
   });
 
+  it('makes the metrics public by default and private when asked', () => {
+    expect(parseConfiguration(environment()).observability?.metricsPublic).toBe(true);
+    expect(parseConfiguration(environment({ METRICS_PUBLIC: 'false' })).observability?.metricsPublic).toBe(false);
+  });
+
   it('carries the provider values the environment gave rather than a default for them', () => {
     const configuration = parseConfiguration(environment());
 

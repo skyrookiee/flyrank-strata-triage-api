@@ -50,6 +50,14 @@ export interface ServiceConfiguration {
     readonly maxRequestBodyBytes: number;
     readonly corsAllowedOrigins: readonly string[];
   };
+  readonly observability?: {
+       
+                                                                          
+                                                                             
+                                                                           
+       
+    readonly metricsPublic: boolean;
+  };
   readonly reporting: {
     readonly storagePath: string;
     readonly retentionDays: number;
@@ -256,6 +264,9 @@ export function parseConfiguration(source: NodeJS.ProcessEnv): ServiceConfigurat
     transport: {
       maxRequestBodyBytes: parsed.MAX_REQUEST_BODY_BYTES,
       corsAllowedOrigins: parsed.CORS_ALLOWED_ORIGINS,
+    },
+    observability: {
+      metricsPublic: parsed.METRICS_PUBLIC,
     },
     reporting: {
       storagePath: parsed.REPORT_STORAGE_PATH,
