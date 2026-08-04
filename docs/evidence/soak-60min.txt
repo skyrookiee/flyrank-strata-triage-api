@@ -1,0 +1,11 @@
+
+Strata soak against http://127.0.0.1:3000/api/v1
+account report-demo@example.com
+
+duration 60 min, rate 60/min, admitted 3323, errors 0
+queue depth: min 0, max 1, mean 0.9; last wait 79 ms
+memory RSS: start 145.2 MB, peak 179.1 MB, end 179.1 MB, growth 33.9 MB
+heap used: start 44.6 MB, peak 58.7 MB, end 44.3 MB
+queue drained in 1.0 s; failed jobs during the soak 0
+samples 361
+

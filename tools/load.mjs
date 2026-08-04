@@ -246,7 +246,35 @@ async function authenticate(context) {
   }
 
   context.token = login.body.accessToken;
+  context.refreshToken = typeof login.body.refreshToken === 'string' ? login.body.refreshToken : null;
   context.email = email;
+}
+
+   
+                                    
+  
+                                                                         
+                                                                         
+                                                                      
+   
+async function refreshAccessToken(context) {
+  if (context.refreshToken === null) {
+    throw new Error('the access token expired and there is no refresh token');
+  }
+
+  const response = await apiCall(context, 'POST', '/auth/refresh', {
+    body: { refreshToken: context.refreshToken },
+  });
+
+  if (response.status !== 200 || typeof response.body?.accessToken !== 'string') {
+    throw new Error(`the access token could not be refreshed: ${response.status}`);
+  }
+
+  context.token = response.body.accessToken;
+
+  if (typeof response.body.refreshToken === 'string') {
+    context.refreshToken = response.body.refreshToken;
+  }
 }
 
 async function createTasks(context, count, prefix) {
@@ -610,9 +638,16 @@ async function soak(context) {
 
     if (now >= nextAdmission && latest.queueDepth < context.soakMaxQueue) {
       try {
-        const response = await apiCall(context, 'POST', '/reports', {
+        let response = await apiCall(context, 'POST', '/reports', {
           body: { later: true, force: true },
         });
+
+        if (response.status === 401) {
+          await refreshAccessToken(context);
+          response = await apiCall(context, 'POST', '/reports', {
+            body: { later: true, force: true },
+          });
+        }
 
         if (response.status === 202) {
           admitted += 1;
@@ -787,6 +822,7 @@ async function main() {
   const context = {
     ...options,
     token: null,
+    refreshToken: null,
     tasks: [],
     results: [],
   };

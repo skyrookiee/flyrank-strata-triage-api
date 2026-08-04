@@ -2,6 +2,22 @@ import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/Postgres
 import type { ServiceConfiguration } from '../configuration/configuration';
 import type { MigrationClass } from '../persistence/migrations';
 
+   
+                                                             
+  
+                                                                          
+                                                                       
+                                                                          
+                                                                        
+                                                                         
+                                                                            
+                                                                       
+                                  
+  
+                                                                           
+                                                                         
+                                                                           
+   
 export const CONNECTION_POOL_SIZE = 10;
 export const CONNECTION_TIMEOUT_MILLISECONDS = 5_000;
 export const IDLE_TIMEOUT_MILLISECONDS = 30_000;

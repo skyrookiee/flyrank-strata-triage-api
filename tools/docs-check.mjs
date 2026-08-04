@@ -28,6 +28,7 @@ const required = [
   'docs/evidence/evaluation-live-2026-10-29.json',
   'docs/evidence/explain.txt',
   'docs/evidence/soak-5min.txt',
+  'docs/evidence/soak-60min.txt',
 ];
 
 for (const file of required) {
