@@ -6,10 +6,11 @@ import { UserRepository } from '../capabilities/auth/accounts/user.repository';
 import { PasswordService } from '../capabilities/auth/password/password.service';
 import { loadPromptAsset } from '../capabilities/ai-triage/prompt/prompt-asset';
 import { TASK_CATEGORIES, TASK_PRIORITIES } from '../capabilities/task-management/domain/task-values';
+import { DEFAULT_REPORT_DATASET_SIZE } from './report-count';
 import { generatePassword } from './seed';
 
 export const REPORT_DATASET_EMAIL = 'report-demo@example.com';
-export const REPORT_DATASET_SIZE = 120;
+export const REPORT_DATASET_SIZE = DEFAULT_REPORT_DATASET_SIZE;
 
 const TITLES = [
   'Checkout returns 500 on an empty cart',
@@ -40,10 +41,14 @@ export interface ReportDatasetSummary {
                                                                            
                                                                              
                                                                                
-                                                                             
-                                                               
+                                                                                
+                                                                              
+                                           
    
-export async function seedReportDataset(dataSource: DataSource): Promise<ReportDatasetSummary> {
+export async function seedReportDataset(
+  dataSource: DataSource,
+  size: number = DEFAULT_REPORT_DATASET_SIZE,
+): Promise<ReportDatasetSummary> {
   const users = new UserRepository(dataSource);
   const passwords = new PasswordService();
   const password = generatePassword();
@@ -60,7 +65,7 @@ export async function seedReportDataset(dataSource: DataSource): Promise<ReportD
   await dataSource.query('DELETE FROM tasks WHERE owner_id = $1', [account.id]);
 
   await dataSource.transaction(async (manager) => {
-    for (let index = 0; index < REPORT_DATASET_SIZE; index += 1) {
+    for (let index = 0; index < size; index += 1) {
       const category = TASK_CATEGORIES[index % TASK_CATEGORIES.length] ?? 'other';
       const priority = TASK_PRIORITIES[index % TASK_PRIORITIES.length] ?? 'medium';
       const day = index % 30;
@@ -88,7 +93,7 @@ export async function seedReportDataset(dataSource: DataSource): Promise<ReportD
         throw new Error('the database returned no row for the report dataset task');
       }
 
-      const attemptDay = new Date(created.getTime() + 30 * 60 * 1000);
+      const attemptDay = new Date(Math.min(now - 1000, created.getTime() + 30 * 60 * 1000));
       const failed = index > 0 && index % 11 === 0;
       const repaired = !failed && index % 5 === 0;
       const attemptStatus = failed ? 'failed' : repaired ? 'repaired' : 'success';
@@ -119,12 +124,12 @@ export async function seedReportDataset(dataSource: DataSource): Promise<ReportD
   return {
     email: REPORT_DATASET_EMAIL,
     password,
-    tasks: REPORT_DATASET_SIZE,
-    attempts: REPORT_DATASET_SIZE,
+    tasks: size,
+    attempts: size,
   };
 }
 
-export async function runReportSeed(): Promise<readonly string[]> {
+export async function runReportSeed(size: number = DEFAULT_REPORT_DATASET_SIZE): Promise<readonly string[]> {
   const environment = readOperatorEnvironment();
 
   if (environment.nodeEnv === 'production') {
@@ -140,7 +145,7 @@ export async function runReportSeed(): Promise<readonly string[]> {
   }
 
   try {
-    const summary = await seedReportDataset(dataSource);
+    const summary = await seedReportDataset(dataSource, size);
 
     return [
       `the report dataset is written for ${summary.email}`,

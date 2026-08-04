@@ -37,6 +37,14 @@ describe('the report dataset', () => {
     expect(await counts()).toEqual({ tasks: REPORT_DATASET_SIZE, attempts: REPORT_DATASET_SIZE });
   });
 
+  it('writes the number it was asked for', async () => {
+    const summary = await seedReportDataset(dataSource, 37);
+
+    expect(summary.tasks).toBe(37);
+    expect(summary.attempts).toBe(37);
+    expect(await counts()).toEqual({ tasks: 37, attempts: 37 });
+  });
+
   it('spreads the attempts over a period a report can draw', async () => {
     await seedReportDataset(dataSource);
 

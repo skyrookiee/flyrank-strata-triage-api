@@ -1,6 +1,7 @@
+import { readReportTaskCount } from './report-count';
 import { runReportSeed } from './report-dataset';
 
-runReportSeed()
+runReportSeed(readReportTaskCount(process.argv.slice(2)))
   .then((lines) => {
     for (const line of lines) {
       console.log(line);

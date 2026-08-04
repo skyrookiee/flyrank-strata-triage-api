@@ -404,6 +404,7 @@ async function classify(context) {
 async function report202(context) {
   const scenario = SCENARIOS.find((candidate) => candidate.name === 'report-202');
   const admitted = [];
+  const started = performance.now();
 
   const result = await measure(context, scenario, async () => {
     const response = await apiCall(context, 'POST', '/reports', {
@@ -421,6 +422,7 @@ async function report202(context) {
 
   result.drained = finish.drained.length;
   result.drainStalled = finish.stalled.length;
+  result.drainMs = performance.now() - started;
   result.problems = [
     ...result.problems,
     ...finish.problems,
@@ -515,7 +517,7 @@ function printHuman(context) {
       result.stalled === undefined
         ? result.drained === undefined
           ? ''
-          : `  drained=${result.drained}`
+          : `  drained=${result.drained}${result.drainMs === undefined ? '' : ` in ${Math.round(result.drainMs)} ms`}`
         : `  stalled=${result.stalled}`;
 
     console.log(
