@@ -37,7 +37,9 @@
     "container:check": "node tools/container-check.mjs",
     "load": "node tools/load.mjs",
     "load:smoke": "node tools/load.mjs --smoke",
-    "explain": "node tools/explain.mjs"
+    "explain": "node tools/explain.mjs",
+    "soak": "node tools/load.mjs --soak 60",
+    "soak:smoke": "node tools/load.mjs --soak 2 --soak-rate 120"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

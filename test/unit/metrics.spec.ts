@@ -38,6 +38,20 @@ describe('the measurements of the service', () => {
     expect(rendered).toMatch(/strata_uptime_seconds \d+/);
   });
 
+  it('says how much memory the process holds', () => {
+    const rendered = new MetricsService().render();
+
+    for (const name of [
+      'strata_gauge_process_resident_memory_bytes',
+      'strata_gauge_process_heap_used_bytes',
+      'strata_gauge_process_heap_total_bytes',
+      'strata_gauge_process_external_memory_bytes',
+    ]) {
+      expect(rendered).toContain(`# TYPE ${name} gauge`);
+      expect(rendered).toMatch(new RegExp(`^${name} \\d+`, 'm'));
+    }
+  });
+
   it('writes a measurement with no labels without braces', () => {
     const metrics = new MetricsService();
 

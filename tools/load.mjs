@@ -46,6 +46,11 @@ Options:
   --report-count <n>     Reports admitted in the job-drain scenario (default 20)
   --timeout <ms>         Per-request timeout (default 30000)
   --drain-timeout <ms>   How long the worker may take to drain a scenario (default 120000)
+  --soak <minutes>       Run the queue soak instead of the scenarios
+  --soak-rate <n>        Report admissions per minute in the soak (default 60)
+  --soak-max-queue <n>   Pause admissions above this queue depth (default 50)
+  --soak-sample-seconds <n>  Seconds between soak samples (default 10)
+  --soak-drain-seconds <n>   How long the soak waits for the queue to drain (default 600)
   --smoke                A small run for CI
   --json                 Print the machine-readable result
   --help                 This text
@@ -67,6 +72,11 @@ function readOptions() {
       'report-count': { type: 'string' },
       timeout: { type: 'string' },
       'drain-timeout': { type: 'string' },
+      soak: { type: 'string' },
+      'soak-rate': { type: 'string' },
+      'soak-max-queue': { type: 'string' },
+      'soak-sample-seconds': { type: 'string' },
+      'soak-drain-seconds': { type: 'string' },
       smoke: { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -88,6 +98,20 @@ function readOptions() {
 
     if (!Number.isInteger(parsed) || parsed < 0) {
       throw new Error(`"${value}" is not a non-negative whole number`);
+    }
+
+    return parsed;
+  };
+
+  const positive = (value, fallback, option) => {
+    if (value === undefined) {
+      return fallback;
+    }
+
+    const parsed = Number(value);
+
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      throw new Error(`"${value}" is not a positive number for ${option}`);
     }
 
     return parsed;
@@ -126,6 +150,11 @@ function readOptions() {
     reportCount: number(values['report-count'], smoke ? 5 : 20),
     timeout: number(values.timeout, 30_000),
     drainTimeout: number(values['drain-timeout'], 120_000),
+    soak: values.soak === undefined ? null : positive(values.soak, null, '--soak'),
+    soakRate: positive(values['soak-rate'], 60, '--soak-rate'),
+    soakMaxQueue: number(values['soak-max-queue'], 50),
+    soakSampleSeconds: positive(values['soak-sample-seconds'], 10, '--soak-sample-seconds'),
+    soakDrainSeconds: positive(values['soak-drain-seconds'], 600, '--soak-drain-seconds'),
     smoke,
     json: values.json === true,
   };
@@ -160,6 +189,39 @@ async function apiCall(context, method, path, options = {}) {
   }
 
   return { status: response.status, body };
+}
+
+function metricValue(text, name) {
+  const match = new RegExp(`^${name} ([0-9.eE+-]+)$`, 'm').exec(text);
+
+  return match?.[1] === undefined ? null : Number(match[1]);
+}
+
+function metricSum(text, name) {
+  const pattern = new RegExp(`^${name}(?:\\{[^}]*\\})? ([0-9.eE+-]+)$`, 'gm');
+  let total = 0;
+
+  for (const match of text.matchAll(pattern)) {
+    total += Number(match[1]);
+  }
+
+  return total;
+}
+
+async function readMetrics(context) {
+  const response = await apiCall(context, 'GET', '/metrics');
+
+  if (response.status !== 200 || typeof response.body !== 'string') {
+    throw new Error(`the metrics endpoint answered ${response.status}`);
+  }
+
+  return {
+    queueDepth: metricValue(response.body, 'strata_gauge_queue_depth') ?? 0,
+    waitMs: metricValue(response.body, 'strata_gauge_job_wait_milliseconds'),
+    rss: metricValue(response.body, 'strata_gauge_process_resident_memory_bytes'),
+    heapUsed: metricValue(response.body, 'strata_gauge_process_heap_used_bytes'),
+    failed: metricSum(response.body, 'strata_jobs_failed_total'),
+  };
 }
 
 async function authenticate(context) {
@@ -495,6 +557,166 @@ const RUNNERS = {
   'job-drain': jobDrain,
 };
 
+   
+                                                                           
+                      
+  
+                                                                            
+                                                                             
+                                                                            
+                                                                
+   
+async function soak(context) {
+  const startedAt = performance.now();
+  const endsAt = startedAt + context.soak * 60_000;
+  const admissionMs = 60_000 / context.soakRate;
+  const sampleMs = context.soakSampleSeconds * 1000;
+  let nextAdmission = startedAt;
+  let nextSample = startedAt;
+  let lastMetricsAt = startedAt;
+  let admitted = 0;
+  let errors = 0;
+  const problems = [];
+  const samples = [];
+  let latest = await readMetrics(context);
+  const baseline = latest;
+
+  const takeSample = (at) => {
+    samples.push({
+      atSeconds: Number(((at - startedAt) / 1000).toFixed(1)),
+      queueDepth: latest.queueDepth,
+      waitMs: latest.waitMs,
+      rss: latest.rss,
+      heapUsed: latest.heapUsed,
+      admitted,
+      errors,
+    });
+  };
+
+  takeSample(startedAt);
+
+  while (performance.now() < endsAt) {
+    const now = performance.now();
+
+    if (now - lastMetricsAt >= 1000) {
+      latest = await readMetrics(context);
+      lastMetricsAt = now;
+    }
+
+    if (now >= nextSample) {
+      takeSample(now);
+      nextSample += sampleMs;
+    }
+
+    if (now >= nextAdmission && latest.queueDepth < context.soakMaxQueue) {
+      try {
+        const response = await apiCall(context, 'POST', '/reports', {
+          body: { later: true, force: true },
+        });
+
+        if (response.status === 202) {
+          admitted += 1;
+        } else {
+          errors += 1;
+          problems.push(`an admission answered ${response.status}`);
+        }
+      } catch (error) {
+        errors += 1;
+        problems.push(error instanceof Error ? error.message : String(error));
+      }
+
+      nextAdmission = performance.now() + admissionMs;
+    }
+
+    await sleep(100);
+  }
+
+  const drainStartedAt = performance.now();
+  let drained = false;
+
+  while (performance.now() - drainStartedAt < context.soakDrainSeconds * 1000) {
+    latest = await readMetrics(context);
+
+    if (latest.queueDepth === 0) {
+      drained = true;
+      break;
+    }
+
+    await sleep(1000);
+  }
+
+  const drainMs = performance.now() - drainStartedAt;
+  const queueDepths = samples.map((sample) => sample.queueDepth);
+  const rssValues = samples.map((sample) => sample.rss).filter((value) => value !== null);
+  const heapValues = samples.map((sample) => sample.heapUsed).filter((value) => value !== null);
+  const failed = latest.failed - baseline.failed;
+  const result = {
+    baseUrl: context.baseUrl,
+    account: context.email,
+    minutes: context.soak,
+    rate: context.soakRate,
+    maxQueue: context.soakMaxQueue,
+    admitted,
+    errors,
+    queue: {
+      min: queueDepths.length === 0 ? 0 : Math.min(...queueDepths),
+      max: queueDepths.length === 0 ? 0 : Math.max(...queueDepths),
+      mean: queueDepths.length === 0 ? 0 : queueDepths.reduce((total, value) => total + value, 0) / queueDepths.length,
+      lastWaitMs: latest.waitMs,
+    },
+    memory: {
+      rssStart: rssValues[0] ?? null,
+      rssPeak: rssValues.length === 0 ? null : Math.max(...rssValues),
+      rssEnd: rssValues.at(-1) ?? null,
+      heapStart: heapValues[0] ?? null,
+      heapPeak: heapValues.length === 0 ? null : Math.max(...heapValues),
+      heapEnd: heapValues.at(-1) ?? null,
+    },
+    drainMs,
+    drained,
+    failed,
+    problems: [...new Set(problems)].slice(0, 5),
+    samples,
+  };
+
+  return result;
+}
+
+async function printSoak(context, result) {
+  const megabytes = (bytes) => (bytes === null ? 'n/a' : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
+  const growth =
+    result.memory.rssEnd !== null && result.memory.rssStart !== null
+      ? result.memory.rssEnd - result.memory.rssStart
+      : null;
+
+  console.log('');
+  console.log(`Strata soak against ${result.baseUrl}`);
+  console.log(`account ${result.account}`);
+  console.log('');
+  console.log(
+    `duration ${result.minutes} min, rate ${result.rate}/min, admitted ${result.admitted}, errors ${result.errors}`,
+  );
+  console.log(
+    `queue depth: min ${result.queue.min}, max ${result.queue.max}, mean ${result.queue.mean.toFixed(1)}; last wait ${result.queue.lastWaitMs ?? 'n/a'} ms`,
+  );
+  console.log(
+    `memory RSS: start ${megabytes(result.memory.rssStart)}, peak ${megabytes(result.memory.rssPeak)}, end ${megabytes(result.memory.rssEnd)}, growth ${growth === null ? 'n/a' : `${(growth / (1024 * 1024)).toFixed(1)} MB`}`,
+  );
+  console.log(
+    `heap used: start ${megabytes(result.memory.heapStart)}, peak ${megabytes(result.memory.heapPeak)}, end ${megabytes(result.memory.heapEnd)}`,
+  );
+  console.log(
+    `queue ${result.drained ? 'drained' : 'did NOT drain'} in ${(result.drainMs / 1000).toFixed(1)} s; failed jobs during the soak ${result.failed}`,
+  );
+  console.log(`samples ${result.samples.length}`);
+
+  for (const problem of result.problems) {
+    console.log(`  ${problem}`);
+  }
+
+  console.log('');
+}
+
 function fixed(milliseconds) {
   return milliseconds.toFixed(1).padStart(7);
 }
@@ -570,6 +792,41 @@ async function main() {
   };
 
   await authenticate(context);
+
+  if (options.soak !== null) {
+    const result = await soak(context);
+    const failures = [];
+
+    if (result.errors > 0) {
+      failures.push(`the soak saw ${result.errors} admission errors`);
+    }
+
+    if (!result.drained) {
+      failures.push(`the queue did not drain in ${context.soakDrainSeconds} s`);
+    }
+
+    if (result.failed > 0) {
+      failures.push(`${result.failed} jobs failed during the soak`);
+    }
+
+    if (options.json) {
+      console.log(JSON.stringify({ ...result, failures }, null, 2));
+    } else {
+      await printSoak(context, result);
+    }
+
+    if (failures.length > 0) {
+      console.error('the soak did not end cleanly:');
+
+      for (const failure of failures) {
+        console.error(`  ${failure}`);
+      }
+
+      process.exitCode = 1;
+    }
+
+    return;
+  }
 
   for (const name of options.scenarios) {
     const runner = RUNNERS[name];
